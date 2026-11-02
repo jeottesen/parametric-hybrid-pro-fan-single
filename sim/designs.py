@@ -22,14 +22,17 @@ def load_parts(d):
     out = {"v6": [], "fan": None, "body": [], "fan_fill": True}
     for f in sorted(glob.glob(d["dir"] + "/*.stl")):
         m = trimesh.load(f); n = os.path.basename(f)
-        if "V6" in n: out["v6"].append(m)
+        if n.startswith("fan_"): continue                       # fan files in the alt assembly dirs are skipped; the fan comes from fan_model / the pose
+        if "V6" in n or n.startswith("nozzle"): out["v6"].append(m)
         elif "4020fan" in n:
             if d.get("fan_model") == "owner":                      # the owner's hollow blower, same local frame as the file's fan block, placed with the design's fan pose
                 R, t = fan_frame(d); o = trimesh.load("data/blower/owner_blower.stl"); o.vertices = o.vertices @ R.T + t; out["fan"] = o; out["fan_fill"] = False
             else: out["fan"] = m.copy().apply_translation(d["fan_shift"]) if d.get("fan_shift") else m
         else:
-            if "Fan_Mount" in n and d.get("mount_shift"): m = m.copy().apply_translation(d["mount_shift"])
+            if ("Fan_Mount" in n or "shroud" in n) and d.get("mount_shift"): m = m.copy().apply_translation(d["mount_shift"])
             out["body"].append((n, m))
+    if out["fan"] is None and d.get("fan_model") == "owner":
+        R, t = fan_frame(d); o = trimesh.load("data/blower/owner_blower.stl"); o.vertices = o.vertices @ R.T + t; out["fan"] = o; out["fan_fill"] = False
     return out
 
 # The fan model (both assemblies) is a solid 40.4 x 40.4 x 20 block in its own frame: x,y across the face, z = thickness 0..20. Its air exits through the notch below the block's -y face
@@ -49,3 +52,8 @@ YLOC = np.array([0.0, 0.42262, 0.90631])
 for _k in range(0, 13):
     _s = _k * 0.5; _v = (_s * YLOC).tolist()
     DESIGNS["stock_owner_s%g" % _s] = dict(HYB, note="stock Hybrid mount + owner's hollow blower, slid up %.1f mm along the slots (%.2f mm higher)" % (_s, _s * YLOC[2]), v6_shift=[0.0], fan_model="owner", fan_shift=_v, mount_shift=_v)
+
+# BB Dual shroud (owner's file, placed on the stock mount holes) + V6 rotated 270 deg + owner's hollow blower in its file pose, all slid up the slots by s mm
+for _k in range(0, 13):
+    _s = _k * 0.5; _v = (_s * YLOC).tolist()
+    DESIGNS["bbdual_owner_s%g" % _s] = dict(HYB, x=(264, 358), dir="data/alt/assembly3", note="BB Dual shroud + owner's hollow blower, slid up %.1f mm along the slots (%.2f mm higher)" % (_s, _s * YLOC[2]), v6_shift=[0.0], fan_model="owner", fan_shift=_v, mount_shift=_v)

@@ -1,0 +1,45 @@
+{
+ "design": "bbdual_owner_s2",
+ "note": "BB Dual shroud + owner's hollow blower, slid up 2.0 mm along the slots (1.81 mm higher)",
+ "dx": 0.5,
+ "gap": 0.3,
+ "tip": 458.44989013671875,
+ "nozzles": [
+  [
+   325.8833312988281,
+   -258.65399169921875
+  ]
+ ],
+ "bed_z": 458.14989013671874,
+ "origin": [
+  268.0,
+  -298.0,
+  456.14989013671874
+ ],
+ "shape": [
+  156,
+  208,
+  81
+ ],
+ "fan_footprint_mm2": 486.0,
+ "fan_dir": [
+  0.0,
+  -0.42262,
+  -0.90631
+ ],
+ "uin_lat": 0.03917695473251029,
+ "inlet_cells": 1890,
+ "inlet_cells_that_were_solid": 108,
+ "ring_cells_reachable_of_16": [
+  16
+ ],
+ "fluid_cells_reachable_from_inlet": 2340360.0,
+ "solid_fraction": 0.10875368300581975,
+ "body_cells": {
+  "carriage.stl": 0,
+  "ir_mount.stl": 4737,
+  "shroud_zs-1.stl": 46731,
+  "trap_front.stl": 0,
+  "trap_rear.stl": 0
+ }
+}
