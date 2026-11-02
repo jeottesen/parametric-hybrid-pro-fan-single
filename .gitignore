@@ -1,9 +1,4 @@
-# third-party geometry (CC BY-NC, ConnorM2009 / owner files) and big run outputs: never tracked
-data/
-runs/
-*.step
-*.stp
-*.stl
-*.npz
-*.pkl
+# solver grids and fields are big and regenerable; geometry (personal-use E3D model files) and metrics are tracked
+runs/*.npz
+runs/*.log
 __pycache__/
