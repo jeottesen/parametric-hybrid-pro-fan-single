@@ -1,6 +1,6 @@
 """Memory cap for the airflow-sim scripts.
 
-Set the cap with the SIM_MEM_GB environment variable (default 3 GB; raise it when the machine has more RAM).
+Set the cap with the SIM_MEM_GB environment variable (default 7.5 GB; raise it when the machine has more RAM).
   SIM_MEM_GB=6 python lbm.py ...
 
 apply()   : sets an OS limit on the process's private data memory (RLIMIT_DATA), so going over the cap raises
@@ -12,7 +12,7 @@ peak_gb() : peak resident memory of this process so far.
 import os, resource, sys
 
 def cap_gb():
-    return float(os.environ.get("SIM_MEM_GB", "3"))
+    return float(os.environ.get("SIM_MEM_GB", "7.5"))
 
 def cap_bytes():
     return int(cap_gb() * 2**30)
