@@ -1,0 +1,4 @@
+bbdual_owner_s0  dx 0.5 mm  bed bbdual_owner_s0  dx 0.5 mm  bed 0.3 mm under the tip  (BB Dual shroud + owner's hollow blower, slid up 0.0 mm along the slots (0.00 mm higher))
+peak density - 1 in the fluid = 0.0378 lattice (about 85 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0115
+ nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.12  +Y 0.10  -X 0.09  -Y 0.16 m/s | ring mean 0.12 | within 8 mm of axis, 0.3-2.3 mm: 0.22 | weakest/strongest side 0.59
+ outflow through the open sides: -X face 0%, +X face 6%, -Y face 81%, +Y face 13%

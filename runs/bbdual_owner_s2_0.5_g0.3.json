@@ -12,12 +12,12 @@
  ],
  "bed_z": 458.14989013671874,
  "origin": [
-  268.0,
+  264.0,
   -298.0,
   456.14989013671874
  ],
  "shape": [
-  156,
+  188,
   208,
   81
  ],
@@ -33,12 +33,12 @@
  "ring_cells_reachable_of_16": [
   16
  ],
- "fluid_cells_reachable_from_inlet": 2340360.0,
- "solid_fraction": 0.10875368300581975,
+ "fluid_cells_reachable_from_inlet": 2839059.0,
+ "solid_fraction": 0.10300894354529107,
  "body_cells": {
   "carriage.stl": 0,
-  "ir_mount.stl": 4737,
-  "shroud_zs-1.stl": 46731,
+  "ir_mount.stl": 9749,
+  "shroud_zs-1.stl": 48927,
   "trap_front.stl": 0,
   "trap_rear.stl": 0
  }
