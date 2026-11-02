@@ -4,6 +4,8 @@ HYB = dict(dir="data/hybrid_v2", fan_R=[[-1, 0, 0], [0, 0.42262, 0.90631], [0, 0
 PRO = dict(dir="data/pro", fan_R=[[0, 0, -1], [-1, 0, 0], [0, 1, 0]], fan_t=[260.42645, -258.19427, 496.19574], x=(236, 340), y=(-298, -230))
 # fan moved so its three 3 mm ear holes meet the mount's matching holes (least squares over the three pairs, residual <= 0.5 mm); from the CAD hole axes, see NOTES.md
 SEAT = [-0.23, 3.9, -2.3]
+# "snug": SEAT plus 3.5 mm along the outlet direction (0,-0.423,-0.906), so the outlet face meets the channel rims (they sit 3.0-3.8 mm away); ear holes no longer line up (about 3.5 mm), the fan clips the mount
+SNUG = [-0.23, 3.9 - 3.5 * 0.42262, -2.3 - 3.5 * 0.90631]
 DESIGNS = {
     "hybrid_1v6_right": dict(HYB, note="Hybrid v2 as in the assembly: one V6 in the right-hand slot (x 325.9)", v6_shift=[0.0]),
     "hybrid_1v6_left":  dict(HYB, note="Hybrid v2 fan mount, the single V6 moved to the left slot (x 287.9)", v6_shift=[-38.0]),
@@ -11,6 +13,7 @@ DESIGNS = {
     "hybrid_1v6_right_seat": dict(HYB, note="as hybrid_1v6_right, fan reseated so its 3 mounting holes meet the mount's (moved 4.5 mm along its own axis)", v6_shift=[0.0], fan_shift=SEAT),
     "hybrid_1v6_left_seat":  dict(HYB, note="as hybrid_1v6_left, fan reseated on the mount holes", v6_shift=[-38.0], fan_shift=SEAT),
     "hybrid_2v6_seat":       dict(HYB, note="as hybrid_2v6, fan reseated on the mount holes", v6_shift=[0.0, -38.0], fan_shift=SEAT),
+    "hybrid_1v6_right_snug": dict(HYB, note="as hybrid_1v6_right_seat, fan pushed 3.5 mm further along its outlet direction so the outlet meets the channel rims (clips the mount)", v6_shift=[0.0], fan_shift=SNUG),
     "pro_stock":        dict(PRO, note="BigBox Pro stock single-head bracket (Fan Bracket Inlet + Outlet)", v6_shift=[0.0]),
 }
 def load_parts(d):
