@@ -1,0 +1,23 @@
+== printability: ref_stock_mount  (08_Hybrid_v1_1_0_Fan_Mount_v1.stl; voxel 0.25 mm; 1 reference part(s): ref_bbdual_shroud)
+WARN  closed meshes: no (open edges: fine for the sim, must be closed before slicing)
+PASS  volume 3618 mm3, bounding box 73 x 65 x 63 mm, bed 300x200x300
+PASS  volume thinner than 0.8 mm: 100.0%   (wall profile, share of volume at least this thick: 0.6 mm 2%, 0.8 mm 0%, 1.0 mm 0%, 1.2 mm 0%, 1.6 mm 0%, 2.4 mm 0%)   refs: ref_bbdual_shroud 100.0
+PASS  narrow air passages (< 1.0 mm, walled both sides): 0 mm3   refs: ref_bbdual_shroud 0.0
+PASS  trapped air cavities: 0 mm3
+orientations (support volume mm3 | longest unsupported reach mm | first-layer area mm2):
+      world +Z     11731 |  24.8 |    119
+      fan -z       11970 |  24.8 |    865
+      world -Y     12850 |  24.8 |     13
+      world +Y     16910 |  31.5 |    152
+      fan +y       17388 |  24.8 |     57
+      fan +z       19912 |  48.3 |    166
+      fan -y       22854 |  24.8 |    168
+      world +X     24921 |  33.8 |     80
+      fan -x       24921 |  33.8 |     80
+      world -X     25753 |  24.8 |    102
+      fan +x       25753 |  24.8 |    102
+      world -Z     30033 |  24.8 |      9
+PASS  best orientation world +Z: support 11731 mm3 = 324% of the part   refs: ref_bbdual_shroud 313.4
+PASS  longest unsupported reach in that orientation: 24.8 mm   refs: ref_bbdual_shroud 24.8
+FAIL  first-layer contact area: 119 mm2   refs: ref_bbdual_shroud 356.0
+== overall: FAIL (6 pass, 1 warn, 1 fail)

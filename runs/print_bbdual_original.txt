@@ -1,0 +1,23 @@
+== printability: bbdual_original  (shroud_zs-1.stl; voxel 0.40 mm; wall >= 0.9, air gap >= 1.0, overhang <= 50 deg, bridge <= 12 mm)
+WARN  closed meshes: shroud_zs-1.stl no (open edges; fine for the sim, must be closed before slicing)
+PASS  part volume 6461 mm3, bounding box 91 x 72 x 63 mm (bed 300x200x300)
+FAIL  thin walls (< 0.9 mm): 6376 mm3 = 98.7% of the part in 1 regions larger than 2 mm3
+PASS  narrow air passages (< 1.0 mm, walled on both sides): 0 mm3 in 0 regions larger than 3 mm3
+PASS  trapped air cavities (support cannot be removed): 0 mm3
+orientations tried (support volume mm3 | longest unsupported span mm | first-layer area mm2 | overhang area mm2):
+      fan -z (ear axis, plate flat)         8929 |  51.6 |    317 |   1865
+      world -Y                             10434 |  25.2 |     11 |    920
+      world +Z                             11867 |  55.2 |    103 |   2554
+      fan +y (fan up)                      23077 |  32.0 |      4 |   1412
+      world +Y                             23940 |  24.4 |     22 |    941
+      fan -y (fan up)                      30298 |  35.6 |     77 |   1564
+      fan -x (fan x)                       30897 |  38.4 |     71 |   2602
+      world +X                             30897 |  38.4 |     71 |   2602
+      fan +x (fan x)                       37331 |  33.6 |     31 |   2550
+      world -X                             37331 |  33.6 |     31 |   2550
+      fan +z (ear axis, plate flat)        39014 |  44.4 |      8 |   1778
+      world -Z                             46217 |  48.4 |      8 |   2521
+FAIL  best orientation: fan -z (ear axis, plate flat) -> support 8929 mm3 (138% of the part)
+FAIL  longest unsupported span in that orientation: 51.6 mm (limit 12)
+PASS  first-layer contact area: 317 mm2 (adhesion; >= 150 comfortable)
+== overall: FAIL (4 pass, 1 warn, 3 fail)

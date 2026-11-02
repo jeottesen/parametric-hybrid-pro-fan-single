@@ -1,0 +1,18 @@
+{
+ "ref_bbdual_shroud": {
+  "thin_pct": 100.0,
+  "narrow_air_mm3": 0.0,
+  "support_pct": 313.4,
+  "reach_mm": 24.8,
+  "first_layer_mm2": 356.0,
+  "volume": 4051.421875
+ },
+ "ref_stock_mount": {
+  "thin_pct": 100.0,
+  "narrow_air_mm3": 0.0,
+  "support_pct": 324.3,
+  "reach_mm": 24.8,
+  "first_layer_mm2": 119.0,
+  "volume": 3617.859375
+ }
+}

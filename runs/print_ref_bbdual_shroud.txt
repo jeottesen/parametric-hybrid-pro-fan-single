@@ -1,0 +1,23 @@
+== printability: ref_bbdual_shroud  (shroud_zs-1.stl; voxel 0.25 mm; 0 reference part(s): none)
+WARN  closed meshes: no (open edges: fine for the sim, must be closed before slicing)
+PASS  volume 4051 mm3, bounding box 91 x 72 x 63 mm, bed 300x200x300
+      volume thinner than 0.8 mm: 100.0%   (wall profile, share of volume at least this thick: 0.6 mm 1%, 0.8 mm 0%, 1.0 mm 0%, 1.2 mm 0%, 1.6 mm 0%, 2.4 mm 0%)
+      narrow air passages (< 1.0 mm, walled both sides): 0 mm3
+PASS  trapped air cavities: 0 mm3
+orientations (support volume mm3 | longest unsupported reach mm | first-layer area mm2):
+      fan -z       12699 |  24.8 |    356
+      world -Y     15023 |  24.8 |     13
+      world +Z     17383 |  34.1 |    155
+      fan +y       31150 |  33.0 |      4
+      world +Y     31915 |  33.4 |     25
+      world +X     36341 |  24.8 |     79
+      fan -x       36341 |  24.8 |     79
+      fan -y       41150 |  24.8 |    101
+      world -X     43850 |  28.5 |     35
+      fan +x       43850 |  28.5 |     35
+      fan +z       45164 |  49.7 |     10
+      world -Z     61531 |  24.8 |      9
+      best orientation fan -z: support 12699 mm3 = 313% of the part
+      longest unsupported reach in that orientation: 24.8 mm
+      first-layer contact area: 356 mm2
+== overall: WARN (2 pass, 1 warn, 0 fail)
