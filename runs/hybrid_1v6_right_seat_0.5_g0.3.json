@@ -1,0 +1,45 @@
+{
+ "design": "hybrid_1v6_right_seat",
+ "note": "as hybrid_1v6_right, fan reseated so its 3 mounting holes meet the mount's (moved 4.5 mm along its own axis)",
+ "dx": 0.5,
+ "gap": 0.3,
+ "tip": 458.44989013671875,
+ "nozzles": [
+  [
+   325.8833312988281,
+   -258.6539840698242
+  ]
+ ],
+ "bed_z": 458.14989013671874,
+ "origin": [
+  268.0,
+  -298.0,
+  456.14989013671874
+ ],
+ "shape": [
+  156,
+  208,
+  81
+ ],
+ "fan_footprint_mm2": 729.7366135237875,
+ "fan_dir": [
+  0.0,
+  -0.4061384660534476,
+  -0.9138115486202572
+ ],
+ "uin_lat": 0.026091605720670537,
+ "inlet_cells": 2701,
+ "inlet_cells_that_were_solid": 472,
+ "ring_cells_reachable_of_16": [
+  16
+ ],
+ "fluid_cells_reachable_from_inlet": 2357449.0,
+ "solid_fraction": 0.10246251552341296,
+ "body_cells": {
+  "04_Hybrid_v1_1_0_X_Carriage_v1.stl": 0,
+  "05_Hybrid_v1_1_0_Bearing_Trap_Front_v1.stl": 0,
+  "06_Hybrid_v1_1_0_Bearing_Trap_Rear_v1.stl": 0,
+  "07_Hybrid_v1_1_0_Ir_Mount_v1.stl": 4737,
+  "08_Hybrid_v1_1_0_Fan_Mount_v1.stl": 43153
+ }
+}

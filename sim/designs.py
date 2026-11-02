@@ -21,3 +21,10 @@ def load_parts(d):
         elif "4020fan" in n: out["fan"] = m.copy().apply_translation(d["fan_shift"]) if d.get("fan_shift") else m
         else: out["body"].append((n, m))
     return out
+
+def inlet_rect(fan, D):
+    """The fan's outlet footprint used as the airflow inlet: (4 corners just under the outlet face, unit flow direction)."""
+    n0 = np.array(D["fan_dir"], float); n0 /= np.linalg.norm(n0); e1 = np.array(D["fan_long"], float); e1 -= e1 @ n0 * n0; e1 /= np.linalg.norm(e1); e2 = np.cross(n0, e1)
+    c = fan.triangles_center; pr = c @ n0; sel = fan.face_normals @ n0 > 0.98; mx = pr[sel].max(); face = c[sel & (pr > mx - 1.5)]
+    u, v = face @ e1, face @ e2; t = mx + 0.5
+    return np.array([a * e1 + b * e2 + t * n0 for a, b in ((u.min(), v.min()), (u.max(), v.min()), (u.max(), v.max()), (u.min(), v.max()))]), n0
