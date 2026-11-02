@@ -14,14 +14,19 @@ DESIGNS = {
     "hybrid_1v6_left_seat":  dict(HYB, note="as hybrid_1v6_left, fan reseated on the mount holes", v6_shift=[-38.0], fan_shift=SEAT),
     "hybrid_2v6_seat":       dict(HYB, note="as hybrid_2v6, fan reseated on the mount holes", v6_shift=[0.0, -38.0], fan_shift=SEAT),
     "hybrid_1v6_right_snug": dict(HYB, note="as hybrid_1v6_right_seat, fan pushed 3.5 mm further along its outlet direction so the outlet meets the channel rims (clips the mount)", v6_shift=[0.0], fan_shift=SNUG),
+    "hybrid_1v6_right_file": dict(HYB, note="stock Hybrid mount, file's solid fan block in its file position (front face on the mount plate), V6 right slot", v6_shift=[0.0]),
+    "hybrid_1v6_right_file_owner": dict(HYB, note="stock Hybrid mount, owner's hollow 4020 blower in the same pose, V6 right slot", v6_shift=[0.0], fan_model="owner"),
     "pro_stock":        dict(PRO, note="BigBox Pro stock single-head bracket (Fan Bracket Inlet + Outlet)", v6_shift=[0.0]),
 }
 def load_parts(d):
-    out = {"v6": [], "fan": None, "body": []}
+    out = {"v6": [], "fan": None, "body": [], "fan_fill": True}
     for f in sorted(glob.glob(d["dir"] + "/*.stl")):
         m = trimesh.load(f); n = os.path.basename(f)
         if "V6" in n: out["v6"].append(m)
-        elif "4020fan" in n: out["fan"] = m.copy().apply_translation(d["fan_shift"]) if d.get("fan_shift") else m
+        elif "4020fan" in n:
+            if d.get("fan_model") == "owner":                      # the owner's hollow blower, same local frame as the file's fan block, placed with the design's fan pose
+                R, t = fan_frame(d); o = trimesh.load("data/blower/owner_blower.stl"); o.vertices = o.vertices @ R.T + t; out["fan"] = o; out["fan_fill"] = False
+            else: out["fan"] = m.copy().apply_translation(d["fan_shift"]) if d.get("fan_shift") else m
         else: out["body"].append((n, m))
     return out
 

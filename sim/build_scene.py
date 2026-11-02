@@ -28,7 +28,7 @@ for fn, m in P["body"]:
     g = surf(m, True); body_cells[fn] = int(g.sum()); solid |= g
 for s in D["v6_shift"]:
     for m in P["v6"]: solid |= surf(m.copy().apply_translation([s, 0, 0]), True)
-fan = surf(P["fan"], True); solid |= fan
+fan = surf(P["fan"], P["fan_fill"]); solid |= fan
 # ---- inlet: one-cell layer just under the fan's outlet face ----
 R, tf = fan_frame(D); n0 = R @ np.array([0.0, -1.0, 0.0]); area = (OUT_X[1] - OUT_X[0]) * (OUT_Z[1] - OUT_Z[0])
 gx, gy, gz = np.meshgrid(*(org[k] + (np.arange(s) + 0.5) * DX for k, s in enumerate((nx, ny, nz))), indexing="ij")
