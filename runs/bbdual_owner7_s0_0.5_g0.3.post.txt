@@ -2,4 +2,4 @@ bbdual_owner7_s0  dx 0.5 mm  bedbbdual_owner7_s0  dx 0.5 mm  bed 0.3 mm under th
 peak density - 1 in the fluid = 0.1084 lattice (about 244 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0791
  nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.02  +Y 0.05  -X 0.04  -Y 0.01 m/s | ring mean 0.03 | within 8 mm of axis, 0.3-2.3 mm: 0.01 | weakest/strongest side 0.19
  outflow through the open sides: -X face 18%, +X face 36%, -Y face 46%, +Y face 0%
- probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 0.02 m/s (horizontal 0.01, vertical 0.00) | imposed flow 1.43 L/s | total-pressure drop at the inlet 39 Pa-equivalent (relative)
+ probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 0.02 m/s (horizontal 0.01, vertical 0.00) | imposed flow 1.43 L/s | plenum pressure 170 Pa-equivalent (relative)

@@ -2,4 +2,4 @@ pro_stock  dx 0.5 mm  bed 0.3 mmpro_stock  dx 0.5 mm  bed 0.3 mm under the tip  
 peak density - 1 in the fluid = 0.0618 lattice (about 139 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0399
  nozzle 0 at x 296.6: sectors (0.3-3.3 mm above bed, r 3-20)  +X 2.21  +Y 5.40  -X 3.39  -Y 5.14 m/s | ring mean 4.04 | within 8 mm of axis, 0.3-2.3 mm: 2.37 | weakest/strongest side 0.41
  outflow through the open sides: -X face 1%, +X face 99%, -Y face 0%, +Y face 0%
- probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 3.29 m/s (horizontal 3.25, vertical 0.19) | imposed flow 1.43 L/s | total-pressure drop at the inlet 36 Pa-equivalent (relative)
+ probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 3.29 m/s (horizontal 3.25, vertical 0.19) | imposed flow 1.43 L/s | plenum pressure 76 Pa-equivalent (relative)

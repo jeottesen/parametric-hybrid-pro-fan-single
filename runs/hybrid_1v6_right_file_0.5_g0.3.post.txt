@@ -2,4 +2,4 @@ hybrid_1v6_right_file  dx 0.5 mmhybrid_1v6_right_file  dx 0.5 mm  bed 0.3 mm und
 peak density - 1 in the fluid = 0.0237 lattice (about 53 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0180
  nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.29  +Y 1.19  -X 1.83  -Y 0.68 m/s | ring mean 1.00 | within 8 mm of axis, 0.3-2.3 mm: 0.79 | weakest/strongest side 0.16
  outflow through the open sides: -X face 0%, +X face 0%, -Y face 70%, +Y face 30%
- probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 1.00 m/s (horizontal 0.98, vertical 0.05) | imposed flow 1.43 L/s | total-pressure drop at the inlet -1 Pa-equivalent (relative)
+ probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 1.00 m/s (horizontal 0.98, vertical 0.05) | imposed flow 1.43 L/s | plenum pressure 35 Pa-equivalent (relative)
