@@ -4,6 +4,7 @@ import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import memcap; memcap.apply()
 import numpy as np
+from scipy import ndimage
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 B = sys.argv[1]; M = json.load(open(B + ".json")); R = np.load(B + "_res.npz"); S = 75.0
 ux, uy, uz, rho, solid = R["ux"], R["uy"], R["uz"], R["rho"], R["solid"]; dx = M["dx"]; O = np.array(M["origin"]); nx, ny, nz = solid.shape; BED = M["bed_z"]
@@ -29,6 +30,15 @@ fl = {"-X face": -ux[0].sum(), "+X face": ux[-1].sum(), "-Y face": -uy[:, 0].sum
 tot = sum(max(v, 0) for v in fl.values()); out["outflow_share"] = {k: float(max(v, 0) / tot) if tot > 0 else 0 for k, v in fl.items()}
 lines.append(" outflow through the open sides: " + ", ".join("%s %.0f%%" % (k, 100 * v) for k, v in out["outflow_share"].items()))
 # air that actually goes along the bed (0.3-3.3 mm) vs the whole flow: mean speed over the whole bed layer within 30 mm of any nozzle
+# ---- numbers that line up with the plan (probe box, flow rate, pressure drop); definitions in sim/probe.json ----
+PB = json.load(open(os.path.join(HERE, "probe.json"))); hw = PB["half_width_mm"]; zlo, zhi = BED + PB["z_above_bed_mm"][0], BED + PB["z_above_bed_mm"][1]; nxx, nyy = M["nozzles"][0]
+bx = ((np.abs(X - nxx) <= hw)[:, None, None]) & ((np.abs(Y - nyy) <= hw)[None, :, None]) & ((Z >= zlo) & (Z <= zhi))[None, None, :] & ~solid
+spd = np.sqrt(ux ** 2 + uy ** 2 + uz ** 2) * S; hsp = np.sqrt(ux ** 2 + uy ** 2) * S
+inl = np.load(B + ".npz")["inlet"]; QL = float(M.get("flow_lattice", 0.04 * 476.0)) * S * 1e-3     # lattice flux (mm2) x speed scale (m/s) = mm2 m/s -> x1e-3 = L/s
+near = ndimage.binary_dilation(inl, iterations=max(1, int(round(1.5 / dx)))) & ~inl & ~solid; dp = float(((rho[near] - 1) * 2250 + 0.5 * 1.2 * spd[near] ** 2 * 0 + 0.5 * 1.2 * ((np.sqrt(ux ** 2 + uy ** 2 + uz ** 2) * S)[near]) ** 2).mean())      # TOTAL pressure just downstream of the inlet: static (rho-1)/3 x rho_air x S^2 + dynamic 0.5 rho_air u^2, Pa-equivalent
+out["probe_box"] = {"half_width_mm": hw, "z_above_bed_mm": PB["z_above_bed_mm"], "cells": int(bx.sum()), "mean_speed_ms": round(float(spd[bx].mean()), 3), "mean_horizontal_speed_ms": round(float(hsp[bx].mean()), 3), "mean_uz_ms": round(float((uz * S)[bx].mean()), 3)}
+out["flow_rate_L_s_imposed"] = round(QL, 3); out["pressure_drop_Pa_relative"] = round(dp, 1)
+lines.append(" probe box (+-%.0f mm about the nozzle axis, %.1f-%.1f mm above the bed): mean speed %.2f m/s (horizontal %.2f, vertical %.2f) | imposed flow %.2f L/s | total-pressure drop at the inlet %.0f Pa-equivalent (relative)" % (hw, *PB["z_above_bed_mm"], out["probe_box"]["mean_speed_ms"], out["probe_box"]["mean_horizontal_speed_ms"], out["probe_box"]["mean_uz_ms"], out["flow_rate_L_s_imposed"], dp))
 json.dump(out, open(B + ".metrics.json", "w"), indent=1); open(B + ".post.txt", "w").write("\n".join(lines) + "\n"); print("\n".join(lines))
 # maps
 fig, axs = plt.subplots(1, 2, figsize=(15, 6.5)); k = int(np.floor((BED + 1.3 - O[2]) / dx))

@@ -18,5 +18,18 @@
   "+X face": 0.12315357476472855,
   "-Y face": 0.8319447040557861,
   "+Y face": 0.0
- }
+ },
+ "probe_box": {
+  "half_width_mm": 10.0,
+  "z_above_bed_mm": [
+   0.3,
+   5.3
+  ],
+  "cells": 14564,
+  "mean_speed_ms": 1.904,
+  "mean_horizontal_speed_ms": 1.844,
+  "mean_uz_ms": 0.229
+ },
+ "flow_rate_L_s_imposed": 1.428,
+ "pressure_drop_Pa_relative": -9.3
 }

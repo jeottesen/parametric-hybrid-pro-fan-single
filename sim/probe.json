@@ -1,0 +1,2 @@
+{"note": "Probe box used by every solver so numbers line up (also the box to use in OpenFOAM/CfdOF): centred on the nozzle axis, square in plan, between the given heights above the bed plane (bed = 0.3 mm under the nozzle tip). Solid cells are excluded.",
+ "half_width_mm": 10.0, "z_above_bed_mm": [0.3, 5.3]}
