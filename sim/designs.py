@@ -57,3 +57,10 @@ for _k in range(0, 13):
 for _k in range(0, 13):
     _s = _k * 0.5; _v = (_s * YLOC).tolist()
     DESIGNS["bbdual_owner_s%g" % _s] = dict(HYB, x=(264, 358), dir="data/alt/assembly3", note="BB Dual shroud + owner's hollow blower, slid up %.1f mm along the slots (%.2f mm higher)" % (_s, _s * YLOC[2]), v6_shift=[0.0], fan_model="owner", fan_shift=_v, mount_shift=_v)
+
+# fan pushed 7.0 mm along its screws (toward the mount/shroud plate): its back face then rests on the clamp's ledge (face at w = +7.0 in the file-fan frame) and its body sits in the ring pocket (plate 7.7 mm thick, front face ~0.7 mm recessed)
+AX = np.array(HYB["fan_R"], float)[:, 2]
+for _k in range(0, 13):
+    _s = _k * 0.5; _v = (_s * YLOC).tolist(); _f = (_s * YLOC + 7.0 * AX).tolist()
+    DESIGNS["bbdual_owner7_s%g" % _s] = dict(DESIGNS["bbdual_owner_s%g" % _s], note="BB Dual shroud + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up %.1f mm along the slots" % _s, fan_shift=_f)
+    DESIGNS["stock_owner7_s%g" % _s] = dict(DESIGNS["stock_owner_s%g" % _s], note="stock Hybrid mount + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up %.1f mm along the slots" % _s, fan_shift=_f)

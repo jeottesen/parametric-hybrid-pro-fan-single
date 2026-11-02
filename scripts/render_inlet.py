@@ -7,16 +7,16 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from matplotlib.colors import to_rgb
 from designs import DESIGNS, load_parts, inlet_quad
 name, out = sys.argv[1:3]; ZOOM = len(sys.argv) > 3; D = DESIGNS[name]; P = load_parts(D)
-mount = [m for n, m in P["body"] if "Fan_Mount" in n or "Fan_Bracket" in n]; fan = P["fan"]; quad, n0, area = inlet_quad(D); ctr = quad.mean(0)
+mount = [m for n, m in P["body"] if "Fan_Mount" in n or "Fan_Bracket" in n or "shroud" in n]; fan = P["fan"]; quad, n0, area = inlet_quad(D); ctr = quad.mean(0)
 # clip = where fan material and mount material overlap (surface-voxelised at 0.4 mm, bodies filled)
 from scipy import ndimage
 DX = .4; lo = np.minimum(fan.bounds[0], np.min([m.bounds[0] for m in mount], 0)) - 2; hi = np.maximum(fan.bounds[1], np.max([m.bounds[1] for m in mount], 0)) + 2; shp = np.ceil((hi - lo) / DX).astype(int)
-def vox(ms):
+def vox(ms, fill=True):
     g = np.zeros(shp, bool)
     for m in ms:
         p, _ = trimesh.sample.sample_surface(m, int(m.area / (DX * .4) ** 2) + 1000, seed=1); i = np.floor((p - lo) / DX).astype(int); g[tuple(i.T)] = True
-    return ndimage.binary_fill_holes(g)
-F, Mv = vox([fan]), vox(mount); clip = F & Mv; ci = np.argwhere(clip); cpts = lo + (ci + .5) * DX
+    return ndimage.binary_fill_holes(g) if fill else g
+F, Mv = vox([fan], P["fan_fill"]), vox(mount); clip = F & Mv; ci = np.argwhere(clip); cpts = lo + (ci + .5) * DX
 print("clip volume %.0f mm3 (%.1f%% of the fan), cells %d" % (clip.sum() * DX ** 3, 100 * clip.sum() / F.sum(), clip.sum()))
 allv = np.vstack([m.vertices for m in mount + [fan]]); c0 = (allv.min(0) + allv.max(0)) / 2; r = (allv.max(0) - allv.min(0)).max() / 2 * .95
 L = np.array([.4, -.5, .8]); L /= np.linalg.norm(L)
