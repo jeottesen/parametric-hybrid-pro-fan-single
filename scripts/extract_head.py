@@ -39,6 +39,6 @@ man = []
 for n, (path, sh) in enumerate(found):
     s = cq.Shape.cast(sh); v, tri = s.tessellate(0.03, 0.2)
     m = trimesh.Trimesh(np.array([[q.x, q.y, q.z] for q in v]), np.array(tri), process=True)
-    fn = f"{n:02d}_" + re.sub(r"[^A-Za-z0-9]+", "_", path)[:60] + ".stl"; m.export(f"{out}/{fn}")
+    fn = f"{n:02d}_" + re.sub(r"[^A-Za-z0-9]+", "_", path)[:60] + ".stl"; m.export(f"{out}/{fn}"); cq.exporters.export(cq.Workplane(obj=s), f"{out}/{fn[:-4]}.step")
     man.append({"file": fn, "path": path, "watertight": bool(m.is_watertight), "bounds": m.bounds.round(2).tolist()}); print(fn, m.bounds.round(1).tolist())
 json.dump(man, open(f"{out}/manifest.json", "w"), indent=1)
