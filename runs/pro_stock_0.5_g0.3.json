@@ -21,20 +21,20 @@
   136,
   81
  ],
- "fan_footprint_mm2": 729.8559502495667,
+ "fan_footprint_mm2": 486.0,
  "fan_dir": [
   0.0,
   0.0,
   -1.0
  ],
- "uin_lat": 0.026087339554455188,
- "inlet_cells": 2664,
- "inlet_cells_that_were_solid": 1160,
+ "uin_lat": 0.03917695473251029,
+ "inlet_cells": 1944,
+ "inlet_cells_that_were_solid": 54,
  "ring_cells_reachable_of_16": [
   16
  ],
- "fluid_cells_reachable_from_inlet": 2027410.0,
- "solid_fraction": 0.1147469938830233,
+ "fluid_cells_reachable_from_inlet": 2026304.0,
+ "solid_fraction": 0.11522968339757556,
  "body_cells": {
   "00_X_Carriage_v1.stl": 11781,
   "01_Fan_Bracket_Outlet_v1.stl": 31638,

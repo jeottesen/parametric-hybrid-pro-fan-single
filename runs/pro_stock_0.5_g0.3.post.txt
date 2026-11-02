@@ -1,4 +1,4 @@
 pro_stock  dx 0.5 mm  bed 0.3 mmpro_stock  dx 0.5 mm  bed 0.3 mm under the tip  (BigBox Pro stock single-head bracket (Fan Bracket Inlet + Outlet))
-peak density - 1 in the fluid = 0.0817 lattice (about 184 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0742
- nozzle 0 at x 296.6: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.77  +Y 2.93  -X 2.11  -Y 2.83 m/s | ring mean 2.16 | within 8 mm of axis, 0.3-2.3 mm: 0.96 | weakest/strongest side 0.26
- outflow through the open sides: -X face 0%, +X face 100%, -Y face 0%, +Y face 0%
+peak density - 1 in the fluid = 0.0618 lattice (about 139 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0399
+ nozzle 0 at x 296.6: sectors (0.3-3.3 mm above bed, r 3-20)  +X 2.21  +Y 5.40  -X 3.39  -Y 5.14 m/s | ring mean 4.04 | within 8 mm of axis, 0.3-2.3 mm: 2.37 | weakest/strongest side 0.41
+ outflow through the open sides: -X face 1%, +X face 99%, -Y face 0%, +Y face 0%
