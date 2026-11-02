@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.
 import memcap; memcap.apply()
 import numpy as np, trimesh
 from scipy import ndimage
-from designs import DESIGNS, load_parts
+from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
 name, DX = sys.argv[1], float(sys.argv[2]); GAP = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3
 D = DESIGNS[name]; P = load_parts(D); CH = memcap.chunk(200, hi=300_000)
 noz_mesh = [m for m in P["v6"] if m.bounds[0, 2] == min(x.bounds[0, 2] for x in P["v6"])][0]   # the nozzle: the lowest V6 solid
@@ -30,14 +30,12 @@ for s in D["v6_shift"]:
     for m in P["v6"]: solid |= surf(m.copy().apply_translation([s, 0, 0]), True)
 fan = surf(P["fan"], True); solid |= fan
 # ---- inlet: one-cell layer just under the fan's outlet face ----
-n0 = np.array(D["fan_dir"], float); n0 /= np.linalg.norm(n0); e1 = np.array(D["fan_long"], float); e1 -= e1 @ n0 * n0; e1 /= np.linalg.norm(e1); e2 = np.cross(n0, e1)
-fm = P["fan"]; c = fm.triangles_center; pr = c @ n0; sel = (fm.face_normals @ n0 > 0.98); mx = pr[sel].max(); face = c[sel & (pr > mx - 1.5)]
-u, v = face @ e1, face @ e2; ulo, uhi, vlo, vhi = u.min(), u.max(), v.min(), v.max()
-area = (uhi - ulo) * (vhi - vlo)
+R, tf = fan_frame(D); n0 = R @ np.array([0.0, -1.0, 0.0]); area = (OUT_X[1] - OUT_X[0]) * (OUT_Z[1] - OUT_Z[0])
 gx, gy, gz = np.meshgrid(*(org[k] + (np.arange(s) + 0.5) * DX for k, s in enumerate((nx, ny, nz))), indexing="ij")
-t = (gx * n0[0] + gy * n0[1] + gz * n0[2]) - mx; uu = gx * e1[0] + gy * e1[1] + gz * e1[2]; vv = gx * e2[0] + gy * e2[1] + gz * e2[2]
-inlet = (t > 0.3) & (t <= 0.3 + DX) & (uu >= ulo + 0.5) & (uu <= uhi - 0.5) & (vv >= vlo + 0.5) & (vv <= vhi - 0.5)
-del gx, gy, gz, t, uu, vv
+loc = np.stack([gx - tf[0], gy - tf[1], gz - tf[2]], -1) @ R                       # cell centres in the fan's own frame
+inlet = (loc[..., 1] < OUT_FACE_Y - 0.3) & (loc[..., 1] >= OUT_FACE_Y - 0.3 - DX) & (loc[..., 0] >= OUT_X[0]) & (loc[..., 0] <= OUT_X[1]) & (loc[..., 2] >= OUT_Z[0]) & (loc[..., 2] <= OUT_Z[1])
+del loc, gx, gy, gz
+
 was_solid = int(solid[inlet].sum()); solid[inlet] = False
 # ---- bed ----
 kb = int(round((tip - GAP - Z0) / DX)); solid[:, :, :kb] = True; solid[:, :, -1] = True

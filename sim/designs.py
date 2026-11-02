@@ -1,7 +1,7 @@
 """Cooling-fan designs to compare. Each: STL directory (assembly frame, from scripts/extract_head.py), optional second V6, fan outlet direction."""
 import glob, os, numpy as np, trimesh
-HYB = dict(dir="data/hybrid_v2", fan_dir=(0, -0.4, -0.9), fan_long=(1, 0, 0), x=(268, 346), y=(-298, -194))   # blower outlet faces down and toward -Y; long side of the outlet along X
-PRO = dict(dir="data/pro", fan_dir=(0, 0, -1), fan_long=(0, 1, 0), x=(236, 340), y=(-298, -230))
+HYB = dict(dir="data/hybrid_v2", fan_R=[[-1, 0, 0], [0, 0.42262, 0.90631], [0, 0.90631, -0.42262]], fan_t=[302.1119, -232.68016, 499.60655], x=(268, 346), y=(-298, -194))   # blower outlet faces down and toward -Y; long side of the outlet along X
+PRO = dict(dir="data/pro", fan_R=[[0, 0, -1], [-1, 0, 0], [0, 1, 0]], fan_t=[260.42645, -258.19427, 496.19574], x=(236, 340), y=(-298, -230))
 # fan moved so its three 3 mm ear holes meet the mount's matching holes (least squares over the three pairs, residual <= 0.5 mm); from the CAD hole axes, see NOTES.md
 SEAT = [-0.23, 3.9, -2.3]
 DESIGNS = {
@@ -22,9 +22,14 @@ def load_parts(d):
         else: out["body"].append((n, m))
     return out
 
-def inlet_rect(fan, D):
-    """The fan's outlet footprint used as the airflow inlet: (4 corners just under the outlet face, unit flow direction)."""
-    n0 = np.array(D["fan_dir"], float); n0 /= np.linalg.norm(n0); e1 = np.array(D["fan_long"], float); e1 -= e1 @ n0 * n0; e1 /= np.linalg.norm(e1); e2 = np.cross(n0, e1)
-    c = fan.triangles_center; pr = c @ n0; sel = fan.face_normals @ n0 > 0.98; mx = pr[sel].max(); face = c[sel & (pr > mx - 1.5)]
-    u, v = face @ e1, face @ e2; t = mx + 0.5
-    return np.array([a * e1 + b * e2 + t * n0 for a, b in ((u.min(), v.min()), (u.max(), v.min()), (u.max(), v.max()), (u.min(), v.max()))]), n0
+# The fan model (both assemblies) is a solid 40.4 x 40.4 x 20 block in its own frame: x,y across the face, z = thickness 0..20. Its air exits through the notch below the block's -y face
+# (face at y = -17, notch walls to y = -20, open for x -19..9). The simulated air inlet is a one-cell layer just outside that face; flow goes along local -y.
+OUT_FACE_Y, OUT_X, OUT_Z = -17.0, (-18.5, 8.5), (1.0, 19.0)
+def fan_frame(D):
+    """(R, t) of the fan in the assembly frame: assembly point = R @ local + t, with the design's fan_shift applied."""
+    return np.array(D["fan_R"], float), np.array(D["fan_t"], float) + np.array(D.get("fan_shift", [0, 0, 0]), float)
+def inlet_quad(D, off=0.3):
+    """Corners (assembly frame) of the inlet rectangle `off` mm outside the outlet face, its unit flow direction and its area in mm2."""
+    R, t = fan_frame(D); y = OUT_FACE_Y - off
+    loc = np.array([[OUT_X[0], y, OUT_Z[0]], [OUT_X[1], y, OUT_Z[0]], [OUT_X[1], y, OUT_Z[1]], [OUT_X[0], y, OUT_Z[1]]])
+    return loc @ R.T + t, R @ np.array([0.0, -1.0, 0.0]), (OUT_X[1] - OUT_X[0]) * (OUT_Z[1] - OUT_Z[0])
