@@ -2,3 +2,4 @@
 runs/*.npz
 runs/*.log
 __pycache__/
+.venv-lbm/
