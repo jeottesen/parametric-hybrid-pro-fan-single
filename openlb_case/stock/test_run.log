@@ -1,0 +1,137 @@
+
+    ┃
+    ┃  ┏━━━━┓      ▁▁▁▁                   ▁▁    ▁▁▁▁
+    ┃  ┃    ┃     ╱ ▁▁ ╲▁▁▁▁  ▁▁▁  ▁▁▁▁  ╱ ╱   ╱ ▁▁ ╲
+ ┏━━╋━┓┃    ┃    ╱ ╱ ╱ ╱ ▁▁ ╲╱ ▁ ╲╱ ▁▁ ╲╱ ╱   ╱ ╱▁╱ ╱
+ ┃  ┗━╋╋━━━━┻┓  ╱ ╱▁╱ ╱ ╱▁╱ ╱  ▁▁╱ ╱ ╱ ╱ ╱▁▁▁╱ ╱▁╱ ╱
+ ┃    ┃┃     ┃  ╲▁▁▁▁╱ ▁▁▁▁╱╲▁▁▁╱▁╱ ╱▁╱▁▁▁▁▁╱▁▁▁▁▁╱
+ ┗━━━━┛┃     ┃      ╱▁╱ ==========================>>
+       ┗━━━━━┛
+
+[initialize] Version  : 61ee0aa
+[initialize] Platform : CPU_SISD CPU_SIMD
+[initialize] Parallel : OMP
+[initialize] OMP      : 4 threads
+[ThreadPool] Sucessfully initialized, numThreads=1
+[Case] 
+[Case] -- OpenLB Case Components --
+[Case] names::NavierStokes = SuperLattice<float, olb::descriptors::D3Q19<> >
+[Case] 
+[Case] -- Parameters --
+[Case] MAX_PHYS_T          = 0.002
+[Case] SMAGORINSKY         = 0.1
+[Case] PHYS_CHAR_DENSITY   = 1.2
+[Case] PHYS_CHAR_VISCOSITY = 1.5e-05
+[Case] OVERLAP             = 1
+[Case] PHYS_CHAR_VELOCITY  = 3
+[Case] PHYS_DELTA_X        = 0.0005
+[Case] 
+[Directories] Directory ./tmp/imageData/ created.
+[Directories] Directory ./tmp/imageData/data/ created.
+[Directories] Directory ./tmp/vtkData/ created.
+[Directories] Directory ./tmp/vtkData/data/ created.
+[Directories] Directory ./tmp/gnuplotData/ created.
+[Directories] Directory ./tmp/gnuplotData/data/ created.
+[Directories] Directory ./tmp/introspectionData/ created.
+[SuperGeometry3D] cleaned 101862 outer boundary voxel(s)
+[SuperGeometryStatistics3D] updated
+[SuperGeometry3D] the model is correct!
+[CuboidDecomposition] -- Cuboid Structure Statistics --
+[CuboidDecomposition]  Number of Cuboids: 	1
+[CuboidDecomposition]  Delta       : 		0.0005
+[CuboidDecomposition]  Ratio  (min): 		0.519231
+[CuboidDecomposition]         (max): 		2.5679
+[CuboidDecomposition]  Nodes  (min): 		2628288
+[CuboidDecomposition]         (max): 		2628288
+[CuboidDecomposition]  Weight (min): 		2628288
+[CuboidDecomposition]         (max): 		2628288
+[CuboidDecomposition] ---------------------------------
+[SuperGeometryStatistics3D] materialNumber=0; count=101862; minPhysR=(0.268,-0.298,0.45615); maxPhysR=(0.3455,-0.1945,0.49615)
+[SuperGeometryStatistics3D] materialNumber=1; count=2281526; minPhysR=(0.2685,-0.2975,0.45815); maxPhysR=(0.345,-0.195,0.49565)
+[SuperGeometryStatistics3D] materialNumber=2; count=190740; minPhysR=(0.268,-0.298,0.45765); maxPhysR=(0.3455,-0.1945,0.49615)
+[SuperGeometryStatistics3D] materialNumber=3; count=1890; minPhysR=(0.2935,-0.233,0.47265); maxPhysR=(0.32,-0.217,0.48015)
+[SuperGeometryStatistics3D] materialNumber=4; count=52270; minPhysR=(0.268,-0.298,0.45865); maxPhysR=(0.3455,-0.1945,0.49515)
+[SuperGeometryStatistics3D] countTotal[1e6]=2.62829
+[UnitConverter] ----------------- UnitConverter information -----------------
+[UnitConverter] -- Parameters:
+[UnitConverter] Resolution:                       N=              40
+[UnitConverter] Lattice velocity:                 latticeU=       0.06
+[UnitConverter] Lattice relaxation frequency:     omega=          1.99283
+[UnitConverter] Lattice relaxation time:          tau=            0.5018
+[UnitConverter] Characteristical length(m):       charL=          0.02
+[UnitConverter] Characteristical speed(m/s):      charU=          3
+[UnitConverter] Phys. kinematic viscosity(m^2/s): charNu=         1.5e-05
+[UnitConverter] Phys. density(kg/m^d):            charRho=        1.2
+[UnitConverter] Characteristical pressure(N/m^2): charPressure=   0
+[UnitConverter] Mach number:                      machNumber=     0.103923
+[UnitConverter] Reynolds number:                  reynoldsNumber= 4000
+[UnitConverter] Knudsen number:                   knudsenNumber=  2.59808e-05
+[UnitConverter] Characteristical CFL number:      charCFLnumber=  0.06
+[UnitConverter] 
+[UnitConverter] -- Conversion factors:
+[UnitConverter] Voxel length(m):                  physDeltaX=     0.0005
+[UnitConverter] Time step(s):                     physDeltaT=     1e-05
+[UnitConverter] Velocity factor(m/s):             physVelocity=   50
+[UnitConverter] Density factor(kg/m^3):           physDensity=    1.2
+[UnitConverter] Mass factor(kg):                  physMass=       1.5e-10
+[UnitConverter] Viscosity factor(m^2/s):          physViscosity=  0.025
+[UnitConverter] Force factor(N):                  physForce=      0.00075
+[UnitConverter] Pressure factor(N/m^2):           physPressure=   3000
+[UnitConverter] -------------------------------------------------------------
+[UnitConverter] WARNING:
+[UnitConverter] Potentially UNSTABLE combination of relaxation time (tau=0.5018)
+[UnitConverter] and characteristical CFL number (lattice velocity) charCFLnumber=0.06!
+[UnitConverter] Potentially maximum characteristical CFL number (maxCharCFLnumber=0.0144)
+[UnitConverter] Actual characteristical CFL number (charCFLnumber=0.06) > 0.0144
+[UnitConverter] Please reduce the the cell size or the time step size!
+[UnitConverter] We recommend to use the cell size of 0.00012 m and the time step size of 2.4e-06 s.
+[UnitConverter] -------------------------------------------------------------
+[Timer] step=0; percent=0; passedTime=0.068; remTime=13.532; MLUPs=0
+[LatticeStatistics] step=0; physT=0; maxCFL=1.0842e-19; avgEnergy=0; avgRho=1
+[Timer] step=10; percent=5; passedTime=0.313; remTime=5.947; MLUPs=103.542
+[LatticeStatistics] step=10; physT=0.0001; maxCFL=0; avgEnergy=0; avgRho=1
+[Timer] step=20; percent=10; passedTime=0.564; remTime=5.076; MLUPs=100.654
+[LatticeStatistics] step=20; physT=0.0002; maxCFL=0; avgEnergy=0; avgRho=1
+[Timer] step=30; percent=15; passedTime=0.837; remTime=4.743; MLUPs=92.8833
+[LatticeStatistics] step=30; physT=0.0003; maxCFL=0.040111; avgEnergy=6.50942e-07; avgRho=0.999996
+[Timer] step=40; percent=20; passedTime=1.089; remTime=4.356; MLUPs=100.255
+[LatticeStatistics] step=40; physT=0.0004; maxCFL=0.0636248; avgEnergy=1.02838e-06; avgRho=0.999984
+[Timer] step=50; percent=25; passedTime=1.363; remTime=4.089; MLUPs=92.5431
+[LatticeStatistics] step=50; physT=0.0005; maxCFL=0.0740833; avgEnergy=1.14217e-06; avgRho=0.999979
+[Timer] step=60; percent=30; passedTime=1.636; remTime=3.81733; MLUPs=92.8833
+[LatticeStatistics] step=60; physT=0.0006; maxCFL=0.0779717; avgEnergy=1.20944e-06; avgRho=0.999973
+[Timer] step=70; percent=35; passedTime=1.89; remTime=3.51; MLUPs=99.4656
+[LatticeStatistics] step=70; physT=0.0007; maxCFL=0.0756913; avgEnergy=1.2146e-06; avgRho=0.999978
+[Timer] step=80; percent=40; passedTime=2.133; remTime=3.1995; MLUPs=103.542
+[LatticeStatistics] step=80; physT=0.0008; maxCFL=0.0769996; avgEnergy=1.22719e-06; avgRho=0.999976
+[Timer] step=90; percent=45; passedTime=2.383; remTime=2.91256; MLUPs=101.463
+[LatticeStatistics] step=90; physT=0.0009; maxCFL=0.0744993; avgEnergy=1.30589e-06; avgRho=0.999976
+[Timer] step=100; percent=50; passedTime=2.639; remTime=2.639; MLUPs=98.6885
+[LatticeStatistics] step=100; physT=0.001; maxCFL=0.0809919; avgEnergy=1.41605e-06; avgRho=0.999966
+[Timer] step=110; percent=55; passedTime=2.886; remTime=2.36127; MLUPs=102.7
+[LatticeStatistics] step=110; physT=0.0011; maxCFL=0.0889044; avgEnergy=1.4543e-06; avgRho=0.999963
+[Timer] step=120; percent=60; passedTime=3.128; remTime=2.08533; MLUPs=104.398
+[LatticeStatistics] step=120; physT=0.0012; maxCFL=0.0944168; avgEnergy=1.54022e-06; avgRho=0.999962
+[Timer] step=130; percent=65; passedTime=3.373; remTime=1.81623; MLUPs=103.542
+[LatticeStatistics] step=130; physT=0.0013; maxCFL=0.100432; avgEnergy=1.63764e-06; avgRho=0.999963
+[Timer] step=140; percent=70; passedTime=3.623; remTime=1.55271; MLUPs=101.057
+[LatticeStatistics] step=140; physT=0.0014; maxCFL=0.104496; avgEnergy=1.7636e-06; avgRho=0.99996
+[Timer] step=150; percent=75; passedTime=3.877; remTime=1.29233; MLUPs=99.8587
+[LatticeStatistics] step=150; physT=0.0015; maxCFL=0.10831; avgEnergy=1.87656e-06; avgRho=0.999955
+[Timer] step=160; percent=80; passedTime=14.401; remTime=3.60025; MLUPs=2.4004
+[LatticeStatistics] step=160; physT=0.0016; maxCFL=0.111019; avgEnergy=1.93654e-06; avgRho=0.999943
+[Timer] step=170; percent=85; passedTime=19.922; remTime=3.51565; MLUPs=4.57686
+[LatticeStatistics] step=170; physT=0.0017; maxCFL=0.115547; avgEnergy=2.0517e-06; avgRho=0.999939
+[Timer] step=180; percent=90; passedTime=25.515; remTime=2.835; MLUPs=4.51631
+[LatticeStatistics] step=180; physT=0.0018; maxCFL=0.119149; avgEnergy=2.22966e-06; avgRho=0.999937
+[Timer] step=190; percent=95; passedTime=31.136; remTime=1.63874; MLUPs=4.49462
+[LatticeStatistics] step=190; physT=0.0019; maxCFL=0.122098; avgEnergy=2.39898e-06; avgRho=0.999934
+[Timer] step=200; percent=100; passedTime=41.946; remTime=0; MLUPs=2.33712
+[LatticeStatistics] step=200; physT=0.002; maxCFL=0.124241; avgEnergy=2.5344e-06; avgRho=0.99993
+[Timer] 
+[Timer] ----------------Summary:Timer----------------
+[Timer] measured time (rt) : 41.946s
+[Timer] measured time (cpu): 56.768s
+[Timer] average MLUPs :       12.046
+[Timer] average MLUPps:       3.012
+[Timer] ---------------------------------------------
