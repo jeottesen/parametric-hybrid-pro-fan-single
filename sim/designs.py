@@ -64,3 +64,6 @@ for _k in range(0, 13):
     _s = _k * 0.5; _v = (_s * YLOC).tolist(); _f = (_s * YLOC + 7.0 * AX).tolist()
     DESIGNS["bbdual_owner7_s%g" % _s] = dict(DESIGNS["bbdual_owner_s%g" % _s], note="BB Dual shroud + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up %.1f mm along the slots" % _s, fan_shift=_f)
     DESIGNS["stock_owner7_s%g" % _s] = dict(DESIGNS["stock_owner_s%g" % _s], note="stock Hybrid mount + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up %.1f mm along the slots" % _s, fan_shift=_f)
+
+# stock mount with the file's SOLID fan block (corrected pose, back face on the clamp ledge): same solids as the STL case in openlb_case/stock_stl
+_d = dict(DESIGNS["stock_owner7_s0"]); _d.pop("fan_model", None); _d["note"] = "stock Hybrid mount + the file's solid fan block, corrected pose"; DESIGNS["stock_solid7_s0"] = _d
