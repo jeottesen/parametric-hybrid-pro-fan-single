@@ -7,13 +7,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 import numpy as np, trimesh, manifold3d as m3
 from pymeshfix import MeshFix
 from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
-out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; os.makedirs(out, exist_ok=True)      # FAN: solid | hollow | hollow_capped
-D = dict(DESIGNS["stock_owner7_s0"]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
+out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; DESIGN = sys.argv[3] if len(sys.argv) > 3 else "stock_owner7_s0"; os.makedirs(out, exist_ok=True)      # FAN: solid | hollow | hollow_capped | housing
+D = dict(DESIGNS[DESIGN]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
 P = load_parts(D); parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
 Rf, tf_ = fan_frame(D)
 if FAN == "solid": parts.append(("fan", P["fan"]))
 else:                                                                         # the owner's hollow 4020 blower: two closed solids (housing, impeller), placed with the same pose
     for i, lm in enumerate(trimesh.load("data/blower/owner_blower.stl").split(only_watertight=False)):      # tessellation of the owner's two closed solids (housing, impeller), then the same pose as the solid block
+        if FAN == "housing" and abs(abs(lm.volume) - 6029) > 300: continue                       # housing only: the impeller is replaced by the actuator slab in the case file
         lm = lm.copy(); lm.vertices = lm.vertices @ Rf.T + tf_; parts.append(("blower_solid_%d" % i, lm))
 def manifold_of(m):
     return m3.Manifold(m3.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32)))
@@ -25,7 +26,7 @@ for n, m in parts:
     man = manifold_of(mm); ok = man.status() == m3.Error.NoError and not man.is_empty()
     print("%-45s watertight %s (%s) manifold %s volume %.0f mm3" % (n[:45], mm.is_watertight, how, ok, abs(mm.volume))); assert ok, "could not make %s manifold" % n
     sol.append(man)
-dxm = 0.5; B = json.load(open("runs/stock_owner7_s0_0.5_g0.3.json")); org = np.array(B["origin"], float); nx, ny, nz = B["shape"]; bed = float(B["bed_z"])
+dxm = 0.5; B = json.load(open("runs/%s_0.5_g0.3.json" % DESIGN)); org = np.array(B["origin"], float); nx, ny, nz = B["shape"]; bed = float(B["bed_z"])
 big = 6.0
 bedbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, bed - 0.001 - 8.0])             # bed top just below the first fluid layer
 lidbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, org[2] + (nz - 1.5) * dxm])      # lid: top node layer is solid
