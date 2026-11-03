@@ -1,0 +1,2 @@
+/home/claude/workspace/worktrees/hybrid-fan-airflow-hybrid-v2/.venv-lbm/lib/python3.13/site-packages/pystencils/boundaries/createindexlist.py:182: UserWarning: Boundary setup may take very long! Consider installing cython to speed it up
+  warnings.warn(
