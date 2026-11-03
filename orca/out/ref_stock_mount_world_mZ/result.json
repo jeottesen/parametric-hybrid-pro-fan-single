@@ -1,0 +1,24 @@
+{
+ "label": "ref_stock_mount_world_mZ",
+ "layers": "398",
+ "est_time": "2h 13m 22s",
+ "filament_g": "34.20",
+ "extruded_mm3": 43998,
+ "support_mm3": 27839,
+ "part_mm3": 16160,
+ "support_pct_of_part": 172.3,
+ "by_feature": {
+  "Support": 24590,
+  "Outer wall": 6158,
+  "Inner wall": 4715,
+  "Support interface": 3248,
+  "Internal solid infill": 2980,
+  "Sparse infill": 1451,
+  "Bridge": 328,
+  "Top surface": 225,
+  "Internal Bridge": 203,
+  "Skirt": 83,
+  "Brim": 11,
+  "Custom": 4
+ }
+}

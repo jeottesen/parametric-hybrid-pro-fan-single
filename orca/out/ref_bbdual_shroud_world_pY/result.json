@@ -1,0 +1,23 @@
+{
+ "label": "ref_bbdual_shroud_world_pY",
+ "layers": "477",
+ "est_time": "2h 40m 57s",
+ "filament_g": "44.68",
+ "extruded_mm3": 52066,
+ "support_mm3": 35383,
+ "part_mm3": 16683,
+ "support_pct_of_part": 212.1,
+ "by_feature": {
+  "Support": 32254,
+  "Outer wall": 8393,
+  "Inner wall": 5398,
+  "Support interface": 3130,
+  "Sparse infill": 1346,
+  "Internal solid infill": 1186,
+  "Top surface": 120,
+  "Bridge": 118,
+  "Skirt": 94,
+  "Brim": 24,
+  "Custom": 4
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "label": "ref_stock_mount_p_fan_x",
+ "layers": "381",
+ "est_time": "1h 54m 49s",
+ "filament_g": "30.29",
+ "extruded_mm3": 37433,
+ "support_mm3": 21213,
+ "part_mm3": 16220,
+ "support_pct_of_part": 130.8,
+ "by_feature": {
+  "Support": 17787,
+  "Outer wall": 5971,
+  "Inner wall": 5510,
+  "Support interface": 3426,
+  "Internal solid infill": 2147,
+  "Sparse infill": 1525,
+  "Top surface": 442,
+  "Bridge": 351,
+  "Internal Bridge": 179,
+  "Skirt": 76,
+  "Bottom surface": 16,
+  "Custom": 4
+ }
+}

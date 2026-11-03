@@ -1,0 +1,23 @@
+{
+ "label": "ref_stock_mount_world_pZ",
+ "layers": "397",
+ "est_time": "1h 53m 36s",
+ "filament_g": "27.24",
+ "extruded_mm3": 37077,
+ "support_mm3": 20895,
+ "part_mm3": 16182,
+ "support_pct_of_part": 129.1,
+ "by_feature": {
+  "Support": 17770,
+  "Outer wall": 6109,
+  "Inner wall": 4696,
+  "Support interface": 3125,
+  "Internal solid infill": 3023,
+  "Sparse infill": 1446,
+  "Top surface": 430,
+  "Bridge": 219,
+  "Internal Bridge": 177,
+  "Skirt": 77,
+  "Custom": 4
+ }
+}

@@ -10,7 +10,7 @@ for k in range(3):
 rows = []
 for nm, up in dirs.items():
     t = time.time(); tag = "%s_%s" % (label, nm.replace(" ", "_").replace("+", "p").replace("-", "m"))
-    r = subprocess.run([PY, "-I", os.path.join(HERE, "slice.py"), tag, *stls, "--up", ",".join("%.5f" % v for v in up)], capture_output=True, text=True)
+    r = subprocess.run([PY, "-I", os.path.join(HERE, "slice.py"), tag, *stls, "--up=" + ",".join("%.5f" % v for v in up)], capture_output=True, text=True)
     try: res = json.load(open(os.path.join(HERE, "out", tag, "result.json"))); res["orientation"] = nm; res["seconds"] = round(time.time() - t); rows.append(res)
     except Exception: rows.append({"orientation": nm, "error": (r.stdout + r.stderr)[-200:]})
     print(nm, rows[-1].get("support_mm3"), rows[-1].get("est_time"), "(%.0fs)" % (time.time() - t), flush=True)

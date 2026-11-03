@@ -1,0 +1,24 @@
+{
+ "label": "ref_stock_mount_p_ear_axis",
+ "layers": "155",
+ "est_time": "1h 32m 41s",
+ "filament_g": "23.32",
+ "extruded_mm3": 26411,
+ "support_mm3": 12774,
+ "part_mm3": 13638,
+ "support_pct_of_part": 93.7,
+ "by_feature": {
+  "Support": 9977,
+  "Outer wall": 5135,
+  "Inner wall": 4664,
+  "Support interface": 2797,
+  "Internal solid infill": 1442,
+  "Sparse infill": 1365,
+  "Top surface": 463,
+  "Bridge": 284,
+  "Brim": 132,
+  "Skirt": 99,
+  "Internal Bridge": 49,
+  "Custom": 4
+ }
+}

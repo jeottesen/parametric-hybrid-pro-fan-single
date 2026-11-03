@@ -1,0 +1,23 @@
+{
+ "label": "ref_bbdual_shroud_p_ear_axis",
+ "layers": "334",
+ "est_time": "2h 25m 20s",
+ "filament_g": "40.34",
+ "extruded_mm3": 44641,
+ "support_mm3": 28097,
+ "part_mm3": 16544,
+ "support_pct_of_part": 169.8,
+ "by_feature": {
+  "Support": 25083,
+  "Outer wall": 7751,
+  "Inner wall": 5565,
+  "Support interface": 3014,
+  "Sparse infill": 1322,
+  "Internal solid infill": 1102,
+  "Top surface": 369,
+  "Bridge": 281,
+  "Skirt": 102,
+  "Internal Bridge": 49,
+  "Custom": 4
+ }
+}
