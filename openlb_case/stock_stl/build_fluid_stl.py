@@ -7,9 +7,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 import numpy as np, trimesh, manifold3d as m3
 from pymeshfix import MeshFix
 from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
-out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-D = dict(DESIGNS["stock_owner7_s0"]); D.pop("fan_model", None)            # the file's solid fan block instead of the hollow blower (closed solid; the interior is irrelevant to the flow)
-P = load_parts(D); parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])] + [("fan", P["fan"])]
+out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; os.makedirs(out, exist_ok=True)      # FAN: solid | hollow | hollow_capped
+D = dict(DESIGNS["stock_owner7_s0"]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
+P = load_parts(D); parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
+Rf, tf_ = fan_frame(D)
+if FAN == "solid": parts.append(("fan", P["fan"]))
+else:                                                                         # the owner's hollow 4020 blower: two closed solids (housing, impeller), placed with the same pose
+    for i, lm in enumerate(trimesh.load("data/blower/owner_blower.stl").split(only_watertight=False)):      # tessellation of the owner's two closed solids (housing, impeller), then the same pose as the solid block
+        lm = lm.copy(); lm.vertices = lm.vertices @ Rf.T + tf_; parts.append(("blower_solid_%d" % i, lm))
 def manifold_of(m):
     return m3.Manifold(m3.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32)))
 sol = []
@@ -24,7 +29,10 @@ dxm = 0.5; B = json.load(open("runs/stock_owner7_s0_0.5_g0.3.json")); org = np.a
 big = 6.0
 bedbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, bed - 0.001 - 8.0])             # bed top just below the first fluid layer
 lidbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, org[2] + (nz - 1.5) * dxm])      # lid: top node layer is solid
-solid = m3.Manifold.batch_boolean(sol + [bedbox, lidbox], m3.OpType.Add)
+extra = []
+if FAN == "hollow_capped":                                                   # plug the round intake bore (centre (0,0), radius 13.49 mm, housing top wall z 18.4..20) so the housing has no leak path to ambient
+    cap = m3.Manifold.cylinder(1.5, 13.9, 13.9, 96); Mx = np.hstack([Rf, (tf_ + Rf @ np.array([0.0, 0.0, 18.5]))[:, None]]); extra.append(cap.transform(Mx.tolist())); print("intake bore capped")
+solid = m3.Manifold.batch_boolean(sol + extra + [bedbox, lidbox], m3.OpType.Add)
 domain = m3.Manifold.cube([(nx + 1) * dxm + 2.0, (ny + 1) * dxm + 2.0, (nz + 1) * dxm + 2.0], center=False).translate([org[0] - dxm - 1.0, org[1] - dxm - 1.0, org[2] - dxm - 1.0])
 fluid = domain - solid; me = fluid.to_mesh(); V = me.vert_properties[:, :3].astype(float); F = me.tri_verts
 t = trimesh.Trimesh(V, F, process=False); t.export(out + "/fluid.stl"); print("fluid STL: %d triangles, watertight %s, volume %.0f mm3 (domain %.0f)" % (len(F), t.is_watertight, abs(t.volume), (nx + 1) * (ny + 1) * (nz + 1) * dxm ** 3))
