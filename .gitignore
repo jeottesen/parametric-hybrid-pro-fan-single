@@ -3,3 +3,5 @@ runs/*.npz
 runs/*.log
 __pycache__/
 .venv-lbm/
+freecad/*.step
+freecad/*.stl
