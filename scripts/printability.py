@@ -5,6 +5,9 @@ Metrics: bed fit; wall thickness (ray from each surface point inward to the oppo
 Ratings are relative to data/print_refs.json (parts you have printed; written with --save-ref): PASS <= 1.1 x the worst reference, WARN <= 1.6 x, else FAIL."""
 import os, sys, json, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "sim")); os.chdir(os.path.join(HERE, ".."))
+import time as _t
+_T0 = _t.time()
+def log(m): print("[%5.0fs] %s" % (_t.time() - _T0, m), file=sys.stderr, flush=True)
 import numpy as np, trimesh
 from scipy.spatial import cKDTree
 ap = argparse.ArgumentParser(); ap.add_argument("label"); ap.add_argument("stl", nargs="+"); ap.add_argument("--wall", type=float, default=1.2); ap.add_argument("--gap", type=float, default=1.5)
@@ -12,13 +15,13 @@ ap.add_argument("--overhang", type=float, default=50.0); ap.add_argument("--bed"
 meshes = [trimesh.load(f) for f in a.stl]; allm = trimesh.util.concatenate(meshes); REF = "data/print_refs.json"; refs = json.load(open(REF)) if os.path.exists(REF) else {}; out = []; M = {}
 pts, fi = trimesh.sample.sample_surface(allm, a.n, seed=3); nrm = allm.face_normals[fi]; wgt = allm.area / a.n
 if allm.volume < 0: nrm = -nrm                                    # outward normals (signed volume check)
-cloud, _ = trimesh.sample.sample_surface(allm, 1_500_000, seed=7); tree = cKDTree(cloud); TOL = 0.12
+log("sampled points"); cloud, _ = trimesh.sample.sample_surface(allm, 1_500_000, seed=7); log("cloud sampled"); tree = cKDTree(cloud); TOL = 0.12; log("kd-tree built")
 def march(p, d, s0, smax, step):
     dist = np.full(len(p), np.inf); act = np.arange(len(p)); s = s0
     while len(act) and s <= smax:
         hit = tree.query(p[act] + d[act] * s)[0] < TOL; dist[act[hit]] = s; act = act[~hit]; s += step
     return dist
-tin = march(pts, -nrm, 0.3, 6.0, 0.1); tout = march(pts, nrm, 0.3, 12.0, 0.1)
+tin = march(pts, -nrm, 0.3, 6.0, 0.1); log("wall thickness done"); tout = march(pts, nrm, 0.3, 12.0, 0.1); log("gap rays done")
 bb = sorted(allm.bounds[1] - allm.bounds[0], reverse=True); bed = sorted(map(float, a.bed.split("x")), reverse=True)
 M["bbox"] = [round(float(b), 1) for b in bb]; M["fits_bed"] = bool(all(bb[i] <= bed[i] for i in range(3))); M["closed"] = bool(all(m.is_watertight for m in meshes)); M["area"] = round(float(allm.area), 0)
 fin = np.isfinite(tin); M["wall_median"] = round(float(np.median(tin[fin])), 2) if fin.any() else None
@@ -38,7 +41,7 @@ for nm, up in dirs.items():
     if len(idx) > 12000: sub = np.random.default_rng(0).choice(idx, 12000, replace=False); sc = len(idx) / 12000.0; idx_full = idx; idx = sub
     d = np.tile(-up, (len(idx), 1)); drop = march(pts[idx], d, 0.8, 120.0, 1.0); drop = np.where(np.isfinite(drop), drop, z[idx] - zmin); free[idx] = np.minimum(drop, z[idx] - zmin) * sc
     fl = float(wgt * ((c < -0.98) & (z - zmin < 0.3)).sum())
-    res.append(dict(orientation=nm, overhang_mm2=round(float(wgt * ov.sum()), 0), support_mm3=round(float(wgt * free.sum()), 0), first_layer_mm2=round(fl, 0)))
+    log("orientation " + nm); res.append(dict(orientation=nm, overhang_mm2=round(float(wgt * ov.sum()), 0), support_mm3=round(float(wgt * free.sum()), 0), first_layer_mm2=round(fl, 0)))
 res.sort(key=lambda r: r["support_mm3"]); best = res[0]; M["best"] = best; M["support_mm3"] = best["support_mm3"]; M["overhang_mm2"] = best["overhang_mm2"]; M["first_layer_mm2"] = best["first_layer_mm2"]; M["orientations"] = res
 def rate(v, key, lower=True):
     vals = [r[key] for r in refs.values() if key in r]

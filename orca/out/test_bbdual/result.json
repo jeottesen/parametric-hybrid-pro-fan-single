@@ -1,0 +1,24 @@
+{
+ "label": "test_bbdual",
+ "layers": "382",
+ "est_time": "1h 50m 6s",
+ "filament_g": "27.50",
+ "extruded_mm3": 32888,
+ "support_mm3": 17449,
+ "part_mm3": 15440,
+ "support_pct_of_part": 113.0,
+ "by_feature": {
+  "Support": 14190,
+  "Outer wall": 6739,
+  "Inner wall": 3362,
+  "Support interface": 3258,
+  "Internal solid infill": 2906,
+  "Sparse infill": 1440,
+  "Bridge": 382,
+  "Top surface": 377,
+  "Brim": 129,
+  "Skirt": 95,
+  "Bottom surface": 5,
+  "Custom": 4
+ }
+}

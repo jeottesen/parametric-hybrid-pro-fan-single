@@ -1,0 +1,25 @@
+cli mode, Current OrcaSlicer Version 2.4.2
+Will start to read model file now, file count :1
+allow_multicolor_oneplate 1, allow_rotations 1 skip_modified_gcodes 0 avoid_extrusion_cali_region 0 loaded_filament_ids size 0, clone_objects size 0, skip_useless_pick 0, allow_newer_file 0, allow_mix_temp 0
+plate_to_slice=0, normative_check=1, use_first_fila_as_default=0
+read model file:part.stl
+TriangleMesh::repair() started
+TriangleMesh::repair() finished
+object part.stl, id :5, from stl or other 3mf
+run:before load settings, file count=2
+operator():load setting file ../../profiles/machine.json, with rule 1
+no substitutions performed from file ../../profiles/machine.json
+loaded machine config ../../profiles/machine.json, type BigBox Hybrid Pro 0.6 nozzle, name User, inherits , printer_model_id 
+operator():load setting file ../../profiles/process.json, with rule 1
+no substitutions performed from file ../../profiles/process.json
+loaded process config ../../profiles/process.json, type 0.30mm BigBox Hybrid Pro, name User, inherits 
+operator():load setting file ../../profiles/filament.json, with rule 1
+no substitutions performed from file ../../profiles/filament.json
+loaded filament 1 from file ../../profiles/filament.json, type User, name BigBox PETG (generic base), inherits 
+current printer , new printer BigBox Hybrid Pro 0.6 nozzle, current process , new process 0.30mm BigBox Hybrid Pro
+current printer inherits , new printer inherits , current process inherits , new process inherits 
+new printer BigBox Hybrid Pro 0.6 nozzle, inherited from , new process 0.30mm BigBox Hybrid Pro, inherited from  ,compatible 0
+run 2652: process not compatible with printer.
+record_exit_reson:459, saved config to ./result.json
+cli_callback_mgr_t::stop enter.
+cli_callback_mgr_t::stop not started before, return directly.

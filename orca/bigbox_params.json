@@ -1,0 +1,146 @@
+{
+ "_note": "Source of truth for the Orca profiles. Printer facts: repos/bigbox-hybrid-pro-klipper (printer.cfg, docs/printer-spec-sheet.md). Slicing habits: the old BigBox Hybrid-Pro Simplify3D profiles (BigBox3D/Simplify3D and Alex9779/BigBox-Settings), adapted from the 0.4 mm nozzle to the 0.6 mm nozzle now fitted. Filament is an assumption (generic PETG) - change it here.",
+ "machine": {
+  "printable_area": [
+   "0x0",
+   "300x0",
+   "300x200",
+   "0x200"
+  ],
+  "printable_height": "250",
+  "nozzle_diameter": [
+   "0.6"
+  ],
+  "gcode_flavor": "klipper",
+  "machine_max_speed_x": [
+   "150",
+   "150"
+  ],
+  "machine_max_speed_y": [
+   "150",
+   "150"
+  ],
+  "machine_max_speed_z": [
+   "10",
+   "10"
+  ],
+  "machine_max_acceleration_x": [
+   "2000",
+   "2000"
+  ],
+  "machine_max_acceleration_y": [
+   "2000",
+   "2000"
+  ],
+  "machine_max_acceleration_z": [
+   "100",
+   "100"
+  ],
+  "machine_max_acceleration_extruding": [
+   "2000",
+   "2000"
+  ],
+  "machine_max_acceleration_travel": [
+   "2000",
+   "2000"
+  ],
+  "retraction_length": [
+   "1.5"
+  ],
+  "retraction_speed": [
+   "70"
+  ],
+  "deretraction_speed": [
+   "70"
+  ],
+  "z_hop": [
+   "0.25"
+  ],
+  "machine_start_gcode": "START_PRINT BED_TEMP=[bed_temperature_initial_layer_single] EXTRUDER_TEMP=[nozzle_temperature_initial_layer]",
+  "machine_end_gcode": "END_PRINT",
+  "printer_model": "BigBox Hybrid Pro",
+  "printer_variant": "0.6",
+  "name": "BigBox Hybrid Pro 0.6 nozzle"
+ },
+ "process": {
+  "layer_height": "0.3",
+  "initial_layer_print_height": "0.3",
+  "line_width": "0.66",
+  "outer_wall_line_width": "0.66",
+  "inner_wall_line_width": "0.66",
+  "sparse_infill_line_width": "0.66",
+  "internal_solid_infill_line_width": "0.66",
+  "top_surface_line_width": "0.62",
+  "initial_layer_line_width": "0.66",
+  "support_line_width": "0.6",
+  "wall_loops": "2",
+  "top_shell_layers": "3",
+  "bottom_shell_layers": "3",
+  "sparse_infill_density": "20%",
+  "outer_wall_speed": "30",
+  "inner_wall_speed": "45",
+  "sparse_infill_speed": "50",
+  "internal_solid_infill_speed": "45",
+  "top_surface_speed": "30",
+  "initial_layer_speed": "20",
+  "initial_layer_infill_speed": "25",
+  "travel_speed": "120",
+  "support_speed": "45",
+  "bridge_speed": "25",
+  "default_acceleration": "1500",
+  "outer_wall_acceleration": "1000",
+  "initial_layer_acceleration": "800",
+  "travel_acceleration": "2000",
+  "enable_support": "1",
+  "support_type": "normal(auto)",
+  "support_threshold_angle": "30",
+  "support_on_build_plate_only": "0",
+  "support_base_pattern": "rectilinear",
+  "name": "0.30mm BigBox Hybrid Pro",
+  "compatible_printers": [],
+  "compatible_printers_condition": ""
+ },
+ "filament": {
+  "filament_type": [
+   "PETG"
+  ],
+  "nozzle_temperature": [
+   "240"
+  ],
+  "nozzle_temperature_initial_layer": [
+   "240"
+  ],
+  "hot_plate_temp": [
+   "80"
+  ],
+  "hot_plate_temp_initial_layer": [
+   "80"
+  ],
+  "textured_plate_temp": [
+   "80"
+  ],
+  "textured_plate_temp_initial_layer": [
+   "80"
+  ],
+  "filament_flow_ratio": [
+   "0.9"
+  ],
+  "fan_min_speed": [
+   "30"
+  ],
+  "fan_max_speed": [
+   "60"
+  ],
+  "filament_diameter": [
+   "1.75"
+  ],
+  "name": "BigBox PETG (generic base)",
+  "compatible_printers": [],
+  "compatible_printers_condition": ""
+ },
+ "bases": {
+  "machine": "MyKlipper 0.6 nozzle",
+  "process": "0.28mm Extra Draft @MyKlipper",
+  "filament": "Generic PETG @System"
+ }
+}
