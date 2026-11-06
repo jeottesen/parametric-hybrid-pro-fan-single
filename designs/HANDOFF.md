@@ -4,7 +4,7 @@ State: the single-exit low duct for the single-V6 Hybrid head is finished and ar
 
 ## Done
 - Five candidates from a 60-trial Optuna search and settled 0.06 s OpenLB runs: d0 (best first-layer speed 1.05 m/s), d1 (best uniformity 0.56), d2 (most clearance 6.1 mm), d3 (runner-up with splitter), d4 (baseline s1, lifted).
-- All beat the stock Hybrid near the nozzle; first-layer speed 0.74 to 1.05 m/s, uniformity 0.28 to 0.56, clearance to the heater block 3.0 to 6.1 mm (Pro stock 0.9 mm; our hard limit 3.0 mm). Slices (fixed profile, 2026-11-06): 2.4 to 6.1 % support, none inside the passages, about 50 min, 12.3 to 12.7 g (the earlier 22 to 25 % figure was wrong, see the slicer update below).
+- All beat the stock Hybrid near the nozzle; first-layer speed 0.74 to 1.05 m/s, uniformity 0.28 to 0.56, clearance to the heater block 3.0 to 6.1 mm (Pro stock 0.9 mm; our hard limit 3.0 mm). Slices (fixed profile, 2026-11-06): 2.4 to 6.1 % support, none inside the passages, about 50 min, 12.3 to 12.7 g.
 - STEP: `designs/single_exit_v1/geometry/step/{d0,d1,d2}_duct_only.step`. Archive, trial table, renders, history and next steps: `designs/single_exit_v1/` (start with `SUMMARY.md`).
 
 ## Planned, not started
@@ -20,7 +20,7 @@ State: the single-exit low duct for the single-V6 Hybrid head is finished and ar
 3. Base v2 builder with the new parameters and fillets; reproduce d0 within 2 %.
 4. Cone scenario and new metrics; re-baseline d0 to d4.
 5. Dual version on base v2.
-Items 1 and 2 done 2026-11-06, see `designs/split_duct_v0/results/STEPS_1_2.md`: `duct/overhang_check.py`, angle convention confirmed (higher threshold = stricter), all of d0 to d4 have support inside the passages. Next: item 3.
+Items 1 and 2 done 2026-11-06, see `designs/split_duct_v0/results/OVERHANG_CHECK.md`: `duct/overhang_check.py`, angle convention confirmed (higher threshold = stricter); all of d0 to d4 have 245 to 340 mm2 of passage ceiling under 30 degrees. Next: item 3.
 
 ## Working rules
 - Heavy jobs through `/home/claude/workspace/bin/guard`; long jobs with Bash `run_in_background` (tasks end after 2 hours, so searches run in about 100 minute chunks).
@@ -28,5 +28,8 @@ Items 1 and 2 done 2026-11-06, see `designs/split_duct_v0/results/STEPS_1_2.md`:
 - The front of the printer is assumed to be -Y; the fan is on +Y.
 - Do not start sims or searches without the owner's go-ahead (credits are low).
 
-## Slicer update 2026-11-06
-Profile rebuilt from a single vendor base (fixes accidental Wanhao/DeltaMaker/Flashforge values), recommended settings applied, slice.py volume counting fixed and passage/outside split added. Corrected numbers: `designs/split_duct_v0/results/SLICER_FIXES_AND_RESULTS.md` (supersedes the earlier support tables). Open: print a passage coupon; passage roofs must be self-supporting in base v2 (R5.2).
+## Slicer
+Profile, tools and support results: `designs/split_duct_v0/results/SLICER_PROFILE.md` (normal supports, build plate only, 45 degrees, 0.25 mm layers). Open: print a passage coupon; passage roofs must be self-supporting in base v2 (DESIGN.md R5.2, R6).
+
+## Base v2 status (2026-11-06, later)
+Step 3 groundwork is in `duct/base_v2_cq.py` (check with `duct/check_v2.py <name> [--ref d0]`; params `duct/params/v2_d0_*.json`). `legacy` + flat roof reproduces d0 exactly. The gable/teardrop roof toggle (`section.roof.style`) works but is experimental and does not yet cut passage overhang; tuning it is deferred to the optimizer. `bezier3d` (level-floor frames, waypoint, exit aim) builds valid solids and is the base for the split arms, but is not a d0 reproduction and not yet simulated. Step 4 (cone scenario, 8-sector/cooling-power/nozzle-wash metrics, support terms in the optimizer score, re-baseline d0 to d4) is NOT started; needs the owner's go-ahead for sims.

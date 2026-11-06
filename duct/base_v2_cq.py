@@ -1,0 +1,221 @@
+"""Base v2 single duct for the Hybrid fan (assembly frame, z up). Successor of duct/pro_like_cq.py: same fan-outlet-to-low-exit duct, new parameters.
+New in v2 (designs/split_duct_v0/DESIGN.md R5):
+  * section = hexagon (floor, two walls, truncated roof) with filleted corners. Roof style toggle  section.roof.style:
+        "flat"      rectangle, reproduces pro_like designs (d0 etc.)
+        "gable"     pointed roof with straight slopes (peaked house); small shoulder radius
+        "teardrop"  pointed roof with round shoulders (tangent arcs into the walls)
+    The roof rise is computed per station from the PRINT frame: print-up is projected into the section plane, and the roof facets get the tilt gamma
+    that makes their slope from horizontal >= min_slope_deg + margin_deg (so they need no support). Sections whose axis is already steep in the print frame stay flat.
+  * path.mode "legacy" (pro_like: Bezier in the y-z plane, x blended smoothly) or "bezier3d" (3D cubic, optional waypoint, exit aim, parallel-transport frames, roll)
+  * wall thickness entry / mid / exit, floor lip at the exit, exit lip fillet (flare of the air passage), contraction exponent, corner radii, optional smooth (non-ruled) loft
+STATUS (2026-11-06): groundwork for the split duct. "legacy" mode with the flat roof reproduces d0 exactly (duct/check_v2.py v2_d0_flat --ref d0). The gable/teardrop roofs are EXPERIMENTAL and off by default:
+they do not yet reduce passage overhang (d0: 345 mm2 at 45 deg flat, 365 gable, 369 teardrop) because the entry roof and the contracting walls dominate, and they enlarge the air volume/exit area. "bezier3d" is a different sweep
+(sections perpendicular to the true tangent, level floor), air volume +18 % vs d0, so it does not reproduce d0; it is the mode the split arms will use. Not done: superellipse sections, fillet at the base, tests of waypoint/aim/roll in a sim.
+Params JSON: see duct/params/v2_*.json. Coordinates: nozzle frame = assembly minus NOZ. Roof side is -u (checked at build time; print-up must lie in the section's u axis within roll).
+usage: python -I duct/base_v2_cq.py duct/params/<name>.json -> duct/out/<name>_parts/{outer,air,fins}.stl (assembly frame) + marker 'assembly_frame' (same layout as pro_like_cq.py, so build_stock_like.py / quick_stock.sh work unchanged)"""
+import sys, os, json, math, hashlib
+import numpy as np, cadquery as cq
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pro_like_cq import NOZ, RF, fan_pose as _fan_pose, smooth, bez, dbez, loft
+_FP = []
+def fan_pose():
+    if not _FP: _FP.append(_fan_pose())
+    return _FP[0]
+
+UP = -RF[:, 2] / np.linalg.norm(RF[:, 2])           # print-up ("- ear axis": ring plate flat), assembly frame; same as orca/slice.py and duct/overhang_check.py
+
+# ---------------------------------------------------------------- parameters with defaults
+def prm(P):
+    S = P.get("section", {}); R = S.get("roof", {}); pa = P["path"]
+    return dict(
+        mode=pa.get("mode", "legacy"), shrink_exp=pa.get("shrink_exp", 1.0), roll=math.radians(S.get("roll_deg", 0.0)),
+        style=R.get("style", "flat"), min_slope=R.get("min_slope_deg", 45.0), margin=R.get("margin_deg", 2.0), flat_top=max(1.0, R.get("flat_top", 1.0)),
+        ramp=R.get("ramp", [0.18, 0.40]), max_rise=R.get("max_rise", 12.0), shoulder=R.get("shoulder_r", 5.0), apex_r=R.get("apex_r", 0.0), fixed_rise=R.get("rise"),
+        r_floor=S.get("r_floor", 0.0), nf=S.get("nf", 4), lip=P.get("exit", {}).get("lip_r", 0.0), smooth=P.get("smooth_loft", False))
+
+# ---------------------------------------------------------------- walls and sizes
+def walls_at(P, t):
+    """(+u side, -u side, sides). +u is the floor side at the exit. wall_profile = [entry, mid, exit] overrides 'wall' (quadratic through the three values)."""
+    tw = P["wall"]; f = P["exit"].get("floor_wall", None)
+    wp = P.get("wall_profile")
+    if wp:
+        e, m, x = wp; tw = e * 2 * (t - .5) * (t - 1) - m * 4 * t * (t - 1) + x * 2 * t * (t - .5)         # Lagrange through (0,e) (.5,m) (1,x)
+    if f is None: return tw, tw, tw
+    return tw + (f - tw) * smooth(t), tw, tw
+def size_at(P, t, w0, h0):
+    ex = P["exit"]; s = smooth(min(1, max(0, (t - P["path"]["shrink_start"]) / (1 - P["path"]["shrink_start"])))) ** prm(P)["shrink_exp"]; return w0 + (ex["w"] - w0) * s, h0 + (ex["h"] - h0) * s
+
+# ---------------------------------------------------------------- path
+def _entry(P):
+    R, tt = fan_pose(); e = P["entry"]; loc = np.array([sum(e["x"]) / 2, e["y"], sum(e["z"]) / 2])
+    return R @ loc + tt - NOZ, R @ np.array([0, -1.0, 0]), e["x"][1] - e["x"][0], e["z"][1] - e["z"][0]
+def _exit_dir(P):
+    a = P["path"].get("aim")
+    if not a: return np.array([0, -1.0, 0])
+    el, az = math.radians(a.get("elev", 0.0)), math.radians(a.get("az", 0.0)); return np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), -math.sin(el)])
+_cache = {}
+def _key(P, *extra): return (hashlib.md5(json.dumps(P, sort_keys=True, default=str).encode()).hexdigest(),) + extra      # content hash: a new dict with the same content hits, a changed one misses (no id() reuse)
+def _curve(P):
+    """analytic path: pos_tan(t) -> (centre, unit tangent) in the nozzle frame. Cubic Bezier from the entry to the exit; with a waypoint, two cubics joined at the waypoint (C1, tangent along entry->exit)."""
+    c0, n0, w0, h0 = _entry(P); ex = P["exit"]; c3 = np.array([ex["x_center"], ex["y"], ex["z_center"]]); n3 = _exit_dir(P); a, b = P["path"]["lead_in"], P["path"]["lead_out"]; W = P["path"].get("waypoint")
+    if W and W.get("on", False):
+        wp = np.array(W["pos"], float); d = c3 - c0; tg = d / np.linalg.norm(d); k1 = W.get("tangent", 8.0); A = (c0, c0 + n0 * a, wp - tg * k1, wp); B = (wp, wp + tg * k1, c3 - n3 * b, c3)
+        def f(t):
+            seg, q = (A, t / 0.5) if t < 0.5 else (B, (t - 0.5) / 0.5); q = min(1.0, max(0.0, q)); dd = dbez(*seg, q); return bez(*seg, q), dd / np.linalg.norm(dd)
+    else:
+        def f(t): dd = dbez(c0, c0 + n0 * a, c3 - n3 * b, c3, t); return bez(c0, c0 + n0 * a, c3 - n3 * b, c3, t), dd / np.linalg.norm(dd)
+    return f, n0
+def _frames3d(P, N=400):
+    """frames on a grid of N points. u = world down (-z) projected into the section plane (so the floor stays level and the roof is on the -u side, as in the legacy frame where
+    u is n rotated +90 deg about x); side = u x n. Parallel transport was tried first and twisted the section 30 deg on this S-bend. Returns (ts, centres, tangents, us)."""
+    k = _key(P, "frames")
+    if k in _cache: return _cache[k]
+    f, n0 = _curve(P); ts = np.linspace(0, 1, N); H, T = zip(*[f(t) for t in ts]); H, T = np.array(H), np.array(T); dn = np.array([0.0, 0.0, -1.0])
+    U = dn - T * (T @ dn)[:, None]; ln = np.linalg.norm(U, axis=1)
+    if ln.min() < 0.3: raise ValueError("path runs within %.0f deg of vertical: the level-floor frame is ill-defined (min |proj| %.2f)" % (math.degrees(math.asin(ln.min())), ln.min()))
+    _cache[k] = (ts, H, T, U / ln[:, None]); return _cache[k]
+def frame_at(P, t):
+    """centre (nozzle frame), flow n, side, u at t (lifted so every section stays z_min_above_tip above the tip), (w0, h0)"""
+    pr = prm(P)
+    if pr["mode"] == "legacy":
+        c0, n0, w0, h0 = _entry(P); ex = P["exit"]; c3 = np.array([ex["x_center"], ex["y"], ex["z_center"]]); n3 = np.array([0, -1.0, 0]); a, b = P["path"]["lead_in"], P["path"]["lead_out"]
+        p0, p3 = c0[1:], c3[1:]; c1 = p0 + n0[1:] * a; c2 = p3 - n3[1:] * b
+        yz = bez(p0, c1, c2, p3, t); d = dbez(p0, c1, c2, p3, t); d = d / np.linalg.norm(d); x = c0[0] + (c3[0] - c0[0]) * smooth(t)
+        n = np.array([0.0, d[0], d[1]]); u = np.array([0.0, -n[2], n[1]]); side = np.cross(u, n); c = np.array([x, yz[0], yz[1]])
+    else:
+        _, _, w0, h0 = _entry(P); ts_, H, T, U = _frames3d(P); c = np.array([np.interp(t, ts_, H[:, j]) for j in range(3)]); n = np.array([np.interp(t, ts_, T[:, j]) for j in range(3)]); n /= np.linalg.norm(n)
+        u = np.array([np.interp(t, ts_, U[:, j]) for j in range(3)]); u = u - n * (u @ n); u /= np.linalg.norm(u); side = np.cross(u, n)
+    if pr["roll"]:
+        r = pr["roll"]; side, u = side * math.cos(r) + u * math.sin(r), u * math.cos(r) - side * math.sin(r)
+    zmin = P.get("z_min_above_tip")
+    if zmin is not None:
+        w, h_ = size_at(P, t, w0, h0); tp, tm, ts = walls_at(P, t); cor = [c + side * a + u * b for a in (-w / 2 - ts, w / 2 + ts) for b in (-h_ / 2 - tm, h_ / 2 + tp)]; deficit = zmin - min(q[2] for q in cor)
+        if deficit > 0: c = c + np.array([0.0, 0.0, deficit])
+    return c, n, side, u, (w0, h0)
+
+# ---------------------------------------------------------------- roof
+def up_in_plane(side, u): return np.array([UP @ side, UP @ u])
+def roof_gamma(P, t, side, u):
+    """roof facet tilt gamma (rad, from the section 'horizontal') that makes the roof slope >= min_slope+margin in the print frame; 0 if the section is already steep enough"""
+    pr = prm(P); m = np.linalg.norm(up_in_plane(side, u)); lim = math.cos(math.radians(pr["min_slope"] + pr["margin"]))
+    return math.acos(min(1.0, lim / m)) if m > lim else 0.0
+def ramp(P, t):
+    a, b = prm(P)["ramp"]; return smooth(min(1, max(0, (t - a) / (b - a)))) if b > a else 1.0
+def rise_profile(P, N=240):
+    """Roof rise (mm) at N stations: the in-plane requirement (roof_gamma, times the entry ramp), but never falling faster than roof.taper mm per mm of path (default 0.35 = about 19 deg).
+    Reason: in the print frame the late channel runs nearly vertical, so a roof peak that tapers off quickly is itself a downward-facing flank (found on d0: the end of the peak was the largest remaining overhang)."""
+    k = _key(P, "rise")
+    if k in _cache: return _cache[k]
+    pr = prm(P); ts = np.linspace(0, 1, N); ft = pr["flat_top"]; rises = np.zeros(N)
+    if pr["style"] == "flat": _cache[k] = (ts, rises); return _cache[k]
+    taper = P.get("section", {}).get("roof", {}).get("taper", 0.35); prev_c = None
+    for i, t in enumerate(ts):
+        c, n, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); a = w / 2; g = roof_gamma(P, t, side, u)
+        cand = min(pr["max_rise"], (a - min(ft, 2 * a) / 2) * math.tan(g)) * ramp(P, t) if g > 0 else 0.0
+        rises[i] = max(cand, rises[i - 1] - taper * np.linalg.norm(c - prev_c)) if i else cand; prev_c = c
+    _cache[k] = (ts, rises); return _cache[k]
+def rise_at(P, t):
+    pr = prm(P)
+    if pr["style"] == "flat": return 0.0
+    if pr["fixed_rise"] is not None: return float(pr["fixed_rise"]) * ramp(P, t)
+    ts, rs = rise_profile(P); return float(np.interp(t, ts, rs))
+
+# ---------------------------------------------------------------- 2D section
+def hexagon(a_lo, a_hi, u_lo, u_hi, rise, ft, ctr=0.0):
+    """closed outline (side, u), vertex order WL, FL, FR, WR (+ TR, TL for a roof) with the winding pro_like uses. The roof is on the -u side."""
+    v = [(a_lo, u_lo), (a_lo, u_hi), (a_hi, u_hi), (a_hi, u_lo)]
+    if rise is not None: v += [(ctr + ft / 2, u_lo - rise), (ctr - ft / 2, u_lo - rise)]
+    return np.array(v, float)
+def offset_poly(V, d):
+    """polygon offset: edge i (V[i] -> V[i+1]) moves outward by d[i] (d: per-edge array); vertices re-intersected. outward = away from the centroid side."""
+    n = len(V); out = []; cen = V.mean(0); E = []
+    for i in range(n):
+        e = V[(i + 1) % n] - V[i]; nm = np.array([e[1], -e[0]]) / np.linalg.norm(e)
+        if nm @ (V[i] + V[(i + 1) % n] - 2 * cen) < 0: nm = -nm
+        E.append(nm)
+    for i in range(n):
+        n1, n2 = E[i - 1], E[i]; d1, d2 = d[i - 1], d[i]; A = np.array([n1, n2]); det = np.linalg.det(A)
+        if abs(det) < 1e-6: out.append(V[i] + n1 * d1)
+        else: out.append(np.linalg.solve(A, np.array([n1 @ V[i] + d1, n2 @ V[i] + d2])))
+    return np.array(out)
+def round_poly(V, radii, nf, dmin=0.3):
+    """fillet each vertex with a conic arc of radius radii[i] (<0.05 -> sharp). Tangent length d = r / tan(interior/2), at least dmin, at most 45 % of the shorter edge. nf segments per arc."""
+    n = len(V); pts = []
+    for i in range(n):
+        r = radii[i]
+        if r < 0.05: pts.append(V[i]); continue
+        p0, p1, p2 = V[i - 1], V[i], V[(i + 1) % n]; e1, e2 = p0 - p1, p2 - p1; l1, l2 = np.linalg.norm(e1), np.linalg.norm(e2); e1, e2 = e1 / l1, e2 / l2
+        ang = math.acos(np.clip(e1 @ e2, -1, 1)); d = r / math.tan(ang / 2) if ang < math.pi - 1e-3 else dmin
+        d = min(max(d, dmin), 0.45 * min(l1, l2)); a_, b_ = p1 + e1 * d, p1 + e2 * d; w = math.sin(ang / 2) if ang < math.pi - 1e-3 else 1.0   # conic weight for a circular arc: cos(half the arc's central angle) = sin(interior/2)
+        for k in range(nf + 1):
+            s = k / nf; B = ((1 - s) ** 2 * a_ + 2 * w * s * (1 - s) * p1 + s ** 2 * b_) / ((1 - s) ** 2 + 2 * w * s * (1 - s) + s ** 2); pts.append(B)
+    return np.array(pts)
+def radii_for(P, with_roof):
+    pr = prm(P); sh = pr["shoulder"] if pr["style"] == "teardrop" else (0.8 if pr["style"] == "gable" else 0.0); rf = pr["r_floor"]
+    r = [sh, rf, rf, sh]                                                       # WL, FL, FR, WR
+    if with_roof: r += [pr["apex_r"], pr["apex_r"]]                            # TR, TL
+    return r
+
+def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
+    """closed outline of the section at t as 3D points (nozzle frame + NOZ applied by the caller)"""
+    pr = prm(P); c, n, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); c = c + n * ext; a, b = w / 2, h / 2; with_roof = pr["style"] != "flat"
+    rise = rise_at(P, t) if with_roof else None
+    ft = min(pr["flat_top"], 2 * a)
+    V = hexagon(-a, a, -b, b, rise, ft)                                          # air outline
+    if air_grow: V = offset_poly(V, [air_grow] * len(V))
+    R = radii_for(P, with_roof)
+    if not grow:
+        O = V; Rr = [r + air_grow if r >= .05 else 0.0 for r in R]
+    else:
+        tp, tm, ts = walls_at(P, t)
+        # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
+        d = [ts, tp, ts] + ([tm, tm, tm] if with_roof else [tm])
+        O = offset_poly(V, d); Rr = [r + tm if r >= .05 else 0.0 for r in R]
+        Fl = P.get("flange")
+        if Fl and flange:
+            u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
+            F = hexagon(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 0.0 if with_roof else None, ft, (Fl["side_lo"] + Fl["side_hi"]) / 2)
+            if len(F) == len(O):
+                # the flange rectangle blends into the tight outline; the corner order matches, flat-top vertices sit on the flange's roof line
+                O = F + (O - F) * u_
+    O = round_poly(O, Rr, pr["nf"]) if any(r >= .05 for r in Rr) else O
+    return [c + side * p[0] + u * p[1] for p in O]
+def wire(pts): return cq.Wire.makePolygon([cq.Vector(*(p + NOZ)) for p in pts], close=True)
+
+def build(P):
+    pr = prm(P); n = P["n_stations"]; ts = np.linspace(0, 1, n); Fl = P.get("flange"); to = sorted(set(ts.tolist()) | ({Fl["hold"], Fl["end"]} if Fl else set())); ov = P.get("overlap", 0.0)
+    sm = pr["smooth"]; ld = lambda ws: cq.Workplane("XY").add(cq.Solid.makeLoft(ws, not sm))
+    outer = ld(([wire(section_pts(P, 0.0, True, -ov))] if ov else []) + [wire(section_pts(P, t, True)) for t in to])
+    # air: start behind the entry plane, run along the path; exit lip = quarter-circle flare of radius lip_r (stations back from the exit face), then an extension past the exit
+    lip = pr["lip"]; has_lip = lip > 0.05
+    air = [wire(section_pts(P, 0.0, False, -(ov + 0.6)))] + ([wire(section_pts(P, 0.0, False, -ov))] if ov else []) + [wire(section_pts(P, t)) for t in (ts[:-1] if has_lip else ts)]
+    if has_lip:
+        for dback in np.linspace(lip, 0.0, 6):                                  # offset o(d) = r - sqrt(r^2 - (r-d)^2): 0 at d = r, r at the face
+            air.append(wire(section_pts(P, 1.0, False, -dback, air_grow=lip - math.sqrt(max(0.0, lip * lip - (lip - dback) ** 2)))))
+    air.append(wire(section_pts(P, 1.0, False, 1.0, air_grow=lip if has_lip else 0.0)))
+    air = ld(air); parts = {"outer": outer, "air": air}
+    S = P.get("splitter")
+    if S and S.get("count", 0) >= 1:
+        sts = np.linspace(S["t_start"], S["t_end"], 8); wires = []
+        for t in sts:
+            c, nn, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); th = S["thickness"]
+            pts = [c + side * a + u * b for a, b in ((-th / 2, -h / 2 - 0.5), (-th / 2, h / 2 + 0.5), (th / 2, h / 2 + 0.5), (th / 2, -h / 2 - 0.5))]; wires.append(wire(pts))
+        parts["fins"] = loft(wires)
+    return parts
+
+def report(P):
+    """cheap numbers per station: roof rise, roof tilt, in-plane print-up, and whether the roof is on the -u side"""
+    rows = []
+    for t in np.linspace(0, 1, 11):
+        c, n, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); up = up_in_plane(side, u)
+        rows.append((t, np.linalg.norm(up), math.degrees(roof_gamma(P, t, side, u)), rise_at(P, t), UP @ u, UP @ side))
+    return rows
+if __name__ == "__main__":
+    P = json.load(open(sys.argv[1])); out = os.path.join(ROOT, "duct/out", P["name"] + "_parts"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "assembly_frame"), "w").write("1")
+    bad = [r for r in report(P) if P.get("section", {}).get("roof", {}).get("style", "flat") != "flat" and (r[4] > 0.05 or abs(r[5]) > 0.3) and r[3] > 0]
+    if bad: print("WARNING: print-up is not along -u (+u or sideways component) at t =", [round(r[0], 2) for r in bad], "- roof direction would be wrong; set section.roll_deg")
+    if "-v" in sys.argv:
+        print("t  |up_plane|  gamma_deg  rise_mm  up.u  up.side"); [print("%.1f %.2f %5.1f %5.2f %5.2f %5.2f" % r) for r in report(P)]
+    for k, v in build(P).items():
+        cq.exporters.export(v, os.path.join(out, k + ".stl"), tolerance=0.02, angularTolerance=0.1); print(k, "valid", v.val().isValid(), "volume %.0f mm3" % v.val().Volume())
