@@ -5,7 +5,7 @@
  "instantiation": "true",
  "printer_technology": "FFF",
  "deretraction_speed": [
-  "70"
+  "45"
  ],
  "extruder_colour": [
   "#FCE94F"
@@ -16,16 +16,16 @@
  "gcode_flavor": "klipper",
  "silent_mode": "0",
  "machine_max_acceleration_e": [
-  "20000",
-  "20000"
+  "5000",
+  "5000"
  ],
  "machine_max_acceleration_extruding": [
   "2000",
   "2000"
  ],
  "machine_max_acceleration_retracting": [
-  "10000",
-  "10000"
+  "5000",
+  "5000"
  ],
  "machine_max_acceleration_x": [
   "2000",
@@ -40,8 +40,8 @@
   "100"
  ],
  "machine_max_speed_e": [
-  "100",
-  "100"
+  "25",
+  "25"
  ],
  "machine_max_speed_x": [
   "150",
@@ -56,20 +56,20 @@
   "10"
  ],
  "machine_max_jerk_e": [
-  "0",
-  "0"
+  "2.5",
+  "2.5"
  ],
  "machine_max_jerk_x": [
-  "0",
-  "0"
+  "9",
+  "9"
  ],
  "machine_max_jerk_y": [
-  "0",
-  "0"
+  "9",
+  "9"
  ],
  "machine_max_jerk_z": [
-  "0",
-  "0"
+  "0.2",
+  "0.4"
  ],
  "machine_min_extruding_rate": [
   "0",
@@ -86,7 +86,7 @@
   "0.12"
  ],
  "printable_height": "250",
- "extruder_clearance_radius": "45",
+ "extruder_clearance_radius": "65",
  "extruder_clearance_height_to_rod": "36",
  "extruder_clearance_height_to_lid": "140",
  "nozzle_diameter": [
@@ -119,30 +119,30 @@
   "0"
  ],
  "retraction_speed": [
-  "70"
+  "45"
  ],
  "single_extruder_multi_material": "1",
  "change_filament_gcode": "",
  "wipe": [
   "1"
  ],
- "z_lift_type": "NormalLift",
- "default_print_profile": "0.20mm Standard @Flashforge AD5M",
+ "default_print_profile": "0.20mm Standard @MyKlipper",
  "machine_start_gcode": "START_PRINT BED_TEMP=[bed_temperature_initial_layer_single] EXTRUDER_TEMP=[nozzle_temperature_initial_layer]",
  "machine_end_gcode": "END_PRINT",
+ "layer_change_gcode": ";AFTER_LAYER_CHANGE\n;[layer_z]",
+ "before_layer_change_gcode": ";BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n",
+ "machine_pause_gcode": "PAUSE",
  "machine_max_acceleration_travel": [
   "2000",
   "2000"
  ],
- "machine_pause_gcode": "M25",
+ "z_hop_types": "Normal Lift",
  "default_filament_profile": [
-  "Flashforge Generic ABS"
+  "Generic PLA @System"
  ],
  "bed_exclude_area": [
   "0x0"
  ],
- "layer_change_gcode": ";DSLR_SNAPSHOT\nTIMELAPSE_TAKE_FRAME",
- "before_layer_change_gcode": ";BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n",
  "scan_first_layer": "0",
  "nozzle_type": "undefine",
  "auxiliary_fan": "0",

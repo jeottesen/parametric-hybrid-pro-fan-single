@@ -3,9 +3,10 @@ usage: python3 orca/make_profiles.py [orca root = /home/claude/workspace/third_p
 import json, os, sys, glob
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/workspace/third_party/orca-2.4.2/squashfs-root"; HERE = os.path.dirname(os.path.abspath(__file__))
 PROF = os.path.join(ROOT, "resources/profiles"); P = json.load(open(os.path.join(HERE, "bigbox_params.json")))
+VENDOR = {"machine": "Custom", "process": "Custom", "filament": "OrcaFilamentLibrary"}      # base presets AND their whole inherits chain come from ONE vendor folder (names such as fdm_process_common exist in dozens of vendor folders with different contents)
 index = {}
 for kind in ("machine", "process", "filament"):
-    for f in glob.glob(PROF + "/*/%s/*.json" % kind) + glob.glob(PROF + "/*/%s/*/*.json" % kind):
+    for f in sorted(glob.glob(PROF + "/%s/%s/*.json" % (VENDOR[kind], kind)) + glob.glob(PROF + "/%s/%s/*/*.json" % (VENDOR[kind], kind))):
         try: d = json.load(open(f))
         except Exception: continue
         if "name" in d: index.setdefault((kind, d["name"]), f)

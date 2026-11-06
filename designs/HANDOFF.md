@@ -1,0 +1,32 @@
+# Handoff: duct design, where it stands (2026-11-06)
+
+State: the single-exit low duct for the single-V6 Hybrid head is finished and archived; the next design (split, two-arm duct) is planned on paper only. No new simulation, build or search has been started since the overnight run. Everything is in the local repo worktree `worktrees/hybrid-fan-airflow-hybrid-v2`, uncommitted (`designs/` and `duct/` are untracked).
+
+## Done
+- Five candidates from a 60-trial Optuna search and settled 0.06 s OpenLB runs: d0 (best first-layer speed 1.05 m/s), d1 (best uniformity 0.56), d2 (most clearance 6.1 mm), d3 (runner-up with splitter), d4 (baseline s1, lifted).
+- All beat the stock Hybrid near the nozzle; first-layer speed 0.74 to 1.05 m/s, uniformity 0.28 to 0.56, clearance to the heater block 3.0 to 6.1 mm (Pro stock 0.9 mm; our hard limit 3.0 mm). Slices (fixed profile, 2026-11-06): 2.4 to 6.1 % support, none inside the passages, about 50 min, 12.3 to 12.7 g (the earlier 22 to 25 % figure was wrong, see the slicer update below).
+- STEP: `designs/single_exit_v1/geometry/step/{d0,d1,d2}_duct_only.step`. Archive, trial table, renders, history and next steps: `designs/single_exit_v1/` (start with `SUMMARY.md`).
+
+## Planned, not started
+`designs/split_duct_v0/DESIGN.md` (revisions R1 to R5):
+- cone-under-the-nozzle test surface (bed lowered about 12 mm, 45 degree truncated cone) and a nozzle-wash metric;
+- cooling-power objective (area-mean speed^0.6) plus 8-sector uniformity; total flow as a soft guard;
+- fillets, smoothing and extra parameters first, in a rebuilt single duct (base v2); then the dual version: a trunk from the fan outlet to the nozzle's centre plane (x = 0), then two arms mirrored about it (symmetry is a switch);
+- printability: no supports inside the passages (hard), minimise outside support, checked at a 45 degree overhang in the print frame (the profile threshold is 30; raising it is stricter, confirm with two test slopes). Measured 2026-11-05: the fixed mount base alone needs 0 mm3 of support ring-plate-flat, so all candidate support comes from the duct.
+
+## Next steps, in order
+1. Print-frame overhang checker (inside-passage vs outside, at 30 and 45 degrees) and the two test slices (40 and 50 degree slopes).
+2. Run it on d0 to d4 to see where their supports are.
+3. Base v2 builder with the new parameters and fillets; reproduce d0 within 2 %.
+4. Cone scenario and new metrics; re-baseline d0 to d4.
+5. Dual version on base v2.
+Items 1 and 2 done 2026-11-06, see `designs/split_duct_v0/results/STEPS_1_2.md`: `duct/overhang_check.py`, angle convention confirmed (higher threshold = stricter), all of d0 to d4 have support inside the passages. Next: item 3.
+
+## Working rules
+- Heavy jobs through `/home/claude/workspace/bin/guard`; long jobs with Bash `run_in_background` (tasks end after 2 hours, so searches run in about 100 minute chunks).
+- Venvs: `.venv-lbm` (trimesh, manifold3d), `/home/claude/workspace/herome-analysis/.venv` (cadquery, matplotlib), `.venv-opt` (optuna, scipy).
+- The front of the printer is assumed to be -Y; the fan is on +Y.
+- Do not start sims or searches without the owner's go-ahead (credits are low).
+
+## Slicer update 2026-11-06
+Profile rebuilt from a single vendor base (fixes accidental Wanhao/DeltaMaker/Flashforge values), recommended settings applied, slice.py volume counting fixed and passage/outside split added. Corrected numbers: `designs/split_duct_v0/results/SLICER_FIXES_AND_RESULTS.md` (supersedes the earlier support tables). Open: print a passage coupon; passage roofs must be self-supporting in base v2 (R5.2).
