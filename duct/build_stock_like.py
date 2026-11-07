@@ -19,7 +19,10 @@ def drop_slivers(x, name, min_mm3=1.0):
     if len(keep) == len(parts): return x
     print("%s: dropped %d sliver component(s) under %.0f mm3" % (name, len(parts) - len(keep), min_mm3)); return m3.Manifold.batch_boolean(keep, m3.OpType.Add) if len(keep) > 1 else keep[0]
 def save(x, path):
-    me = x.to_mesh(); tm = trimesh.Trimesh(me.vert_properties[:, :3].astype(float), me.tri_verts, process=False); tm.export(path); return tm
+    me = x.to_mesh(); tm = trimesh.Trimesh(me.vert_properties[:, :3].astype(float), me.tri_verts, process=False)
+    comps = tm.split(only_watertight=False)
+    if len(comps) > 1: tm = max(comps, key=lambda q: len(q.faces)); print("%s: kept the largest of %d mesh components (%d faces; the rest are zero-area fragments)" % (os.path.basename(path), len(comps), len(tm.faces)))     # the fragments make the later mesh repair keep the wrong piece
+    tm.export(path); return tm
 outer, air = man(pd + "/outer.stl", True), man(pd + "/air.stl", True)
 if os.path.exists(pd + "/fins.stl"): air = air - man(pd + "/fins.stl", True)
 duct = drop_slivers(outer - air, "duct")

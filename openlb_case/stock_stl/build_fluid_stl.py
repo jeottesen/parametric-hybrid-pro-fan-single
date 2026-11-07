@@ -13,7 +13,9 @@ out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; DESIGN =
 D = dict(DESIGNS[DESIGN]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
 P = load_parts(D)
 if os.environ.get("DUCT_STL"):                                                # parametric duct (base + duct fused, duct/build_duct.py *_print.stl, built at slot 0) replaces the shroud; shifted with the design's slot travel
-    dm = trimesh.load(os.environ["DUCT_STL"]); dm.apply_translation(np.array(D.get("mount_shift", [0, 0, 0]), float))
+    dm = trimesh.load(os.environ["DUCT_STL"]); comps = dm.split(only_watertight=False)
+    if len(comps) > 1: dm = max(comps, key=lambda q: len(q.faces)); print("duct STL: kept the largest of %d components (zero-area fragments dropped)" % len(comps))
+    dm.apply_translation(np.array(D.get("mount_shift", [0, 0, 0]), float))
     P["body"] = [(n, m) for n, m in P["body"] if "shroud" not in n.lower() and "fan_mount" not in n.lower()] + [("param_duct", dm)]; print("shroud replaced by", os.environ["DUCT_STL"])
 parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
 Rf, tf_ = fan_frame(D)

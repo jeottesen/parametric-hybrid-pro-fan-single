@@ -22,6 +22,8 @@ TAG=${CONE_TAG:-cone12}
 if [ $SC = cone ]; then SUF=_$TAG; BASE=runs/stock_owner7_s0_${TAG}_0.5; OUTB=runs/duct_${n}_${TAG}_0.5; [ -f $BASE.npz ] || $LP -I openlb_case/stock_stl/make_cone_base.py stock_owner7_s0 ${BED_DROP:-12} ${CONE_SLOPE:-45} ${CONE_TOP_R:-2.5} $TAG > /dev/null
 else SUF=""; BASE=runs/stock_owner7_s0_0.5_g0.3; OUTB=runs/duct_${n}_0.5_g0.3; fi
 step fluid env SCENARIO=$SC DUCT_STL=$PWD/duct/out/${n}_print.stl $G -q --mem 3000 --time 900 --cpus $C --threads $T -- $LP -I openlb_case/stock_stl/build_fluid_stl.py openlb_case/stock_stl/run_duct_$n$SUF housing stock_owner7_s0
+FV=$(grep -a "param_duct" duct/out/${n}_fluid.log | grep -o "volume [0-9]*" | grep -o "[0-9]*"); BV=$(grep -a "base+duct" duct/out/${n}_bool.log | grep -o "volume [0-9]*" | grep -o "[0-9]*")
+if ! awk -v a="${FV:-0}" -v b="${BV:-1}" 'BEGIN{exit !(a>0.98*b && a<1.02*b)}'; then log "FAILED at fluid: the duct lost volume in the fluid-domain build (param_duct ${FV:-?} mm3 vs fused ${BV:-?} mm3)"; exit 1; fi
 d=openlb_case/stock_fan/duct_$n$SUF; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/stock_fan/stock_fan $d/
 ( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem 2500 --time 3600 --stall 600 --cpus $C --threads $T --status status.txt -- ./stock_fan --GEOM_DIR ../../stock_stl/run_duct_$n$SUF --MAX_PHYS_T ${PHYS_T:-0.036} --PHYS_CHAR_VISCOSITY 3e-4 > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
 step post $G -q --mem 3000 --time 600 --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
