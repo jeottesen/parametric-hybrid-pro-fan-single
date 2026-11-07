@@ -1,0 +1,26 @@
+# Base v2 builder: parameter reference (`duct/base_v2_cq.py`)
+
+Param file = a pro_like file (see `duct/params/d0.json`) with `"builder": "base_v2"` and the optional keys below. Every key is optional; the defaults reproduce d0 exactly (`duct/check_v2.py v2_d0_flat --ref d0`).
+Check a file: `duct/check_v2.py <name>`; all features at once: `duct/check_v2.py --variants`. Build + fuse + fit: `duct/quick_stock.sh <name>` (picks the builder from the file).
+
+| key | meaning | default |
+|---|---|---|
+| `path.mode` | `legacy` (pro_like: Bezier in y-z, x blended; the d0 reference) or `bezier3d` (3D cubic, sections perpendicular to the true tangent, level floor, u = world down projected into the section plane) | legacy |
+| `path.lead_in`, `lead_out`, `shrink_start` | tangent lengths at entry / exit, where the contraction starts (t) | as d0 |
+| `path.shrink_exp` | contraction shape exponent (smoothstep^exp; >1 = later, steeper) | 1 |
+| `path.aim` | `{elev, az}` exit direction in deg: elevation below horizontal, azimuth from -Y toward +X (bezier3d, also legacy exit tangent only in bezier3d) | -Y, 0 |
+| `path.waypoint` | `{on, pos:[x,y,z] nozzle frame, tangent}` bezier3d: two cubics joined at pos (C1) | off |
+| `section.n` | superellipse exponent (2 round ... 8 squareish); flat roof only | rectangle |
+| `section.r_floor`, `nf` | floor corner radius (mm), arc segments | 0, 4 |
+| `section.roll_deg` | roll of the section about the flow axis | 0 |
+| `section.roof` | `style` flat / gable / teardrop (EXPERIMENTAL, see below), `min_slope_deg` 45, `margin_deg` 2, `flat_top` 1, `ramp` [0.18, 0.40], `max_rise` 12, `shoulder_r` 5, `apex_r` 0, `taper` 0.35, `rise` (fixed) | flat |
+| `wall`, `wall_profile` | wall thickness; `[entry, mid, exit]` overrides it (quadratic through the three) | `wall` |
+| `exit.floor_wall` | floor lip thickness at the exit | = wall |
+| `exit.lip_r` | exit lip fillet radius (air passage flares as a quarter circle at the mouth) | 0 |
+| `flange` | `hold`, `end`, bounds as in d0; add `smooth: true` (smoothstep blend) and `stations: n` (extra stations) for a rounded transition where the duct leaves the base flange | linear |
+| `smooth_loft` | non-ruled (B-spline) loft instead of ruled facets | false |
+| `z_min_above_tip` | lift so every section stays this far above the tip | as d0 |
+
+Roof styles: the roof is always on the -u side; print-up is projected into each section and the roof facets are tilted so their slope in the print frame is at least `min_slope_deg + margin_deg`. In the d0 geometry the gable/teardrop roofs do NOT yet reduce passage overhang (345 flat / 365 / 369 mm2 at 45 deg), because the flat entry roof and the contracting walls dominate, and they enlarge the exit; leave them off until the optimizer tunes them.
+
+Known limits: `bezier3d` air volume is about +18 % over d0 for the same endpoints (different sweep), and its meshes are about 10x heavier (the boolean step drops zero-volume sliver shells); roof direction other than -u is not supported (warning); the fillet where the duct meets the fixed base is only the smoothed flange blend, not a true B-rep fillet (the base is an STL).

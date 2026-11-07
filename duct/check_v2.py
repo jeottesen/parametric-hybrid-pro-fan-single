@@ -1,6 +1,7 @@
 """Geometry self-check for base v2 designs (cadquery venv, seconds, no sim): python -I duct/check_v2.py <name> [<name> ...] [--ref <pro_like name>]
 Per design: solids valid with positive volume; at 41 stations the air outline lies inside the outer outline and the minimum wall >= 1.2 mm (nozzle frame, shapely);
 smallest inner dimension >= 3 mm; exit area; roof rise range. With --ref: air/outer volumes against the pro_like builder for that param file (flat-roof legacy designs must match within 0.5 %).
+With --variants: builds one in-memory variant per feature (superellipse, wall profile, exit lip, contraction exponent, smooth loft, smooth flange, floor fillet, waypoint, exit aim, roll, teardrop on bezier3d) and checks each.
 Exit status 1 if any check fails."""
 import sys, os, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..")); sys.path.insert(0, HERE); os.chdir(ROOT)
@@ -11,12 +12,11 @@ args = [a for a in sys.argv[1:] if not a.startswith("--")]; ref = sys.argv[sys.a
 if ref: args.remove(ref)
 MIN_WALL, MIN_INNER = 1.2, 3.0      # wall check has 0.05 mm slack for the chord error of filleted outlines
 def to2d(pts, c, side, u): return [((p - c) @ side, (p - c) @ u) for p in pts]
-ok_all = True
-for name in args:
-    P = json.load(open("duct/params/%s.json" % name)); fails = []; parts = b.build(P)
+def check(name, P, ref=None):
+    fails = []; parts = b.build(P)
     for k, v in parts.items():
-        s = v.val()
-        if not s.isValid() or s.Volume() <= 0: fails.append("%s solid invalid or non-positive volume (%.0f)" % (k, s.Volume()))
+        sd = v.val()
+        if not sd.isValid() or sd.Volume() <= 0: fails.append("%s solid invalid or non-positive volume (%.0f)" % (k, sd.Volume()))
     minwall, mininner, rises = 1e9, 1e9, []
     for t in np.linspace(0, 1, 41):
         c, n, side, u, _ = b.frame_at(P, t); A = Polygon(to2d(b.section_pts(P, t), c, side, u)); O = Polygon(to2d(b.section_pts(P, t, True), c, side, u)); rises.append(b.rise_at(P, t))
@@ -25,7 +25,7 @@ for name in args:
         minwall = min(minwall, O.exterior.distance(A.exterior) if O.contains(A) else 0.0); mininner = min(mininner, min(np.ptp([q[0] for q in A.exterior.coords]), np.ptp([q[1] for q in A.exterior.coords])))
     if minwall < MIN_WALL - 0.05: fails.append("minimum wall %.2f mm < %.1f" % (minwall, MIN_WALL))
     if mininner < MIN_INNER: fails.append("smallest inner dimension %.2f mm < %.1f" % (mininner, MIN_INNER))
-    Ax = Polygon(to2d(b.section_pts(P, 1.0), *b.frame_at(P, 1.0)[0:1], *b.frame_at(P, 1.0)[2:4]))
+    c1, _, s1, u1, _ = b.frame_at(P, 1.0); Ax = Polygon(to2d(b.section_pts(P, 1.0), c1, s1, u1))
     msg = "%s: style %s mode %s | outer %.0f air %.0f mm3 | min wall %.2f inner %.2f | exit area %.1f mm2 | roof rise %.1f..%.1f mm" % (name, P.get("section", {}).get("roof", {}).get("style", "flat"), P["path"].get("mode", "legacy"), parts["outer"].val().Volume(), parts["air"].val().Volume(), minwall, mininner, Ax.area, min(rises), max(rises))
     if ref:
         import pro_like_cq as pl
@@ -33,5 +33,20 @@ for name in args:
         for k in ("outer", "air"):
             d = parts[k].val().Volume() / R[k].val().Volume() - 1; msg += " | %s vs %s %+.2f %%" % (k, ref, 100 * d)
             if abs(d) > 0.005: fails.append("%s volume differs from %s by %.2f %%" % (k, ref, 100 * d))
-    print(msg); [print("   FAIL:", f) for f in fails]; ok_all &= not fails
+    print(msg); [print("   FAIL:", f) for f in fails]; return not fails
+def variants():
+    """one in-memory variant per v2 feature, all derived from v2_d0_flat; every one must build and pass the checks"""
+    import copy
+    B = json.load(open("duct/params/v2_d0_flat.json")); out = {}
+    def v(nm, f): P = copy.deepcopy(B); P["name"] = "var_" + nm; f(P); out[nm] = P
+    v("superellipse_n4", lambda P: P.setdefault("section", {}).update(n=4)); v("superellipse_n2.5", lambda P: P.setdefault("section", {}).update(n=2.5))
+    v("wall_profile", lambda P: P.update(wall_profile=[2.4, 2.0, 1.6])); v("exit_lip", lambda P: P["exit"].update(lip_r=0.8)); v("shrink_exp", lambda P: P["path"].update(shrink_exp=1.6))
+    v("smooth_loft", lambda P: P.update(smooth_loft=True)); v("flange_smooth", lambda P: P["flange"].update(smooth=True, stations=3)); v("floor_fillet", lambda P: P.setdefault("section", {}).update(r_floor=1.5))
+    v("b3d_waypoint", lambda P: P["path"].update(mode="bezier3d", waypoint={"on": True, "pos": [-14.0, 23.0, 8.5], "tangent": 8}))
+    v("b3d_aim", lambda P: P["path"].update(mode="bezier3d", aim={"elev": 15, "az": 10})); v("b3d_roll", lambda P: (P["path"].update(mode="bezier3d"), P.setdefault("section", {}).update(roll_deg=4)))
+    v("gable_teardrop_b3d", lambda P: (P["path"].update(mode="bezier3d"), P.setdefault("section", {}).update(roof={"style": "teardrop"})))
+    return out
+if "--variants" in sys.argv:
+    res = {k: check(k, P) for k, P in variants().items()}; bad = [k for k, ok in res.items() if not ok]; print("VARIANTS: %d/%d ok%s" % (len(res) - len(bad), len(res), (" FAILED: " + ", ".join(bad)) if bad else "")); sys.exit(1 if bad else 0)
+ok_all = all([check(nm, json.load(open("duct/params/%s.json" % nm)), ref) for nm in args])
 print("ALL OK" if ok_all else "FAILED"); sys.exit(0 if ok_all else 1)

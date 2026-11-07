@@ -10,7 +10,7 @@ New in v2 (designs/split_duct_v0/DESIGN.md R5):
   * wall thickness entry / mid / exit, floor lip at the exit, exit lip fillet (flare of the air passage), contraction exponent, corner radii, optional smooth (non-ruled) loft
 STATUS (2026-11-06): groundwork for the split duct. "legacy" mode with the flat roof reproduces d0 exactly (duct/check_v2.py v2_d0_flat --ref d0). The gable/teardrop roofs are EXPERIMENTAL and off by default:
 they do not yet reduce passage overhang (d0: 345 mm2 at 45 deg flat, 365 gable, 369 teardrop) because the entry roof and the contracting walls dominate, and they enlarge the air volume/exit area. "bezier3d" is a different sweep
-(sections perpendicular to the true tangent, level floor), air volume +18 % vs d0, so it does not reproduce d0; it is the mode the split arms will use. Not done: superellipse sections, fillet at the base, tests of waypoint/aim/roll in a sim.
+(sections perpendicular to the true tangent, level floor), air volume +18 % vs d0, so it does not reproduce d0; it is the mode the split arms will use. Also: superellipse sections (section.n), smoothed flange blend, exit lip, wall profile, contraction exponent, waypoint, aim, roll (all pass duct/check_v2.py --variants; none simulated). Parameter reference: designs/split_duct_v0/BASE_V2_PARAMS.md.
 Params JSON: see duct/params/v2_*.json. Coordinates: nozzle frame = assembly minus NOZ. Roof side is -u (checked at build time; print-up must lie in the section's u axis within roll).
 usage: python -I duct/base_v2_cq.py duct/params/<name>.json -> duct/out/<name>_parts/{outer,air,fins}.stl (assembly frame) + marker 'assembly_frame' (same layout as pro_like_cq.py, so build_stock_like.py / quick_stock.sh work unchanged)"""
 import sys, os, json, math, hashlib
@@ -151,6 +151,11 @@ def round_poly(V, radii, nf, dmin=0.3):
         for k in range(nf + 1):
             s = k / nf; B = ((1 - s) ** 2 * a_ + 2 * w * s * (1 - s) * p1 + s ** 2 * b_) / ((1 - s) ** 2 + 2 * w * s * (1 - s) + s ** 2); pts.append(B)
     return np.array(pts)
+def superellipse(s_lo, s_hi, u_lo, u_hi, n, M=48):
+    """closed outline (side, u): |x|^n + |y|^n = 1 scaled into the box, M points, same winding as hexagon() (starts at the (-side, -u) corner and runs towards (-side, +u)). n=2 ellipse, n large -> rectangle."""
+    cs, cu, a, b = (s_lo + s_hi) / 2, (u_lo + u_hi) / 2, (s_hi - s_lo) / 2, (u_hi - u_lo) / 2; th = np.radians(225.0) - np.linspace(0, 2 * math.pi, M, endpoint=False)
+    f = lambda x: np.sign(x) * np.abs(x) ** (2.0 / n)
+    return np.stack([cs + a * f(np.cos(th)), cu + b * f(np.sin(th))], 1)
 def radii_for(P, with_roof):
     pr = prm(P); sh = pr["shoulder"] if pr["style"] == "teardrop" else (0.8 if pr["style"] == "gable" else 0.0); rf = pr["r_floor"]
     r = [sh, rf, rf, sh]                                                       # WL, FL, FR, WR
@@ -159,7 +164,17 @@ def radii_for(P, with_roof):
 
 def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     """closed outline of the section at t as 3D points (nozzle frame + NOZ applied by the caller)"""
-    pr = prm(P); c, n, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); c = c + n * ext; a, b = w / 2, h / 2; with_roof = pr["style"] != "flat"
+    pr = prm(P); c, n, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); c = c + n * ext; a, b = w / 2, h / 2; with_roof = pr["style"] != "flat"; nse = P.get("section", {}).get("n")
+    Fl = P.get("flange"); tp, tm, ts = walls_at(P, t)
+    if grow and Fl and flange:
+        u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
+        if Fl.get("smooth", False): u_ = smooth(u_)                              # smoothstep blend = rounded transition where the duct leaves the base flange
+    else: u_ = 1.0
+    if nse:                                                                      # superellipse section (exponent n: 2 round ... 8+ squareish); flat roof only
+        if with_roof: raise ValueError("section.n (superellipse) cannot be combined with a roof style; use style 'flat'")
+        O = superellipse(-a - air_grow, a + air_grow, -b - air_grow, b + air_grow, nse) if not grow else superellipse(-a - ts, a + ts, -b - tm, b + tp, nse)
+        if grow and u_ < 1.0: O = _blend(O, superellipse(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 40), u_)
+        return [c + side * p[0] + u * p[1] for p in O]
     rise = rise_at(P, t) if with_roof else None
     ft = min(pr["flat_top"], 2 * a)
     V = hexagon(-a, a, -b, b, rise, ft)                                          # air outline
@@ -168,23 +183,19 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     if not grow:
         O = V; Rr = [r + air_grow if r >= .05 else 0.0 for r in R]
     else:
-        tp, tm, ts = walls_at(P, t)
         # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
         d = [ts, tp, ts] + ([tm, tm, tm] if with_roof else [tm])
         O = offset_poly(V, d); Rr = [r + tm if r >= .05 else 0.0 for r in R]
-        Fl = P.get("flange")
         if Fl and flange:
-            u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
             F = hexagon(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 0.0 if with_roof else None, ft, (Fl["side_lo"] + Fl["side_hi"]) / 2)
-            if len(F) == len(O):
-                # the flange rectangle blends into the tight outline; the corner order matches, flat-top vertices sit on the flange's roof line
-                O = F + (O - F) * u_
+            if len(F) == len(O): O = _blend(O, F, u_)                            # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
     O = round_poly(O, Rr, pr["nf"]) if any(r >= .05 for r in Rr) else O
     return [c + side * p[0] + u * p[1] for p in O]
+def _blend(O, F, u_): return F + (O - F) * u_
 def wire(pts): return cq.Wire.makePolygon([cq.Vector(*(p + NOZ)) for p in pts], close=True)
 
 def build(P):
-    pr = prm(P); n = P["n_stations"]; ts = np.linspace(0, 1, n); Fl = P.get("flange"); to = sorted(set(ts.tolist()) | ({Fl["hold"], Fl["end"]} if Fl else set())); ov = P.get("overlap", 0.0)
+    pr = prm(P); n = P["n_stations"]; ts = np.linspace(0, 1, n); Fl = P.get("flange"); to = sorted(set(ts.tolist()) | (set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist()) if Fl else set())); ov = P.get("overlap", 0.0)
     sm = pr["smooth"]; ld = lambda ws: cq.Workplane("XY").add(cq.Solid.makeLoft(ws, not sm))
     outer = ld(([wire(section_pts(P, 0.0, True, -ov))] if ov else []) + [wire(section_pts(P, t, True)) for t in to])
     # air: start behind the entry plane, run along the path; exit lip = quarter-circle flare of radius lip_r (stations back from the exit face), then an extension past the exit
