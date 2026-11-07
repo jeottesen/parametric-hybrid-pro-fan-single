@@ -1,0 +1,28 @@
+{
+ "name": "w96",
+ "print_stl": "duct/out/w96_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8667.6,
+ "overhang": {
+  "30": {
+   "passage_mm2": 161.99,
+   "outside_mm2": 767.93,
+   "passage_tris": 156,
+   "outside_tris": 560
+  },
+  "45": {
+   "passage_mm2": 247.09,
+   "outside_mm2": 902.07,
+   "passage_tris": 239,
+   "outside_tris": 663
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  19.7
+ ]
+}

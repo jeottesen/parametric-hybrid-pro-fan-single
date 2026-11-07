@@ -1,0 +1,28 @@
+{
+ "name": "w108",
+ "print_stl": "duct/out/w108_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8911.1,
+ "overhang": {
+  "30": {
+   "passage_mm2": 199.74,
+   "outside_mm2": 809.48,
+   "passage_tris": 32,
+   "outside_tris": 483
+  },
+  "45": {
+   "passage_mm2": 258.61,
+   "outside_mm2": 909.4,
+   "passage_tris": 53,
+   "outside_tris": 522
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  18.2
+ ]
+}

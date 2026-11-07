@@ -39,7 +39,9 @@ def objective_geometry(trial):
     if r.returncode != 0 or not oh:
         reason = [l for l in summ.splitlines() if "STOPPED" in l or "FAILED" in l]; reason = reason[-1][:240] if reason else "pipeline failed"; trial.set_user_attr("reject", reason); log("geometry trial %d REJECT %s" % (trial.number, reason)); raise optuna.TrialPruned()
     O = json.load(open("duct/out/%s_overhang.json" % name))["overhang"]["45"]; clr = num(summ, r"heater block ([\d.]+) mm"); trial.set_user_attr("passage45", O["passage_mm2"]); trial.set_user_attr("outside45", O["outside_mm2"]); trial.set_user_attr("clearance", clr)
-    log("geometry trial %d passage45 %.1f outside45 %.1f clearance %.1f" % (trial.number, O["passage_mm2"], O["outside_mm2"], clr)); return O["passage_mm2"], O["outside_mm2"], min(clr, 8.0)
+    log("geometry trial %d passage45 %.1f outside45 %.1f clearance %.1f" % (trial.number, O["passage_mm2"], O["outside_mm2"], clr))
+    for f in glob.glob("duct/out/%s.stl" % name) + glob.glob("duct/out/%s_print.stl" % name): os.remove(f)                      # keep params, logs and the overhang json; the big meshes are rebuilt from the params
+    shutil.rmtree("duct/out/%s_parts" % name, ignore_errors=True); return O["passage_mm2"], O["outside_mm2"], min(clr, 8.0)
 WORST = {"cooling_power": 0.0, "uniformity8": 0.0, "nozzle_wash": 2.0, "clearance_mm": 0.0, "support_outside_mm2": 2000.0}
 def objective_full(trial):
     import score_v2

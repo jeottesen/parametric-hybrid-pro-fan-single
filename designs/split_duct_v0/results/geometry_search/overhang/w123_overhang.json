@@ -1,0 +1,28 @@
+{
+ "name": "w123",
+ "print_stl": "duct/out/w123_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8491.3,
+ "overhang": {
+  "30": {
+   "passage_mm2": 133.86,
+   "outside_mm2": 764.19,
+   "passage_tris": 158,
+   "outside_tris": 1027
+  },
+  "45": {
+   "passage_mm2": 201.64,
+   "outside_mm2": 884.96,
+   "passage_tris": 269,
+   "outside_tris": 1500
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  20.0
+ ]
+}

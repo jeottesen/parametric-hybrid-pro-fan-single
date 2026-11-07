@@ -1,0 +1,28 @@
+{
+ "name": "w39",
+ "print_stl": "duct/out/w39_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8867.3,
+ "overhang": {
+  "30": {
+   "passage_mm2": 254.39,
+   "outside_mm2": 242.33,
+   "passage_tris": 206,
+   "outside_tris": 127
+  },
+  "45": {
+   "passage_mm2": 358.16,
+   "outside_mm2": 298.12,
+   "passage_tris": 302,
+   "outside_tris": 175
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  21.6
+ ]
+}

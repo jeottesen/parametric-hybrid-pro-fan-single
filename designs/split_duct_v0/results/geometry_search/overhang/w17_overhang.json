@@ -1,0 +1,28 @@
+{
+ "name": "w17",
+ "print_stl": "duct/out/w17_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 11331.9,
+ "overhang": {
+  "30": {
+   "passage_mm2": 358.37,
+   "outside_mm2": 818.85,
+   "passage_tris": 200,
+   "outside_tris": 575
+  },
+  "45": {
+   "passage_mm2": 620.17,
+   "outside_mm2": 1071.39,
+   "passage_tris": 676,
+   "outside_tris": 1104
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  31.9
+ ]
+}

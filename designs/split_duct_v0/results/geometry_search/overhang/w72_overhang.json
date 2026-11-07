@@ -1,0 +1,28 @@
+{
+ "name": "w72",
+ "print_stl": "duct/out/w72_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8685.8,
+ "overhang": {
+  "30": {
+   "passage_mm2": 152.53,
+   "outside_mm2": 202.9,
+   "passage_tris": 153,
+   "outside_tris": 119
+  },
+  "45": {
+   "passage_mm2": 240.72,
+   "outside_mm2": 292.81,
+   "passage_tris": 239,
+   "outside_tris": 191
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  20.1
+ ]
+}

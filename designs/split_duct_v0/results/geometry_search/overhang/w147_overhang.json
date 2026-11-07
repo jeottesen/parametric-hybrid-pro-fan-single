@@ -1,0 +1,28 @@
+{
+ "name": "w147",
+ "print_stl": "duct/out/w147_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8562.7,
+ "overhang": {
+  "30": {
+   "passage_mm2": 146.44,
+   "outside_mm2": 766.95,
+   "passage_tris": 169,
+   "outside_tris": 587
+  },
+  "45": {
+   "passage_mm2": 217.12,
+   "outside_mm2": 875.22,
+   "passage_tris": 237,
+   "outside_tris": 735
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  19.8
+ ]
+}

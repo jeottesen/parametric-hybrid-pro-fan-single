@@ -1,0 +1,28 @@
+{
+ "name": "w140",
+ "print_stl": "duct/out/w140_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8471.1,
+ "overhang": {
+  "30": {
+   "passage_mm2": 141.04,
+   "outside_mm2": 764.35,
+   "passage_tris": 227,
+   "outside_tris": 594
+  },
+  "45": {
+   "passage_mm2": 208.68,
+   "outside_mm2": 873.34,
+   "passage_tris": 390,
+   "outside_tris": 708
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  19.1
+ ]
+}

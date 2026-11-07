@@ -1,0 +1,28 @@
+{
+ "name": "w79",
+ "print_stl": "duct/out/w79_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8819.4,
+ "overhang": {
+  "30": {
+   "passage_mm2": 190.28,
+   "outside_mm2": 874.43,
+   "passage_tris": 19,
+   "outside_tris": 488
+  },
+  "45": {
+   "passage_mm2": 233.29,
+   "outside_mm2": 906.52,
+   "passage_tris": 24,
+   "outside_tris": 532
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  17.7
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "name": "w82",
+ "print_stl": "duct/out/w82_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8559.8,
+ "overhang": {
+  "30": {
+   "passage_mm2": 157.53,
+   "outside_mm2": 761.21,
+   "passage_tris": 170,
+   "outside_tris": 574
+  },
+  "45": {
+   "passage_mm2": 231.94,
+   "outside_mm2": 862.87,
+   "passage_tris": 244,
+   "outside_tris": 646
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  19.2
+ ]
+}

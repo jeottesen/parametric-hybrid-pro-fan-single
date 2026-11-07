@@ -1,0 +1,28 @@
+{
+ "name": "w86",
+ "print_stl": "duct/out/w86_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8911.1,
+ "overhang": {
+  "30": {
+   "passage_mm2": 186.49,
+   "outside_mm2": 858.42,
+   "passage_tris": 71,
+   "outside_tris": 486
+  },
+  "45": {
+   "passage_mm2": 240.83,
+   "outside_mm2": 959.09,
+   "passage_tris": 81,
+   "outside_tris": 540
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  18.6
+ ]
+}
