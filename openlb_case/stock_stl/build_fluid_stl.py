@@ -13,8 +13,9 @@ out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; DESIGN =
 D = dict(DESIGNS[DESIGN]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
 P = load_parts(D)
 if os.environ.get("DUCT_STL"):                                                # parametric duct (base + duct fused, duct/build_duct.py *_print.stl, built at slot 0) replaces the shroud; shifted with the design's slot travel
-    dm = trimesh.load(os.environ["DUCT_STL"]); comps = dm.split(only_watertight=False)
+    DUCT_MESH = None; dm = trimesh.load(os.environ["DUCT_STL"]); comps = dm.split(only_watertight=False)
     if len(comps) > 1: dm = max(comps, key=lambda q: len(q.faces)); print("duct STL: kept the largest of %d components (zero-area fragments dropped)" % len(comps))
+    DUCT_MESH = os.environ["DUCT_STL"][:-4] + "_mesh.npz"; DUCT_MESH = DUCT_MESH if os.path.exists(DUCT_MESH) else None            # exact manifold mesh written by duct/build_stock_like.py (preferred over the STL)
     dm.apply_translation(np.array(D.get("mount_shift", [0, 0, 0]), float))
     P["body"] = [(n, m) for n, m in P["body"] if "shroud" not in n.lower() and "fan_mount" not in n.lower()] + [("param_duct", dm)]; print("shroud replaced by", os.environ["DUCT_STL"])
 parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
@@ -28,10 +29,21 @@ def manifold_of(m):
     return m3.Manifold(m3.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32)))
 sol = []
 for n, m in parts:
-    mm = m.copy(); mm.merge_vertices(); mm.remove_unreferenced_vertices(); trimesh.repair.fix_normals(mm); trimesh.repair.fill_holes(mm); how = "as is"
-    if not mm.is_watertight:
+    if n == "param_duct" and DUCT_MESH:                                         # exact topology from the boolean step: no repair, no STL round trip
+        z = np.load(DUCT_MESH); vv = z["v"].astype(np.float32) + np.asarray(D.get("mount_shift", [0, 0, 0]), np.float32); man = m3.Manifold(m3.Mesh(vert_properties=vv, tri_verts=z["f"]))
+        assert man.status() == m3.Error.NoError and not man.is_empty(), "duct mesh npz not manifold"; print("%-45s exact mesh from %s manifold True volume %.0f mm3" % ("param_duct", os.path.basename(DUCT_MESH), man.volume())); sol.append(man); continue
+    mm = m.copy(); mm.merge_vertices(); mm.remove_unreferenced_vertices(); how = "as is"; direct = None
+    if n == "param_duct":                                                       # the duct STL came out of a manifold3d boolean, so manifold3d accepts it as is; trimesh's watertight test can fail on a few zero-area triangles and the repair below then keeps only a fragment (seen on the aimed bezier3d ducts)
+        for cand in (mm, trimesh.Trimesh(mm.vertices, mm.faces[mm.area_faces > 1e-10], process=False)):
+            try: man0 = manifold_of(cand)
+            except Exception: continue
+            if man0.status() == m3.Error.NoError and not man0.is_empty() and abs(man0.volume() - abs(mm.volume)) < 0.02 * abs(mm.volume): direct = (cand, man0); break
+    if direct: mm, man, how = direct[0], direct[1], "direct (manifold3d accepts the mesh as is)";
+    else: trimesh.repair.fix_normals(mm); trimesh.repair.fill_holes(mm)
+    if not direct and not mm.is_watertight:
         mf = MeshFix(np.asarray(mm.vertices, float), np.asarray(mm.faces, int)); mf.repair(); mm = trimesh.Trimesh(mf.points, np.asarray(mf.faces).reshape(-1, 3), process=True); trimesh.repair.fix_normals(mm); how = "pymeshfix"
-    man = manifold_of(mm); ok = man.status() == m3.Error.NoError and not man.is_empty()
+    if not direct: man = manifold_of(mm)
+    ok = man.status() == m3.Error.NoError and not man.is_empty()
     print("%-45s watertight %s (%s) manifold %s volume %.0f mm3" % (n[:45], mm.is_watertight, how, ok, abs(mm.volume))); assert ok, "could not make %s manifold" % n
     sol.append(man)
 dxm = 0.5; B = json.load(open("runs/%s_0.5_g0.3.json" % DESIGN)); org = np.array(B["origin"], float); nx, ny, nz = B["shape"]; bed = float(B["bed_z"])

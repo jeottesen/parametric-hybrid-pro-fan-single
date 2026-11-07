@@ -22,7 +22,7 @@ def save(x, path):
     me = x.to_mesh(); tm = trimesh.Trimesh(me.vert_properties[:, :3].astype(float), me.tri_verts, process=False)
     comps = tm.split(only_watertight=False)
     if len(comps) > 1: tm = max(comps, key=lambda q: len(q.faces)); print("%s: kept the largest of %d mesh components (%d faces; the rest are zero-area fragments)" % (os.path.basename(path), len(comps), len(tm.faces)))     # the fragments make the later mesh repair keep the wrong piece
-    tm.export(path); return tm
+    tm.export(path); np.savez_compressed(path[:-4] + "_mesh.npz", v=me.vert_properties[:, :3].astype(np.float32), f=me.tri_verts.astype(np.uint32)); return tm        # exact manifold topology next to the STL (the STL round trip merges coincident vertices and can break it)
 outer, air = man(pd + "/outer.stl", True), man(pd + "/air.stl", True)
 if os.path.exists(pd + "/fins.stl"): air = air - man(pd + "/fins.stl", True)
 duct = drop_slivers(outer - air, "duct")
