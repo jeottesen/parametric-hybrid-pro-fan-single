@@ -10,7 +10,8 @@ for f in files:
     r = vtk.vtkXMLImageDataReader(); r.SetFileName(f); r.Update(); d = r.GetOutput(); ext = d.GetExtent(); dims = d.GetDimensions(); pd = d.GetPointData()
     u = vtk_to_numpy(pd.GetArray("physVelocity")).reshape(dims[2], dims[1], dims[0], 3).transpose(2, 1, 0, 3); p = vtk_to_numpy(pd.GetArray("physPressure")).reshape(dims[2], dims[1], dims[0]).transpose(2, 1, 0)
     sl = tuple(slice(0 - e0, 0 - e0 + s) for e0, s in zip((ext[0], ext[2], ext[4]), (nx, ny, nz))); U += u[sl]; P += p[sl]; n += 1
-U /= n; P /= n; S = 75.0                                       # post.py works in lattice units of 75 m/s per unit
+U /= n; P /= n; S = 75.0
+if os.environ.get("SOLID_FROM_VTK"): solid = (np.abs(U).sum(-1) == 0.0)            # geometry differs from the numba run (parametric duct): solid = exactly zero velocity in the OpenLB average                                       # post.py works in lattice units of 75 m/s per unit
 ux, uy, uz = (U[..., k] / S for k in range(3)); rho = 1.0 + P / 2250.0                      # same Pa <-> density scale post.py uses for the plenum estimate (p = (rho-1) x 2250)
 shutil.copy(nb + ".json", out + ".json"); shutil.copy(nb + ".npz", out + ".npz")
 np.savez_compressed(out + "_res.npz", ux=ux.astype(np.float32), uy=uy.astype(np.float32), uz=uz.astype(np.float32), rho=rho.astype(np.float32), solid=solid, dx=float(G["dx"]), origin=G["origin"], uin=0.0)

@@ -1,0 +1,21 @@
+"""v2 scoring of one evaluated design (post-sim). usage (lbm venv): python -I duct/score_v2.py <name> [flat|cone]   -> prints the JSON and a one-line verdict; import evaluate() from a search.
+Reads: duct/out/<name>_fit.log (clearance, lowest point), duct/out/<name>_overhang.json (print-frame overhang areas at 45 deg), runs/duct_<name>_cone12_0.5 | _0.5_g0.3 .metrics_v2.json (sim/post_v2.py), duct/params/<name>.json (exit area).
+OBJECTIVES (direction): cooling_power (max; band-mean speed^0.6, R2) | uniformity8 (max; weakest / strongest of 8 sectors, R1) | nozzle_wash (min; shell speed / band speed, R1) | clearance_mm (max; heater block, capped at 8) | support_outside_mm2 (min; outside overhang <45 deg, R5.2).
+CONSTRAINTS (violation = amount over the limit; <= 0 is feasible): passage_overhang_mm2 <= PASSAGE_TOL (hard rule R5.2: support inside a passage cannot be removed; default tolerance 0), Q >= 0.6 L/s, clearance >= 3.0 mm, duct >= 0.5 mm above the tip,
+exit area >= 40 mm2, and nozzle_wash <= WASH_LIMIT when set (limit to be taken from the baseline, R1)."""
+import os, sys, json, re
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT)
+PASSAGE_TOL = float(os.environ.get("PASSAGE_TOL", 0.0)); WASH_LIMIT = float(os.environ["WASH_LIMIT"]) if os.environ.get("WASH_LIMIT") else None
+DIRECTIONS = {"cooling_power": "max", "uniformity8": "max", "nozzle_wash": "min", "clearance_mm": "max", "support_outside_mm2": "min"}      # the order the search uses
+def base_path(name, scen): return "runs/duct_%s_cone12_0.5" % name if scen == "cone" else "runs/duct_%s_0.5_g0.3" % name
+def evaluate(name, scen="cone"):
+    P = json.load(open("duct/params/%s.json" % name)); M = json.load(open(base_path(name, scen) + ".metrics_v2.json")); fit = open("duct/out/%s_fit.log" % name).read(); O = json.load(open("duct/out/%s_overhang.json" % name))["overhang"]["45"]
+    clr = float(re.search(r"heater block ([\d.]+) mm", fit).group(1)); low = float(re.search(r"lowest point ([\d.]+) mm", fit).group(1)); e = P["exit"]; area = e["w"] * e["h"]; Q = M.get("fan", {}).get("Q_L_s", float("nan"))
+    obj = {"cooling_power": M["cooling_power_0.6"], "uniformity8": M["uniformity8"], "nozzle_wash": M["nozzle_wash"]["ratio_to_band"], "clearance_mm": min(clr, 8.0), "support_outside_mm2": O["outside_mm2"]}
+    con = {"passage_overhang_mm2": O["passage_mm2"] - PASSAGE_TOL, "flow_Q_L_s": 0.6 - Q, "clearance_mm": 3.0 - clr, "lowest_above_tip_mm": 0.5 - low, "exit_area_mm2": 40.0 - area}
+    if WASH_LIMIT is not None: con["nozzle_wash"] = obj["nozzle_wash"] - WASH_LIMIT
+    return {"name": name, "scenario": scen, "objectives": obj, "constraints": con, "feasible": all(v <= 0 for v in con.values()), "violated": [k for k, v in con.items() if v > 0],
+            "info": {"band_mean_speed": M["band_mean_speed"], "cooling_power_0.5": M["cooling_power_0.5"], "cooling_power_0.8": M["cooling_power_0.8"], "uniformity8_cp06": M["uniformity8_cp06"], "Q": Q, "dP": M.get("fan", {}).get("dP_Pa"), "passage_overhang_mm2": O["passage_mm2"], "exit_area_mm2": area}}
+if __name__ == "__main__":
+    r = evaluate(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "cone"); print(json.dumps(r, indent=1))
+    print("score %s [%s]: " % (r["name"], r["scenario"]) + " ".join("%s %.3g" % kv for kv in r["objectives"].items()) + " | " + ("FEASIBLE" if r["feasible"] else "INFEASIBLE: " + ", ".join("%s +%.3g" % (k, r["constraints"][k]) for k in r["violated"])))

@@ -1,0 +1,52 @@
+"""v2 metrics for one run, both scenarios (designs/split_duct_v0/DESIGN.md R1, R2). usage (lbm venv): python -I sim/post_v2.py <base> [--fan <fan_state.txt>] [--design stock_owner7_s0]
+<base> = runs/<name> with <base>.json (scenario flat: no "scenario" key; cone: "scenario" from openlb_case/stock_stl/make_cone_base.py) and <base>_res.npz. Writes <base>.metrics_v2.json and prints a summary.
+
+Target surface: flat = the bed plane; cone = the truncated cone (top disc, slope) with the lowered bed beyond it. Each fluid cell gets its distance d to the nearest surface and an arc length s along the
+surface profile from the nozzle axis (flat: s = horizontal radius). SURFACE BAND = cells with 0.2 <= d <= 1.3 mm (cell centres at 0.25, 0.75, 1.25 mm) and 3 <= s <= 12 mm (flat: the first-layer disc of the old
+"layer" metric; cone: the slope under the nozzle).
+  cooling_power_p  mean over the band of speed^p (p = 0.6; 0.5 and 0.8 reported to check the ranking does not flip)           [R2]
+  sector_speed[8]  band-mean speed in 8 azimuth sectors of 45 deg centred on +X, +X+Y, ...; uniformity8 = weakest / strongest [R1]
+  nozzle_wash      mean speed in a shell of 1.5 mm around the nozzle, heat break and heater block (V6 parts 3, 0, 1); ratio to the band mean speed [R1]
+  Q, dP            from fan_state.txt (last line: Q L/s, dP Pa) when given
+Speeds in m/s with the project's 75 m/s per lattice unit scale (relative numbers; the bed/cone no-slip layer lowers the lowest cells, so compare designs, not absolutes)."""
+import sys, os, json, math, argparse
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..")); sys.path.insert(0, HERE); os.chdir(ROOT)
+import numpy as np
+from scipy.spatial import cKDTree
+ap = argparse.ArgumentParser(); ap.add_argument("base"); ap.add_argument("--fan"); ap.add_argument("--design", default="stock_owner7_s0"); ap.add_argument("--print", dest="stl", help="not used; kept for symmetry with quick scripts")
+a = ap.parse_args(); B = a.base; M = json.load(open(B + ".json")); R = np.load(B + "_res.npz"); S = 75.0
+BAND_D = (0.2, 1.3); S_RANGE = (3.0, 12.0); WASH_MM = 1.5; WASH_PARTS = (3, 0, 1)             # V6 parts: 3 nozzle, 0 heat break, 1 heater block (2 = heat sink, not counted)
+ux, uy, uz, solid = R["ux"], R["uy"], R["uz"], R["solid"]; dx = M["dx"]; O = np.array(M["origin"]); nx, ny, nz = solid.shape
+sp = np.sqrt(ux ** 2 + uy ** 2 + uz ** 2) * S; sp[solid] = np.nan; nxx, nyy = M["nozzles"][0]; bed = M["bed_z"]; sc = M.get("scenario")
+X = O[0] + (np.arange(nx) + .5) * dx; Y = O[1] + (np.arange(ny) + .5) * dx; Z = O[2] + (np.arange(nz) + .5) * dx
+# window around the nozzle axis (the band lies within 12 mm of the axis along the surface; the cone slope at 45 deg is within ~12 mm horizontally)
+w = 16.0; ix = np.where(np.abs(X - nxx) <= w)[0]; iy = np.where(np.abs(Y - nyy) <= w)[0]; XX, YY, ZZ = np.meshgrid(X[ix], Y[iy], Z, indexing="ij"); rho = np.hypot(XX - nxx, YY - nyy); zz = ZZ
+# surface profile in the (rho, z) half plane as segments (p0, p1, s at p0)
+if sc:
+    zt, R0, zb = sc["top_z"], sc["top_r_mm"], bed; L = (zt - zb) / math.tan(math.radians(sc["slope_deg"])); seglen = math.hypot(L, zt - zb)
+    segs = [((0.0, zt), (R0, zt), 0.0), ((R0, zt), (R0 + L, zb), R0), ((R0 + L, zb), (200.0, zb), R0 + seglen)]
+else: segs = [((0.0, bed), (200.0, bed), 0.0)]
+dist = np.full(rho.shape, np.inf); sarc = np.zeros(rho.shape)
+for (p0, p1, s0) in segs:
+    p0, p1 = np.array(p0), np.array(p1); v = p1 - p0; l2 = v @ v; tt = np.clip(((rho - p0[0]) * v[0] + (zz - p0[1]) * v[1]) / l2, 0, 1); dd = np.hypot(rho - (p0[0] + tt * v[0]), zz - (p0[1] + tt * v[1]))
+    better = dd < dist; dist = np.where(better, dd, dist); sarc = np.where(better, s0 + tt * math.sqrt(l2), sarc)
+spw = sp[np.ix_(ix, iy, np.arange(nz))]; ok = np.isfinite(spw)
+band = ok & (dist >= BAND_D[0]) & (dist <= BAND_D[1]) & (sarc >= S_RANGE[0]) & (sarc <= S_RANGE[1]) & (zz > bed - 0.01)
+ang = np.degrees(np.arctan2(YY - nyy, XX - nxx)) % 360.0; sec = (((ang + 22.5) // 45) % 8).astype(int)
+out = {"base": B, "scenario": "cone" if sc else "flat", "band": {"d_mm": BAND_D, "s_mm": S_RANGE, "cells": int(band.sum())}}
+v = spw[band]; out["band_mean_speed"] = float(v.mean())
+for pw in (0.5, 0.6, 0.8): out["cooling_power_%.1f" % pw] = float((v ** pw).mean())
+ss = [float(spw[band & (sec == k)].mean()) if (band & (sec == k)).any() else float("nan") for k in range(8)]; out["sector_speed"] = ss
+sp6 = [float((spw[band & (sec == k)] ** 0.6).mean()) if (band & (sec == k)).any() else float("nan") for k in range(8)]; out["sector_cp06"] = sp6
+out["uniformity8"] = float(np.nanmin(ss) / np.nanmax(ss)) if np.nanmax(ss) > 0 else 0.0; out["uniformity8_cp06"] = float(np.nanmin(sp6) / np.nanmax(sp6)) if np.nanmax(sp6) > 0 else 0.0
+# nozzle wash: shell around the V6 nozzle, heat break and heater block (fluid cells within WASH_MM of their surface)
+from designs import DESIGNS, load_parts
+import trimesh
+P = load_parts(dict(DESIGNS[a.design])); pts = np.vstack([trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in WASH_PARTS])
+cx, cy, cz = [X[ix], Y[iy], Z]; XXf = np.stack([XX.ravel(), YY.ravel(), ZZ.ravel()], 1); sel = np.isfinite(spw.ravel()); d_v6 = np.full(len(XXf), np.inf); d_v6[sel] = cKDTree(pts).query(XXf[sel])[0]
+shell = (d_v6 <= WASH_MM).reshape(spw.shape); sw = spw[shell]; out["nozzle_wash"] = {"cells": int(shell.sum()), "mean_speed": float(sw.mean()), "mean_cp06": float((sw ** 0.6).mean()), "ratio_to_band": float(sw.mean() / v.mean())}
+if a.fan and os.path.exists(a.fan):
+    q = [l for l in open(a.fan).read().split("\n") if l.strip()][-1].split(); out["fan"] = {"Q_L_s": float(q[0]), "dP_Pa": float(q[1])}
+json.dump(out, open(B + ".metrics_v2.json", "w"), indent=1)
+print("%s [%s]: band %d cells | mean speed %.2f m/s | cooling power p0.5 %.3f p0.6 %.3f p0.8 %.3f | uniformity8 %.2f (cp0.6 %.2f) | nozzle wash %.2f m/s (%.2f x band)%s" % (os.path.basename(B), out["scenario"], out["band"]["cells"], out["band_mean_speed"], out["cooling_power_0.5"], out["cooling_power_0.6"], out["cooling_power_0.8"], out["uniformity8"], out["uniformity8_cp06"], out["nozzle_wash"]["mean_speed"], out["nozzle_wash"]["ratio_to_band"], (" | Q %.2f L/s @ %.0f Pa" % (out["fan"]["Q_L_s"], out["fan"]["dP_Pa"])) if "fan" in out else ""))
+print("sector speeds (+X, +X+Y, +Y, ... counter-clockwise from +X):", " ".join("%.2f" % s for s in ss))

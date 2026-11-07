@@ -1,15 +1,21 @@
 """Closed STL of the FLUID domain of the stock-mount case (domain box minus all solids), so OpenLB can treat 'inside the STL' as fluid and put Bouzidi curved walls on its surface.
 Solids: stock Hybrid fan mount, carriage, bearing traps, IR mount, V6 (4 parts), the file's solid 4020 fan block in the corrected pose (back face on the clamp ledge), bed plane, lid.
 usage: python -I build_fluid_stl.py <outdir>  -> fluid.stl (mm), inlet.txt, geom_stl.txt
+Scenario B (env SCENARIO=cone; BED_DROP 12 mm, CONE_SLOPE 45 deg, CONE_TOP_R 2.5 mm): the bed is lowered BED_DROP below the usual bed plane, the domain is extended down by the same amount (so the grid gets BED_DROP/dx more layers),
+and a truncated cone stands on the lowered bed with its flat top (radius CONE_TOP_R) at the usual 0.3 mm under the tip. Needs runs/<design>_cone<drop>_0.5.json from openlb_case/stock_stl/make_cone_base.py for the post-processing.
 Needs the lbmpy venv (trimesh, manifold3d, pymeshfix)."""
-import os, sys, json
+import os, sys, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..")); sys.path.insert(0, os.path.join(ROOT, "sim")); os.chdir(ROOT)
 import numpy as np, trimesh, manifold3d as m3
 from pymeshfix import MeshFix
 from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
 out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; DESIGN = sys.argv[3] if len(sys.argv) > 3 else "stock_owner7_s0"; os.makedirs(out, exist_ok=True)      # FAN: solid | hollow | hollow_capped | housing
 D = dict(DESIGNS[DESIGN]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
-P = load_parts(D); parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
+P = load_parts(D)
+if os.environ.get("DUCT_STL"):                                                # parametric duct (base + duct fused, duct/build_duct.py *_print.stl, built at slot 0) replaces the shroud; shifted with the design's slot travel
+    dm = trimesh.load(os.environ["DUCT_STL"]); dm.apply_translation(np.array(D.get("mount_shift", [0, 0, 0]), float))
+    P["body"] = [(n, m) for n, m in P["body"] if "shroud" not in n.lower() and "fan_mount" not in n.lower()] + [("param_duct", dm)]; print("shroud replaced by", os.environ["DUCT_STL"])
+parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
 Rf, tf_ = fan_frame(D)
 if FAN == "solid": parts.append(("fan", P["fan"]))
 else:                                                                         # the owner's hollow 4020 blower: two closed solids (housing, impeller), placed with the same pose
@@ -27,10 +33,17 @@ for n, m in parts:
     print("%-45s watertight %s (%s) manifold %s volume %.0f mm3" % (n[:45], mm.is_watertight, how, ok, abs(mm.volume))); assert ok, "could not make %s manifold" % n
     sol.append(man)
 dxm = 0.5; B = json.load(open("runs/%s_0.5_g0.3.json" % DESIGN)); org = np.array(B["origin"], float); nx, ny, nz = B["shape"]; bed = float(B["bed_z"])
+CONE = os.environ.get("SCENARIO", "flat") == "cone"; bed_flat = bed
+if CONE:
+    DROP = float(os.environ.get("BED_DROP", 12.0)); SLOPE = float(os.environ.get("CONE_SLOPE", 45.0)); R0 = float(os.environ.get("CONE_TOP_R", 2.5)); assert abs(DROP / dxm - round(DROP / dxm)) < 1e-9, "BED_DROP must be a multiple of dx"
+    org[2] -= DROP; nz += int(round(DROP / dxm)); bed -= DROP; print("scenario B: bed lowered %.1f mm, domain nz %d, cone top r %.1f, slope %.0f deg" % (DROP, nz, R0, SLOPE))
 big = 6.0
 bedbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, bed - 0.001 - 8.0])             # bed top just below the first fluid layer
 lidbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, org[2] + (nz - 1.5) * dxm])      # lid: top node layer is solid
 extra = []
+if CONE:                                                                      # truncated cone on the lowered bed; top just below the usual bed plane (same 0.3 mm gap to the tip), centred on the nozzle axis
+    z_s = bed - 0.3; hgt = (bed_flat - 0.001) - z_s; cone = m3.Manifold.cylinder(hgt, R0 + hgt / math.tan(math.radians(SLOPE)), R0, 128).translate([B["nozzles"][0][0], B["nozzles"][0][1], z_s]); extra.append(cone)
+    print("cone: base r %.2f mm at z %.2f, top r %.2f at z %.3f" % (R0 + hgt / math.tan(math.radians(SLOPE)), z_s, R0, bed_flat - 0.001))
 if FAN == "hollow_capped":                                                   # plug the round intake bore (centre (0,0), radius 13.49 mm, housing top wall z 18.4..20) so the housing has no leak path to ambient
     cap = m3.Manifold.cylinder(1.5, 13.9, 13.9, 96); Mx = np.hstack([Rf, (tf_ + Rf @ np.array([0.0, 0.0, 18.5]))[:, None]]); extra.append(cap.transform(Mx.tolist())); print("intake bore capped")
 solid = m3.Manifold.batch_boolean(sol + extra + [bedbox, lidbox], m3.OpType.Add)

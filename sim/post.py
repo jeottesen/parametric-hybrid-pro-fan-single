@@ -22,6 +22,11 @@ for k, (nxx, nyy) in enumerate(M["nozzles"]):
         m = np.zeros(solid.shape, bool); m[:, :, zs] = (msk & (rr < 20) & (rr > 3))[:, :, None]; r[nm] = mean(m)
     m = np.zeros(solid.shape, bool); m[:, :, (Z >= BED + .3) & (Z < BED + 2.3)] = (rr < 8)[:, :, None]; r["tip8"] = mean(m)
     m = np.zeros(solid.shape, bool); m[:, :, zs] = ((rr < 20) & (rr > 3))[:, :, None]; r["ring"] = mean(m)
+    zl = (Z >= BED) & (Z < BED + 1.0); lay = {}                                      # first-layer band: the two grid layers just above the bed (0-1 mm), r 3-12 mm
+    for nm, msk in (("+X", (ang >= -45) & (ang < 45)), ("+Y", (ang >= 45) & (ang < 135)), ("-X", (ang >= 135) | (ang < -135)), ("-Y", (ang >= -135) & (ang < -45))):
+        m = np.zeros(solid.shape, bool); m[:, :, zl] = (msk & (rr < 12) & (rr > 3))[:, :, None]; lay[nm] = mean(m)
+    m = np.zeros(solid.shape, bool); m[:, :, zl] = ((rr < 12) & (rr > 3))[:, :, None]; r["layer"] = mean(m); r["layer_sectors"] = lay
+    lv = np.array(list(lay.values())); r["layer_min_over_max"] = float(np.nanmin(lv) / np.nanmax(lv)) if np.nanmax(lv) > 0 else 0.0
     v = np.array([r[s] for s in ("+X", "+Y", "-X", "-Y")]); r["min_over_max"] = float(np.nanmin(v) / np.nanmax(v)) if np.nanmax(v) > 0 else 0.0
     out["nozzles"].append(r)
     lines.append(f" nozzle {k} at x {nxx:.1f}: sectors (0.3-3.3 mm above bed, r 3-20)  +X %.2f  +Y %.2f  -X %.2f  -Y %.2f m/s | ring mean %.2f | within 8 mm of axis, 0.3-2.3 mm: %.2f | weakest/strongest side %.2f" % (r["+X"], r["+Y"], r["-X"], r["-Y"], r["ring"], r["tip8"], r["min_over_max"]))
