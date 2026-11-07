@@ -7,7 +7,7 @@ import os, sys, json, re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT)
 PASSAGE_TOL = float(os.environ.get("PASSAGE_TOL", 0.0)); WASH_LIMIT = float(os.environ["WASH_LIMIT"]) if os.environ.get("WASH_LIMIT") else None
 DIRECTIONS = {"cooling_power": "max", "uniformity8": "max", "nozzle_wash": "min", "clearance_mm": "max", "support_outside_mm2": "min"}      # the order the search uses
-def base_path(name, scen): return "runs/duct_%s_cone12_0.5" % name if scen == "cone" else "runs/duct_%s_0.5_g0.3" % name
+def base_path(name, scen): return "runs/duct_%s_%s_0.5" % (name, os.environ.get("CONE_TAG", "cone12")) if scen == "cone" else "runs/duct_%s_0.5_g0.3" % name
 def evaluate(name, scen="cone"):
     P = json.load(open("duct/params/%s.json" % name)); M = json.load(open(base_path(name, scen) + ".metrics_v2.json")); fit = open("duct/out/%s_fit.log" % name).read(); O = json.load(open("duct/out/%s_overhang.json" % name))["overhang"]["45"]
     clr = float(re.search(r"heater block ([\d.]+) mm", fit).group(1)); low = float(re.search(r"lowest point ([\d.]+) mm", fit).group(1)); e = P["exit"]; area = e["w"] * e["h"]; Q = M.get("fan", {}).get("Q_L_s", float("nan"))

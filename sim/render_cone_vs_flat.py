@@ -8,7 +8,9 @@ def load(b):
     M = json.load(open(b + ".json")); R = np.load(b + "_res.npz"); m = json.load(open(b + ".metrics_v2.json")); sol = R["solid"]; sp = np.sqrt(R["ux"] ** 2 + R["uy"] ** 2 + R["uz"] ** 2) * S; sp[sol] = np.nan
     O = np.array(M["origin"]); dx = M["dx"]; nx, ny, nz = sol.shape; return M, m, sp, sol, O, dx, (nx, ny, nz)
 fig, axs = plt.subplots(3, 2, figsize=(13, 17), gridspec_kw={"height_ratios": [1.25, 1.0, 0.7]})
-for c, (b, title) in enumerate(((sys.argv[1], "flat bed"), (sys.argv[2], "cone, 45 deg"))):
+def _t(b):
+    sc = json.load(open(b + ".json")).get("scenario"); return "flat bed" if not sc else "cone %g deg, top r %g mm" % (sc["slope_deg"], sc["top_r_mm"])
+for c, (b, title) in enumerate(((sys.argv[1], _t(sys.argv[1])), (sys.argv[2], _t(sys.argv[2])))):
     M, m, sp, sol, O, dx, (nx, ny, nz) = load(b); nxx, nyy = M["nozzles"][0]; bed = M["bed_z"]; X = O[0] + (np.arange(nx) + .5) * dx; Y = O[1] + (np.arange(ny) + .5) * dx; Z = O[2] + (np.arange(nz) + .5) * dx
     i = int(np.argmin(abs(X - nxx))); sec = sp[i]; ext = (O[1] - nyy, O[1] + ny * dx - nyy, O[2] - M.get("bed_z_flat", bed), O[2] + nz * dx - M.get("bed_z_flat", bed))     # axes: y rel. to the nozzle, z rel. to the flat-bed plane (0 = the usual bed, tip at +0.3)
     ax = axs[0, c]; im = ax.imshow(np.where(np.isnan(sec), np.nan, sec).T, origin="lower", extent=ext, cmap="viridis", vmin=0, vmax=8); ax.set_facecolor("white")
@@ -24,7 +26,7 @@ for c, (b, title) in enumerate(((sys.argv[1], "flat bed"), (sys.argv[2], "cone, 
     ax = axs[1, c]; w = 30; ax.imshow(colmean.T, origin="lower", extent=(O[0] - nxx, O[0] + nx * dx - nxx, O[1] - nyy, O[1] + ny * dx - nyy), cmap="viridis", vmin=0, vmax=6); ax.set_xlim(-w, w); ax.set_ylim(-w, w)
     for r in (3, 12): ax.add_patch(plt.Circle((0, 0), r, fill=False, ec="w", lw=0.8, ls="--"))
     for k in range(8): a = math.radians(22.5 + 45 * k); ax.plot([0, 14 * math.cos(a)], [0, 14 * math.sin(a)], "w:", lw=0.6)
-    ax.plot(0, 0, "r+", ms=12); ax.set_title("%s: band-mean speed, top view (+X right, +Y up)\nrings r = 3, 12 mm; dotted = sector edges" % title, fontsize=9); ax.set_aspect("equal")
+    ax.plot(0, 0, "r+", ms=12); ax.set_title("%s: band-mean speed, top view (+X right, +Y up)\nrings r = 3, 12 mm; dotted = sector edges (vertical-column band: poor on steep slopes)" % title, fontsize=9); ax.set_aspect("equal")
     ax = axs[2, c]; ss = m["sector_speed"]; ax.bar(range(8), ss, color=["tab:blue" if s > 1.2 * np.nanmean(ss) else ("tab:red" if s < 0.6 * np.nanmean(ss) else "tab:gray") for s in ss]); ax.set_xticks(range(8)); ax.set_xticklabels(["+X", "+X+Y", "+Y", "-X+Y", "-X", "-X-Y", "-Y", "+X-Y"], fontsize=8)
     ax.set_ylim(0, 3.6); ax.set_ylabel("m/s"); ax.set_title("sector speeds: uniformity8 %.2f, cooling power(0.6) %.3f, wash ratio %.2f" % (m["uniformity8"], m["cooling_power_0.6"], m["nozzle_wash"]["ratio_to_band"]), fontsize=9)
 plt.tight_layout(); plt.savefig(sys.argv[3], dpi=70); print("wrote", sys.argv[3])

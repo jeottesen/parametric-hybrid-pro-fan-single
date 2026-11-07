@@ -1,6 +1,6 @@
 #!/bin/bash
 # v2 loop for one duct design: build -> checks (self-check, fit/clearance, print-frame overhang) -> fluid STL for SCENARIO (flat | cone) -> OpenLB -> v2 metrics -> score.
-# usage: duct/quick_v2.sh <name> [cores=0,1] [threads=2]    env: SCENARIO=flat|cone (default cone), PHYS_T (default 0.036; 0.06 = settled), NO_SIM=1 (stop after the geometry checks and overhang numbers)
+# usage: duct/quick_v2.sh <name> [cores=0,1] [threads=2]    env: SCENARIO=flat|cone (default cone), CONE_TAG (default cone12; files are named by it) with CONE_SLOPE / CONE_TOP_R / BED_DROP (defaults 45 / 2.5 / 12; e.g. CONE_TAG=spire12 CONE_SLOPE=75 CONE_TOP_R=1.0), PHYS_T (default 0.036; 0.06 = settled), NO_SIM=1 (stop after the geometry checks and overhang numbers)
 # params in duct/params/<name>.json (base_v2 or pro_like builder); results in duct/out/<name>_<scenario>_summary.txt and runs/..metrics_v2.json; everything heavy runs under bin/guard.
 set -u; cd "$(dirname "$0")/.."; n=$1; C=${2:-0,1}; T=${3:-2}; SC=${SCENARIO:-cone}; G=/home/claude/workspace/bin/guard; HP=/home/claude/workspace/herome-analysis/.venv/bin/python; LP=.venv-lbm/bin/python
 export MPLCONFIGDIR=${TMPDIR:-/tmp}/mpl; S=duct/out/${n}_${SC}_summary.txt; : > $S; log() { echo "$*" | tee -a $S; }
@@ -18,7 +18,8 @@ grep -aq "TOO CLOSE" duct/out/${n}_fit.log && { log "STOPPED: clearance to the h
 step overhang $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/overhang_check.py $n --json duct/out/${n}_overhang.json
 log "overhang: $(tail -n2 duct/out/${n}_overhang.log | head -n1)"
 [ -n "${NO_SIM:-}" ] && { log "sim: skipped (NO_SIM)"; exit 0; }
-if [ $SC = cone ]; then SUF=_cone; BASE=runs/stock_owner7_s0_cone12_0.5; OUTB=runs/duct_${n}_cone12_0.5; [ -f $BASE.npz ] || $LP -I openlb_case/stock_stl/make_cone_base.py > /dev/null
+TAG=${CONE_TAG:-cone12}
+if [ $SC = cone ]; then SUF=_$TAG; BASE=runs/stock_owner7_s0_${TAG}_0.5; OUTB=runs/duct_${n}_${TAG}_0.5; [ -f $BASE.npz ] || $LP -I openlb_case/stock_stl/make_cone_base.py stock_owner7_s0 ${BED_DROP:-12} ${CONE_SLOPE:-45} ${CONE_TOP_R:-2.5} $TAG > /dev/null
 else SUF=""; BASE=runs/stock_owner7_s0_0.5_g0.3; OUTB=runs/duct_${n}_0.5_g0.3; fi
 step fluid env SCENARIO=$SC DUCT_STL=$PWD/duct/out/${n}_print.stl $G -q --mem 3000 --time 900 --cpus $C --threads $T -- $LP -I openlb_case/stock_stl/build_fluid_stl.py openlb_case/stock_stl/run_duct_$n$SUF housing stock_owner7_s0
 d=openlb_case/stock_fan/duct_$n$SUF; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/stock_fan/stock_fan $d/
