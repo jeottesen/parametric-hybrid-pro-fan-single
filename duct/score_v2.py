@@ -10,7 +10,10 @@ DIRECTIONS = {"cooling_power": "max", "uniformity8": "max", "nozzle_wash": "min"
 def base_path(name, scen): return "runs/duct_%s_%s_0.5" % (name, os.environ.get("CONE_TAG", "cone12")) if scen == "cone" else "runs/duct_%s_0.5_g0.3" % name
 def evaluate(name, scen="cone"):
     P = json.load(open("duct/params/%s.json" % name)); M = json.load(open(base_path(name, scen) + ".metrics_v2.json")); fit = open("duct/out/%s_fit.log" % name).read(); O = json.load(open("duct/out/%s_overhang.json" % name))["overhang"]["45"]
-    clr = float(re.search(r"heater block ([\d.]+) mm", fit).group(1)); low = float(re.search(r"lowest point ([\d.]+) mm", fit).group(1)); e = P["exit"]; area = e["w"] * e["h"]; Q = M.get("fan", {}).get("Q_L_s", float("nan"))
+    clr = float(re.search(r"heater block ([\d.]+) mm", fit).group(1)); low = float(re.search(r"lowest point ([\d.]+) mm", fit).group(1)); e = P["exit"]; area = e["w"] * e["h"]; ck = "duct/out/%s_check.log" % name
+    if os.path.exists(ck):                                                                 # real exit outline area from duct/check_v2.py (base_v2 designs: rounded / roofed exits are smaller or larger than w x h)
+        mm = re.search(r"exit area ([\d.]+) mm2", open(ck).read()); area = float(mm.group(1)) if mm else area
+    Q = M.get("fan", {}).get("Q_L_s", float("nan"))
     obj = {"cooling_power": M["cooling_power_0.6"], "uniformity8": M["uniformity8"], "nozzle_wash": M["nozzle_wash"]["ratio_to_band"], "clearance_mm": min(clr, 8.0), "support_outside_mm2": O["outside_mm2"]}
     con = {"passage_overhang_mm2": O["passage_mm2"] - PASSAGE_TOL, "flow_Q_L_s": 0.6 - Q, "clearance_mm": 3.0 - clr, "lowest_above_tip_mm": 0.5 - low, "exit_area_mm2": 40.0 - area}
     if WASH_LIMIT is not None: con["nozzle_wash"] = obj["nozzle_wash"] - WASH_LIMIT
