@@ -20,3 +20,5 @@ Reading (one design only, so it says nothing about rankings yet):
 - Open: the cone top is only 5 cells across at 0.5 mm and the 45 degree slope is a staircase; a finer grid check was not done. d1 to d4 are not run in B, so whether the flat-bed ranking misleads us is still unknown (about 15 min per design on two cores).
 
 Scoring (`duct/score_v2.py`, scored on both: d0 is infeasible in both because of 345 mm2 of passage overhang at 45 degrees; objectives cooling power 1.15 / 1.13, uniformity8 0.143 / 0.113, wash 0.53 / 0.59, clearance 3.6, outside overhang 376 mm2).
+
+Picture: `images/d0_cone_vs_flat.png` (sim/render_cone_vs_flat.py): section through the nozzle, top view of the band, sector bars, both scenarios.
