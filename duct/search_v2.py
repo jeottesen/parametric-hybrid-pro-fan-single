@@ -42,7 +42,7 @@ def objective_geometry(trial):
     log("geometry trial %d passage45 %.1f outside45 %.1f clearance %.1f" % (trial.number, O["passage_mm2"], O["outside_mm2"], clr))
     for f in glob.glob("duct/out/%s.stl" % name) + glob.glob("duct/out/%s_print.stl" % name): os.remove(f)                      # keep params, logs and the overhang json; the big meshes are rebuilt from the params
     shutil.rmtree("duct/out/%s_parts" % name, ignore_errors=True); return O["passage_mm2"], O["outside_mm2"], min(clr, 8.0)
-WORST = {"cooling_power": 0.0, "uniformity8": 0.0, "nozzle_wash": 2.0, "clearance_mm": 0.0, "support_outside_mm2": 2000.0}
+WORST = {"cooling_power": 0.0, "uniformity8": 0.0, "hotend_wash": 2.0, "clearance_mm": 0.0, "support_outside_mm2": 2000.0}
 def objective_full(trial):
     import score_v2
     v, roof, n, fs = suggest(trial); name = "w%d" % trial.number; P = make_params(name, v, roof, n, fs); json.dump(P, open("duct/params/%s.json" % name, "w"), indent=1)

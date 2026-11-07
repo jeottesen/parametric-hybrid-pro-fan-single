@@ -7,6 +7,9 @@ surface profile from the nozzle axis (flat: s = horizontal radius). SURFACE BAND
   cooling_power_p  mean over the band of speed^p (p = 0.6; 0.5 and 0.8 reported to check the ranking does not flip)           [R2]
   sector_speed[8]  band-mean speed in 8 azimuth sectors of 45 deg centred on +X, +X+Y, ...; uniformity8 = weakest / strongest [R1]
   nozzle_wash      mean speed in a shell of 1.5 mm around the nozzle, heat break and heater block (V6 parts 3, 0, 1); ratio to the band mean speed [R1]
+  hotend_wash      same shell around ALL four V6 parts incl. the heat sink (3, 0, 1, 2): clogs/heat creep come from air on the hot end, so this is the penalty term (mean speed, mean speed^0.6, ratio to the band);
+                   heatsink_wash = the heat-sink-only shell
+  aim              share of the toward-nozzle flux through the plane 6 mm from the nozzle axis (middle 28 mm) that is below 2.5 mm above the usual bed plane ("low_share"), and the flux-weighted height of that jet
   Q, dP            from fan_state.txt (last line: Q L/s, dP Pa) when given
 Speeds in m/s with the project's 75 m/s per lattice unit scale (relative numbers; the bed/cone no-slip layer lowers the lowest cells, so compare designs, not absolutes)."""
 import sys, os, json, math, argparse
@@ -42,11 +45,19 @@ out["uniformity8"] = float(np.nanmin(ss) / np.nanmax(ss)) if np.nanmax(ss) > 0 e
 # nozzle wash: shell around the V6 nozzle, heat break and heater block (fluid cells within WASH_MM of their surface)
 from designs import DESIGNS, load_parts
 import trimesh
-P = load_parts(dict(DESIGNS[a.design])); pts = np.vstack([trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in WASH_PARTS])
+P = load_parts(dict(DESIGNS[a.design])); surf = {i: trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in (0, 1, 2, 3)}; pts = np.vstack([surf[i] for i in WASH_PARTS])
 cx, cy, cz = [X[ix], Y[iy], Z]; XXf = np.stack([XX.ravel(), YY.ravel(), ZZ.ravel()], 1); sel = np.isfinite(spw.ravel()); d_v6 = np.full(len(XXf), np.inf); d_v6[sel] = cKDTree(pts).query(XXf[sel])[0]
 shell = (d_v6 <= WASH_MM).reshape(spw.shape); sw = spw[shell]; out["nozzle_wash"] = {"cells": int(shell.sum()), "mean_speed": float(sw.mean()), "mean_cp06": float((sw ** 0.6).mean()), "ratio_to_band": float(sw.mean() / v.mean())}
+def shell_of(parts):
+    pp = np.vstack([surf[i] for i in parts]); d = np.full(len(XXf), np.inf); d[sel] = cKDTree(pp).query(XXf[sel])[0]; return (d <= WASH_MM).reshape(spw.shape)
+for key, parts in (("hotend_wash", (3, 0, 1, 2)), ("heatsink_wash", (2,))):
+    sh = shell_of(parts); sv = spw[sh]; out[key] = {"cells": int(sh.sum()), "mean_speed": float(sv.mean()), "mean_cp06": float((sv ** 0.6).mean()), "ratio_to_band": float(sv.mean() / v.mean())}
+# aim: flux through the plane y = nozzle + 6 mm, toward the nozzle, by height above the usual bed plane (the print-top level)
+bedf = M.get("bed_z_flat", bed); j = int(np.argmin(abs(Y - (nyy + 6.0)))); ii = np.abs(X - nxx) <= 14; F = np.where(solid[ii][:, j, :], 0.0, -(uy[ii][:, j, :] * S)); F = np.where(F > 0, F, 0.0); zz1 = Z - bedf
+out["aim"] = {"low_share": float(F[:, zz1 < 2.5].sum() / F.sum()), "flux_height_mm": float((F * zz1[None, :]).sum() / F.sum()), "plane_y_mm": 6.0}
 if a.fan and os.path.exists(a.fan):
     q = [l for l in open(a.fan).read().split("\n") if l.strip()][-1].split(); out["fan"] = {"Q_L_s": float(q[0]), "dP_Pa": float(q[1])}
 json.dump(out, open(B + ".metrics_v2.json", "w"), indent=1)
 print("%s [%s]: band %d cells | mean speed %.2f m/s | cooling power p0.5 %.3f p0.6 %.3f p0.8 %.3f | uniformity8 %.2f (cp0.6 %.2f) | nozzle wash %.2f m/s (%.2f x band)%s" % (os.path.basename(B), out["scenario"], out["band"]["cells"], out["band_mean_speed"], out["cooling_power_0.5"], out["cooling_power_0.6"], out["cooling_power_0.8"], out["uniformity8"], out["uniformity8_cp06"], out["nozzle_wash"]["mean_speed"], out["nozzle_wash"]["ratio_to_band"], (" | Q %.2f L/s @ %.0f Pa" % (out["fan"]["Q_L_s"], out["fan"]["dP_Pa"])) if "fan" in out else ""))
+print("hotend wash (nozzle+break+block+heat sink): %.2f m/s, cp0.6 %.3f, %.2f x band | heat sink alone %.2f m/s | jet at 6 mm: %.0f %% below 2.5 mm, flux height %.1f mm" % (out["hotend_wash"]["mean_speed"], out["hotend_wash"]["mean_cp06"], out["hotend_wash"]["ratio_to_band"], out["heatsink_wash"]["mean_speed"], 100 * out["aim"]["low_share"], out["aim"]["flux_height_mm"]))
 print("sector speeds (+X, +X+Y, +Y, ... counter-clockwise from +X):", " ".join("%.2f" % s for s in ss))
