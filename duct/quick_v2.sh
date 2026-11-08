@@ -1,6 +1,6 @@
 #!/bin/bash
 # v2 loop for one base_v2 duct design: spec + checks -> mesh (direct mesher, no CadQuery) -> boolean + invariants -> fit/clearance -> print-frame overhang -> fluid STL for SCENARIO (flat | cone) -> OpenLB -> v2 metrics -> score -> manifest.
-# usage: duct/quick_v2.sh <name> [cores=0,1] [threads=2]    env: NO_SIM=1 (stop after the geometry stages), REUSE_GEOMETRY=1 (skip the geometry stages when the design directory already has overhang.json and the summary: the search calls the loop twice per design),
+# usage: duct/quick_v2.sh <name> [cores=0,1] [threads=2]    env: NO_SIM=1 (stop after the geometry stages), STOP_BEFORE_SOLVER=1 (also build the fluid domain and run the duct-volume guard, then stop: everything except the solver), REUSE_GEOMETRY=1 (skip the geometry stages when the design directory already has overhang.json and the summary: the search calls the loop twice per design),
 #   SCENARIO=flat|cone (default cone), CONE_TAG (default cone12; names the cone files) with CONE_SLOPE / CONE_TOP_R / BED_DROP (defaults 45 / 2.5 / 12; e.g. CONE_TAG=spire12 CONE_SLOPE=75 CONE_TOP_R=1.0), PHYS_T (default 0.036; 0.06 = settled), USE_CQ=1 (build the shells with CadQuery instead of the direct mesher; always for smooth_loft designs).
 # Every artifact of the design is in duct/out/d/<design id>/ (duct/geom/paths.py): changing the spec makes a new directory. Params in duct/params/<name>.json (builder base_v2; the frozen pro_like designs use duct/quick_stock.sh). Heavy steps run under bin/guard.
 set -u; cd "$(dirname "$0")/.."; n=$1; C=${2:-0,1}; T=${3:-2}; SC=${SCENARIO:-cone}; G=/home/claude/workspace/bin/guard; HP=/home/claude/workspace/herome-analysis/.venv/bin/python; LP=.venv-lbm/bin/python
@@ -29,9 +29,10 @@ fi
 TAG=${CONE_TAG:-cone12}
 if [ $SC = cone ]; then SUF=_$TAG; BASE=runs/stock_owner7_s0_${TAG}_0.5; OUTB=runs/duct_${n}_${TAG}_0.5; [ -f $BASE.npz ] || $LP -I openlb_case/stock_stl/make_cone_base.py stock_owner7_s0 ${BED_DROP:-12} ${CONE_SLOPE:-45} ${CONE_TOP_R:-2.5} $TAG > /dev/null
 else SUF=""; BASE=runs/stock_owner7_s0_0.5_g0.3; OUTB=runs/duct_${n}_0.5_g0.3; fi
-step fluid env SCENARIO=$SC DUCT_STL=$PWD/$D/print.stl $G -q --mem 3000 --time 900 --cpus $C --threads $T -- $LP -I openlb_case/stock_stl/build_fluid_stl.py openlb_case/stock_stl/run_duct_$n$SUF housing stock_owner7_s0
+step fluid env SCENARIO=$SC DUCT_STL=$D/print.stl $G -q --mem 3000 --time 900 --cpus $C --threads $T -- $LP -I openlb_case/stock_stl/build_fluid_stl.py openlb_case/stock_stl/run_duct_$n$SUF housing stock_owner7_s0
 FV=$(grep -a "param_duct" $D/fluid.log | grep -o "volume [0-9]*" | grep -o "[0-9]*"); BV=$(grep -a "base+duct" $D/bool.log | grep -o "volume [0-9]*" | grep -o "[0-9]*")
 if ! awk -v a="${FV:-0}" -v b="${BV:-1}" 'BEGIN{exit !(a>0.98*b && a<1.02*b)}'; then log "FAILED at fluid: the duct lost volume in the fluid-domain build (param_duct ${FV:-?} mm3 vs fused ${BV:-?} mm3)"; exit 1; fi
+[ -n "${STOP_BEFORE_SOLVER:-}" ] && { log "solver: skipped (STOP_BEFORE_SOLVER); fluid domain built, duct volume in it matches ($FV vs $BV mm3)"; exit 0; }
 d=openlb_case/stock_fan/duct_$n$SUF; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/stock_fan/stock_fan $d/
 ( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem 2500 --time 3600 --stall 600 --cpus $C --threads $T --status status.txt -- ./stock_fan --GEOM_DIR ../../stock_stl/run_duct_$n$SUF --MAX_PHYS_T ${PHYS_T:-0.036} --PHYS_CHAR_VISCOSITY 3e-4 > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
 step post $G -q --mem 3000 --time 600 --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
