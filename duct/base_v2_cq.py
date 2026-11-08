@@ -66,15 +66,41 @@ def _curve(P):
     else:
         def f(t): dd = dbez(c0, c0 + n0 * a, c3 - n3 * b, c3, t); return bez(c0, c0 + n0 * a, c3 - n3 * b, c3, t), dd / np.linalg.norm(dd)
     return f, n0
-def _frames3d(P, N=400):
-    """frames on a grid of N points. u = world down (-z) projected into the section plane (so the floor stays level and the roof is on the -u side, as in the legacy frame where
-    u is n rotated +90 deg about x); side = u x n. Parallel transport was tried first and twisted the section 30 deg on this S-bend. Returns (ts, centres, tangents, us)."""
+def _half_width(P, t, w0):
+    """half width of the widest outline at t: the flange rectangle near the entry, blending to the passage plus walls (same blend as section_pts)"""
+    Fl = P.get("flange"); w, h = size_at(P, t, w0, 0.0); tp, tm, ts = walls_at(P, t); tight = w / 2 + ts
+    if not Fl: return tight
+    u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
+    return (1 - u_) * max(abs(Fl["side_lo"]), abs(Fl["side_hi"])) + u_ * tight
+def _frames_from(T, ds, wh, kappa):
+    """level-floor frames for tangents T (N x 3) with the section's yaw rate limited: |d yaw| <= kappa * ds / half-width, so the far edge of a wide outline can never move backwards between stations (the fold the review found).
+    yaw = azimuth of the horizontal part of the tangent from -Y (positive toward +X); the plane normal keeps the true pitch. Returns (normals, sides, ups)."""
+    hmag = np.hypot(T[:, 0], T[:, 1]); psi = np.arctan2(T[:, 0], -T[:, 1]); lim = np.empty_like(psi); lim[0] = psi[0]
+    for i in range(1, len(psi)): d = kappa * ds[i - 1] / max(wh[i], 1.0); lim[i] = lim[i - 1] + np.clip(psi[i] - lim[i - 1], -d, d)
+    Nf = np.stack([np.sin(lim) * hmag, -np.cos(lim) * hmag, T[:, 2]], 1); Nf /= np.linalg.norm(Nf, axis=1)[:, None]; dn = np.array([0.0, 0.0, -1.0])
+    U = dn - Nf * (Nf @ dn)[:, None]; ln = np.linalg.norm(U, axis=1)
+    if ln.min() < 0.3: raise ValueError("path runs within %.0f deg of vertical: the level-floor frame is ill-defined (min |proj| %.2f)" % (math.degrees(math.asin(ln.min())), ln.min()))
+    U /= ln[:, None]; return Nf, np.cross(U, Nf), U
+def _frames3d(P, N=800):
+    """bezier3d path layer: analytic curve, tip-clearance lift applied to the CURVE as a smooth envelope (iterated so the frames are those of the lifted curve; no per-station shifts, no kinks), frames from _frames_from.
+    Returns (ts, centres, normals, sides, ups)."""
     k = _key(P, "frames")
     if k in _cache: return _cache[k]
-    f, n0 = _curve(P); ts = np.linspace(0, 1, N); H, T = zip(*[f(t) for t in ts]); H, T = np.array(H), np.array(T); dn = np.array([0.0, 0.0, -1.0])
-    U = dn - T * (T @ dn)[:, None]; ln = np.linalg.norm(U, axis=1)
-    if ln.min() < 0.3: raise ValueError("path runs within %.0f deg of vertical: the level-floor frame is ill-defined (min |proj| %.2f)" % (math.degrees(math.asin(ln.min())), ln.min()))
-    _cache[k] = (ts, H, T, U / ln[:, None]); return _cache[k]
+    f, n0 = _curve(P); ts = np.linspace(0, 1, N); H, T = zip(*[f(t) for t in ts]); H = np.array(H); c0, _, w0, h0 = _entry(P); kappa = P["path"].get("yaw_rate_k", 0.08)
+    sz = [size_at(P, t, w0, h0) for t in ts]; wl = [walls_at(P, t) for t in ts]; wh = np.array([_half_width(P, t, w0) for t in ts]); zmin = P.get("z_min_above_tip"); fr = P.get("floor_ramp"); lift = np.zeros(N)
+    if zmin is not None:
+        ye = P["exit"]["y"]; zreq = zmin + (math.tan(math.radians(fr.get("deg", 0.0))) * np.maximum(0.0, H[:, 1] - ye - fr.get("hold", 0.0)) if fr else 0.0)
+        from scipy.ndimage import maximum_filter1d, gaussian_filter1d
+        sig = 3.0; ds0 = np.linalg.norm(np.diff(H, axis=0), axis=1).mean(); win = int(3 * sig / ds0) | 1
+        for it in range(5):
+            Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]; Tl = np.gradient(Hl, axis=0); Tl /= np.linalg.norm(Tl, axis=1)[:, None]; dsl = np.linalg.norm(np.diff(Hl, axis=0), axis=1)
+            Nf, Sd, Us = _frames_from(Tl, dsl, wh, kappa); minz = np.empty(N)
+            for i in range(N):
+                w, h = sz[i]; tp, tm, tsd = wl[i]; a = w / 2 + tsd; bb = (h / 2 + tp, h / 2 + tm); minz[i] = min((Hl[i] + Sd[i] * sa + Us[i] * ub)[2] for sa in (-a, a) for ub in (-bb[1], bb[0]))
+            need = lift + np.maximum(0.0, zreq - minz)
+            lift = gaussian_filter1d(maximum_filter1d(need, win), sig / ds0, mode="nearest")                 # smooth upper envelope of the required lift (window >= 3 sigma keeps it above the need)
+    Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]; Tl = np.gradient(Hl, axis=0); Tl /= np.linalg.norm(Tl, axis=1)[:, None]; Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), wh, kappa)
+    _cache[k] = (ts, Hl, Nf, Sd, Us); return _cache[k]
 def frame_at(P, t):
     """centre (nozzle frame), flow n, side, u at t (lifted so every section stays z_min_above_tip above the tip), (w0, h0)"""
     pr = prm(P)
@@ -84,11 +110,11 @@ def frame_at(P, t):
         yz = bez(p0, c1, c2, p3, t); d = dbez(p0, c1, c2, p3, t); d = d / np.linalg.norm(d); x = c0[0] + (c3[0] - c0[0]) * smooth(t)
         n = np.array([0.0, d[0], d[1]]); u = np.array([0.0, -n[2], n[1]]); side = np.cross(u, n); c = np.array([x, yz[0], yz[1]])
     else:
-        _, _, w0, h0 = _entry(P); ts_, H, T, U = _frames3d(P); c = np.array([np.interp(t, ts_, H[:, j]) for j in range(3)]); n = np.array([np.interp(t, ts_, T[:, j]) for j in range(3)]); n /= np.linalg.norm(n)
-        u = np.array([np.interp(t, ts_, U[:, j]) for j in range(3)]); u = u - n * (u @ n); u /= np.linalg.norm(u); side = np.cross(u, n)
+        _, _, w0, h0 = _entry(P); ts_, H, Nf, Sd, Us = _frames3d(P); itp = lambda A: np.array([np.interp(t, ts_, A[:, j]) for j in range(3)])
+        c = itp(H); n = itp(Nf); n /= np.linalg.norm(n); u = itp(Us); u = u - n * (u @ n); u /= np.linalg.norm(u); side = np.cross(u, n)
     if pr["roll"]:
         r = pr["roll"]; side, u = side * math.cos(r) + u * math.sin(r), u * math.cos(r) - side * math.sin(r)
-    zmin = P.get("z_min_above_tip"); fr = P.get("floor_ramp")
+    zmin = P.get("z_min_above_tip") if pr["mode"] == "legacy" else None; fr = P.get("floor_ramp")          # bezier3d: the lift lives inside the curve (_frames3d); legacy keeps its per-station lift (frozen, reproduces d0)
     if zmin is not None and fr:                                                  # floor ramp: the minimum height rises with the distance (in y) upstream of the exit, tan(deg) per mm, so the underside tapers away from the bed and the path can slope down into the mouth instead of running flat on the tip-clearance limit
         ye = P["exit"]["y"]; zmin = zmin + math.tan(math.radians(fr.get("deg", 0.0))) * max(0.0, c[1] - ye - fr.get("hold", 0.0))
     if zmin is not None:

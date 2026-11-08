@@ -33,7 +33,7 @@ outer, air = man(pd + "/outer.stl", True), man(pd + "/air.stl", True)
 if os.path.exists(pd + "/fins.stl"): air = air - man(pd + "/fins.stl", True)
 duct = drop_slivers(outer - air, "duct"); v_air_in = (outer ^ air).volume()
 td = save(duct, "duct/out/%s.stl" % name); print("duct: watertight %s volume %.0f mm3 triangles %d" % (td.is_watertight, abs(td.volume), len(td.faces)))
-base = man("duct/out/base_stock.stl"); fused = drop_slivers(base + duct, "base+duct"); v_ov = (base ^ duct).volume(); VIOL.extend(INV.balance(outer.volume(), v_air_in, duct.volume(), base.volume(), v_ov, fused.volume())) tp = save(fused, "duct/out/%s_print.stl" % name); ncomp = len(fused.decompose())
+base = man("duct/out/base_stock.stl"); fused = drop_slivers(base + duct, "base+duct"); v_ov = (base ^ duct).volume(); VIOL.extend(INV.balance(outer.volume(), v_air_in, duct.volume(), base.volume(), v_ov, fused.volume())); tp = save(fused, "duct/out/%s_print.stl" % name); ncomp = len(fused.decompose())
 print("base+duct: watertight %s volume %.0f mm3, real bodies (manifold components) %d, overlap volume duct x base %.1f mm3" % (tp.is_watertight, abs(tp.volume), ncomp, (base ^ duct).volume()))
 print("component volumes:", sorted(round(c.volume()) for c in fused.decompose()), "| base alone:", sorted(round(c.volume()) for c in base.decompose()), "| duct alone:", sorted(round(c.volume()) for c in duct.decompose()))
 
