@@ -1,3 +1,12 @@
+---
+status: erratum
+date: 2026-11-07
+scope: combined aim and thin mouth batch on folded geometry
+designs: v2_cmb_c15, v2_cmb_c20, v2_cmb_c20x
+data: 
+supersedes: 
+superseded_by: REFOLD_BATCH
+---
 # Combined batch: steeper aim with a thinner mouth (2026-11-07)
 
 

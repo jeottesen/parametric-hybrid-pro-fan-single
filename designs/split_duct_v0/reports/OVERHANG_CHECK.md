@@ -1,3 +1,12 @@
+---
+status: current
+date: 2026-11-06
+scope: overhang check in the print frame and the support-angle convention
+designs: d0, d1, d2, d3, d4
+data: evidence/overhang_tests, evidence/orientation
+supersedes: 
+superseded_by: 
+---
 # Overhang check (print frame) and the support-angle convention
 
 > **Note (2026-11-08):** the overhang areas below were measured on CadQuery-tessellated STLs. The pipeline now meshes the shells directly (`duct/geom/mesher.py`): passage areas are identical, outside areas differ by a few percent (d0: 375.7 -> 397.0 mm2) because the overhang area depends on how curved faces are triangulated. Compare designs only within the same pipeline. The bezier3d low passage overhang quoted in older write-ups was a fold artifact.

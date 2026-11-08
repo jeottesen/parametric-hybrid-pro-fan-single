@@ -1,3 +1,12 @@
+---
+status: current
+date: 2026-11-08
+scope: geometry-only search in the bezier3d space; why passage overhang is an objective (option B)
+designs: v2_cmb_c20x
+data: evidence/geometry_search_v2.db, evidence/geometry_search_v2.log
+supersedes: GEOMETRY_SEARCH
+superseded_by: 
+---
 # Geometry-only search in the bezier3d space (2026-11-08)
 
 `duct/search_v2.py geometry 200` (database `geometry_search_v2.db`, log `geometry_search_v2.log`): 200 trials, no sims, 34 minutes in total (built design median 12 s, rejected design 5 s). Space: clearance target 3.4-6.0 mm (exit distance solved), exit height, width, leads, contraction, wall, lip, aim 0-30 degrees, roof style, flange slab / ears. Objectives: passage overhang under 30 degrees (min), outside overhang under 45 degrees (min), clearance (max); the first trial was c20x.

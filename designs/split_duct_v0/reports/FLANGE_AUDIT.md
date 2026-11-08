@@ -1,3 +1,12 @@
+---
+status: current
+date: 2026-11-08
+scope: flange slab vs ears vs 45 degree gusset: what was measured
+designs: v2_cmb_c20x, v2_c20x_ears, v2_c20x_g45
+data: 
+supersedes: 
+superseded_by: 
+---
 # Flange, plastic and the 45 degree gusset: what was measured (2026-11-08)
 
 Context: the review (`DESIGN_REVIEW_opus.md`) found the flange slab around the entry to be the only dead plastic in the duct, and suggested a footprint flange with 45 degree transitions. All numbers: geometry pipeline only (direct mesher), flat bed not involved, no sims.

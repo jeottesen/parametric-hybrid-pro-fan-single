@@ -1,3 +1,12 @@
+---
+status: current
+date: 2026-11-08
+scope: architecture and code review before the split duct, with a status table of its recommendations
+designs: 
+data: 
+supersedes: 
+superseded_by: 
+---
 # Design and code review: single-duct groundwork before the split duct (2026-11-08)
 
 > **Status of the recommendations (2026-11-08, added by the owner's session; the review text below is unchanged).** Its 12 items of work: 1 stage invariants - done (`duct/geom/invariants.py`); 2 sim sanity checks and re-tagging the old trials - done (`post_v2.py`, `TRIALS_VALIDITY.md`); 3 content-hash ids, per-design directories, stage JSON - done (`geom/paths.py`, `manifest.py`; stage JSON from the sim scripts beyond `post_v2` open); 4 typed spec - done (`geom/spec.py`); 5 path layer - done (curve-level lift, yaw-limited frames, arc-length stations for bezier3d); 6 footprint flange - done as `flange.ears` (the 45 degree gusset was measured and rejected: `FLANGE_AUDIT.md`); 7 direct mesher - done (`geom/mesher.py`, `triangle` library); 8 3D wall check - done; 9 exit placement from clearance - done (`exit.place`); 10 two-jet metrics - done (ring, front coverage; per-arm flow split waits for arms); 11 search fixes - done and extended (warm start, option B objectives); 12 archive legacy - done as `duct/LEGACY.md` (nothing moved). Section F (split-duct readiness) is the remaining work list: `../HANDOFF.md` N4.

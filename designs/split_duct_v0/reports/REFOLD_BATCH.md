@@ -1,3 +1,12 @@
+---
+status: current
+date: 2026-11-08
+scope: single-duct reference results on fold-free geometry, 0.06 s settled, flat and cone
+designs: v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x
+data: evidence/refold_t006
+supersedes: AIM_BATCH, COMBINED_BATCH
+superseded_by: 
+---
 # Aim / combined designs re-run on fold-free geometry (2026-11-08)
 
 The aim batch (`AIM_BATCH.md`) and the combined batch (`COMBINED_BATCH.md`) were simulated on folded bezier3d geometry (a fold of about 280 mm3 at the flange, found by the design review). This is the re-run on the corrected geometry: new path layer (lift inside the curve, yaw-limited frames, arc-length stations), exact meshes from the direct mesher, design directories, settled 0.06 s, flat bed and 45 degree cone, through `duct/quick_v2.sh`. Every run: fluid-domain duct volume equals the fused part volume (10,605 / 10,467 / 10,354 / 10,241 mm3), no INVALID RESULT, design ids stamped.

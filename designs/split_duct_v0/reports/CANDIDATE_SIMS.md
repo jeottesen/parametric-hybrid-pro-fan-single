@@ -1,3 +1,12 @@
+---
+status: historical
+date: 2026-11-07
+scope: sims of the three legacy-path geometry-search candidates
+designs: d0
+data: 
+supersedes: 
+superseded_by: REFOLD_BATCH
+---
 # Geometry-search candidates in the sim (flat bed and 45 degree cone), 2026-11-07
 
 > **Historical:** sims of the three legacy-path candidates of `GEOMETRY_SEARCH.md` (valid, duct present). Result that still stands: optimising overhang alone costs airflow (w138 and w126 lose 40-60 % of the cooling power). Current reference designs: `REFOLD_BATCH.md`.

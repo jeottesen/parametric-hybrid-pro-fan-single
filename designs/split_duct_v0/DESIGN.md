@@ -115,7 +115,7 @@ New or extended parameters for base v2 (the dual version reuses all of them per 
 
 ## R5.2 Support constraints
 Facts measured today (2026-11-05):
-- The slicer profile in `orca/bigbox_params.json` has normal(auto) supports, build plate only, **threshold angle 45** (see R6 and `results/SLICER_PROFILE.md`).
+- The slicer profile in `orca/bigbox_params.json` has normal(auto) supports, build plate only, **threshold angle 45** (see R6 and `reports/SLICER_PROFILE.md`).
 - The fixed mount base printed alone, ring plate flat on the bed (the "- ear axis" orientation), needs **0 mm3 of support**, so all support of the candidates comes from the duct. With the current profile d0 to d4 need 230 to 578 mm3 (2.4 to 6.1 %), none inside the passages.
 
 Rules for base v2 and the dual design:
@@ -140,7 +140,7 @@ How to check it cheaply (no slicing, seconds per design): in the print orientati
 
 ---
 # Revision R6 (2026-11-06): slicer profile and passage roofs
-Profile and results: `results/SLICER_PROFILE.md`; overhang tool and areas: `results/OVERHANG_CHECK.md`.
+Profile and results: `reports/SLICER_PROFILE.md`; overhang tool and areas: `reports/OVERHANG_CHECK.md`.
 - Supports are normal(auto), build plate only, threshold 45: nothing is supported inside a passage (rule 1), and d0 to d4 need 230 to 578 mm3 of outside support (stock Hybrid mount 621, Pro outlet 0).
 - The passage ceilings (150 to 330 mm2 at 5 to 35 degrees per design) therefore print unsupported. Base v2 must make them self-supporting in CAD: teardrop or diamond roofs at 45 to 50 degrees from horizontal, or flat spans of 12 mm or less. Check with `duct/overhang_check.py` (area) and `orca/slice.py --air` (support inside versus outside the passages).
 - Before trusting a support number: same profile for all parts, effective settings read from the G-code header, a printed passage cross-section coupon (teardrop and flat roofs, 10 and 15 mm spans, 0.25 mm layers), and flow and pressure-advance calibration for the real filament.

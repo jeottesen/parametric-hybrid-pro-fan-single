@@ -1,3 +1,12 @@
+---
+status: historical
+date: 2026-11-07
+scope: geometry-only search in the legacy path space (150 mm2 target)
+designs: 
+data: evidence/geometry_search
+supersedes: 
+superseded_by: GEOMETRY_SEARCH_V2
+---
 # Geometry-only search for support-free passages (2026-11-07)
 
 > **Historical:** this search ran in the LEGACY path space (legacy sweep, 150 mm2 target); its candidates w55 / w138 / w126 are legacy-path designs (w55 has a small fold, -0.45 mm). Superseded by `GEOMETRY_SEARCH_V2.md` (bezier3d space, fold-free, solved exit placement), which found that 150 mm2 is not reachable (minimum 190) and led to the passage-overhang objective.

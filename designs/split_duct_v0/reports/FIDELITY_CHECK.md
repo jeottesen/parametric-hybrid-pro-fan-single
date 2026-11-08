@@ -1,3 +1,12 @@
+---
+status: current
+date: 2026-11-08
+scope: 0.036 s screening vs 0.06 s settled: same ranking
+designs: v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x
+data: evidence/refold_t006
+supersedes: 
+superseded_by: 
+---
 # Does 0.036 s screening rank designs like the settled 0.06 s run? (2026-11-08)
 
 The four designs of `REFOLD_BATCH.md` (placed bezier3d control, a10t, c15, c20x), flat bed and 45 degree cone, simulated again at the search fidelity (0.036 s) through `duct/quick_v2.sh`, compared with the 0.06 s metrics (backed up in `refold_t006/`) by `duct/compare_fidelity.py`. All eight runs valid: fluid-domain duct volume equals the fused part (10,605 / 10,467 / 10,354 / 10,241 mm3), no INVALID RESULT.

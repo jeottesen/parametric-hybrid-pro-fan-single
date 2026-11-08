@@ -1,6 +1,6 @@
 # Single-exit low duct (v1): where it's been, where it's at, where it could go
 
-> **Status note (2026-11-08):** this is the archive snapshot of 2026-11-04. Still valid: the candidates d0-d4 (settled runs with the duct in the geometry), the frames and conventions below, the stock/Pro analysis. **Superseded or corrected since:** (1) 30 of the 56 completed trials of the 60-trial search ran without the duct in the CFD geometry (`results/TRIALS_VALIDITY.md`; the best valid value equals the best overall, so d0-d4 stand, but the "about 6 near-zero-airflow designs" note and any statistics of that search do not); (2) "STL only, no STEP" and "ruled lofts leave facets, no fillets" are out of date (STEP export, direct exact meshes, fillets, flange options exist); (3) the d0 3D wall is thinner than the 2D check said (0.38 mm minimum, legacy shear); (4) "Where it could go" was done or replaced: see `../HANDOFF.md`, `../split_duct_v0/results/REFOLD_BATCH.md`, `duct/LEGACY.md`. This archive is committed on branch `hybrid-v2-airflow`.
+> **Status note (2026-11-08):** this is the archive snapshot of 2026-11-04. Still valid: the candidates d0-d4 (settled runs with the duct in the geometry), the frames and conventions below, the stock/Pro analysis. **Superseded or corrected since:** (1) 30 of the 56 completed trials of the 60-trial search ran without the duct in the CFD geometry (`reports/TRIALS_VALIDITY.md`; the best valid value equals the best overall, so d0-d4 stand, but the "about 6 near-zero-airflow designs" note and any statistics of that search do not); (2) "STL only, no STEP" and "ruled lofts leave facets, no fillets" are out of date (STEP export, direct exact meshes, fillets, flange options exist); (3) the d0 3D wall is thinner than the 2D check said (0.38 mm minimum, legacy shear); (4) "Where it could go" was done or replaced: see `../HANDOFF.md`, `../split_duct_v0/reports/REFOLD_BATCH.md`, `duct/LEGACY.md`. This archive is committed on branch `hybrid-v2-airflow`.
 
 A parametric print-cooling duct for ONE nozzle (E3D V6, 0.6 mm, BigBox Hybrid printhead with a single hotend), built from a CadQuery file driven by a JSON of parameters, fused to the stock Hybrid mount's fixed base so it prints as ONE part. Evaluated with OpenLB (lattice-Boltzmann, isolated-fan model, STL + Bouzidi curved walls), sliced with headless OrcaSlicer, searched with Optuna.
 
@@ -23,7 +23,7 @@ Date of this snapshot: 2026-11-04. Everything here was produced in the worktree 
 8. **Optuna.** An 8-trial tryout, then an overnight 60-trial, 3-objective study (`results/trials.csv`, `results/optuna_s1.db`, `results/overnight_report.md`): maximise first-layer speed (mean speed 0-1 mm above the bed, r 3-12 mm), uniformity (weakest/strongest quadrant) and heater-block clearance; hard limits clearance >= 3.0 mm, duct >= 0.5 mm above the tip, no clash with any other part. 15 Latin-hypercube trials then TPE. Top candidates re-run settled (0.06 s) and sliced.
 
 ## Where it is now: the five candidates
-Settled 0.06 s OpenLB runs, isolated fan at 100 %. Speeds in m/s. Slice = Orca, ring plate flat, normal supports on the build plate only (`designs/split_duct_v0/results/SLICER_PROFILE.md`).
+Settled 0.06 s OpenLB runs, isolated fan at 100 %. Speeds in m/s. Slice = Orca, ring plate flat, normal supports on the build plate only (`designs/split_duct_v0/reports/SLICER_PROFILE.md`).
 
 | name | what | first-layer | uniformity | clearance mm | Q L/s @ Pa | ring / tip8 / probe | support, time, g |
 |---|---|---|---|---|---|---|---|
@@ -36,7 +36,7 @@ Settled 0.06 s OpenLB runs, isolated fan at 100 %. Speeds in m/s. Slice = Orca, 
 
 References on the same metrics (older quick runs, `results/metrics/`): Pro 0.30 / 0.11, BB Dual (semicircle shroud) 0.64 / 0.29, stock Hybrid 0.75 / 0.08 (first-layer / uniformity). The stock Hybrid is a dual-hotend design and is not the right comparison for a single V6; the Pro and BB Dual are.
 
-Parameters of each candidate: `params/d?.json` (exit position, size, path lead-in/out, contraction start, splitter). Geometry: `geometry/d?_duct_only.stl` and `geometry/d?_base_plus_duct_PRINT.stl` (one printable part, watertight, one solid body). Renders: `results/images/` (part-only views, assembly views, flow vs Pro and BB Dual, plus the all-candidate streamline, section and bed-layer comparisons).
+Parameters of each candidate: `params/d?.json` (exit position, size, path lead-in/out, contraction start, splitter). Geometry: `geometry/d?_duct_only.stl` and `geometry/d?_base_plus_duct_PRINT.stl` (one printable part, watertight, one solid body). Renders: `images/` (part-only views, assembly views, flow vs Pro and BB Dual, plus the all-candidate streamline, section and bed-layer comparisons).
 
 What the airflow looks like: the jet leaves the wide low mouth, runs along the bed toward the nozzle and splits around it, passing both sides and merging in front; it passes under the heater block at about 2-6 mm above the bed. d1/d2 have the broadest mouths (about 26 mm) and the most even sides; d0 is the most compact and fastest at the layer.
 

@@ -1,5 +1,5 @@
 """Does the 0.036 s screening run rank designs like the settled 0.06 s run? usage (lbm venv): python -I duct/compare_fidelity.py
-Reads the 0.06 s metrics backed up in designs/split_duct_v0/results/refold_t006/ and the current (0.036 s) run directories for the four designs of REFOLD_BATCH.md; prints per scenario the rank order and Kendall tau of net score, cooling power, 8-sector uniformity, hot-end wash and Q,
+Reads the 0.06 s metrics backed up in designs/split_duct_v0/evidence/refold_t006/ and the current (0.036 s) run directories for the four designs of REFOLD_BATCH.md; prints per scenario the rank order and Kendall tau of net score, cooling power, 8-sector uniformity, hot-end wash and Q,
 the mean relative bias of 0.036 against 0.06, and the wall time of the solver runs (from <run directory>/solver/status.txt; the cleanup keeps it)."""
 import os, sys, json, itertools, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +20,7 @@ def wall(run):
     m = re.search(r"wall_s=([\d.]+)", open(p).read()); return float(m.group(1)) if m else None
 out = {}
 for scen, suffix, runsuf in (("flat", "_0.5_g0.3", ""), ("cone", "_cone12_0.5", "_cone12")):
-    old = {n: metrics(load("designs/split_duct_v0/results/refold_t006/duct_%s%s.metrics_v2.json" % (n, suffix))) for n in NAMES}; new = {n: metrics(load(PA.run_base(n, scen, 0.036) + ".metrics_v2.json")) for n in NAMES}
+    old = {n: metrics(load("designs/split_duct_v0/evidence/refold_t006/duct_%s%s.metrics_v2.json" % (n, suffix))) for n in NAMES}; new = {n: metrics(load(PA.run_base(n, scen, 0.036) + ".metrics_v2.json")) for n in NAMES}
     print("== %s (0.06 s settled vs 0.036 s screening)" % scen)
     for k in ("net", "cooling_power", "uniformity8", "hotend_wash", "Q"):
         o = [old[n][k] for n in NAMES]; w = [new[n][k] for n in NAMES]; rank = lambda v, rev=True: [sorted(v, reverse=rev).index(x) + 1 for x in v]

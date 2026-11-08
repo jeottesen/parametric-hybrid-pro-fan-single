@@ -1,3 +1,12 @@
+---
+status: reference
+date: 2026-11-07
+scope: scenario B (cone under the nozzle) vs flat bed on the legacy d0 duct
+designs: d0
+data: images/d0_cone_vs_flat.png
+supersedes: 
+superseded_by: 
+---
 # Scenario B (cone under the nozzle) vs the flat bed: d0, 2026-11-07
 
 > **Note (2026-11-08):** these are legacy d0 runs (frozen path, exact reproduction); the numbers stand. The cooling-power and uniformity definitions are those of `sim/post_v2.py` (unchanged); `hot_end_wash`, ring and front-coverage metrics were added later and are in `REFOLD_BATCH.md`.

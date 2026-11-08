@@ -1,3 +1,12 @@
+---
+status: erratum
+date: 2026-11-07
+scope: aim test batch (tilted, thinner mouth) on folded geometry
+designs: v2_aim_a10, v2_aim_a10t, v2_aim_a20
+data: 
+supersedes: 
+superseded_by: REFOLD_BATCH
+---
 # Aim test batch: tilting the mouth down and thinning it (2026-11-07)
 
 

@@ -1,3 +1,12 @@
+---
+status: current
+date: 2026-11-06
+scope: Orca slicer profile and support results
+designs: 
+data: evidence/orientation
+supersedes: 
+superseded_by: 
+---
 # Slicer profile and support results (OrcaSlicer 2.4.2, headless)
 
 ## Profile

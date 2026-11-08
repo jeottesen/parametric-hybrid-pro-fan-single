@@ -22,7 +22,7 @@ Check a file: `duct/check_v2.py <name>`; all features at once: `duct/check_v2.py
 | `exit.lip_r` | exit lip fillet radius (air passage flares as a quarter circle at the mouth) | 0 |
 | `flange` | `hold`, `end`, bounds as in d0; add `smooth: true` (smoothstep blend) and `stations: n` (extra stations) for a rounded transition where the duct leaves the base flange | linear |
 | `flange.ears` | `{height, side_lo, side_hi}`: footprint flange (two floor-side ears at the base contact pads instead of the slab): -458 mm3 on c20x at equal overhang | slab |
-| `flange.gusset` | `{slope_deg 40-70}`: EXPERIMENTAL print-frame ramp under the bend, bezier3d only; costs 600-740 mm3 for about 70 mm2 less overhang, not recommended (`results/FLANGE_AUDIT.md`) | off |
+| `flange.gusset` | `{slope_deg 40-70}`: EXPERIMENTAL print-frame ramp under the bend, bezier3d only; costs 600-740 mm3 for about 70 mm2 less overhang, not recommended (`reports/FLANGE_AUDIT.md`) | off |
 | `smooth_loft` | non-ruled (B-spline) loft instead of ruled facets | false |
 | `z_min_above_tip` | lift so every section stays this far above the tip | as d0 |
 | `floor_ramp` | `{deg, hold}`: the tip-clearance limit rises by tan(deg) per mm of y upstream of the exit (after `hold` mm), so the floor and the underside slope down into the mouth instead of running flat on the limit | none |

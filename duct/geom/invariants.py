@@ -95,7 +95,7 @@ def sim_valid(Q, dP):
 # ---------------------------------------------------------------- 5. material audit (dead plastic)
 def thick_material(Vp, Fp, Vb, Fb, r=1.5, dx=0.4):
     """duct-only volume in regions at least 2r thick (opening of the one-piece print by a ball of radius r, restricted to voxels that are not base). A nominal 2 mm wall with mitred corners stays below r = 1.5; blocks of plastic do not.
-    Returns dict(duct_mm3, thick_mm3, far3_mm3 not computed). Baselines (r 1.5, dx 0.4): see designs/split_duct_v0/results/FLANGE_AUDIT.md. Same grid for print and base; the opening can reach about r mm into duct material next to thick base regions."""
+    Returns dict(duct_mm3, thick_mm3, far3_mm3 not computed). Baselines (r 1.5, dx 0.4): see designs/split_duct_v0/reports/FLANGE_AUDIT.md. Same grid for print and base; the opening can reach about r mm into duct material next to thick base regions."""
     from scipy import ndimage
     Vp = np.asarray(Vp, float); lo = Vp.min(0) - 3 * dx; hi = Vp.max(0) + 3 * dx; shape = tuple(np.ceil((hi - lo) / dx).astype(int))
     mp, vp, _ = raster_occupied(Vp, np.asarray(Fp), dx, lo, shape); mb, vb, _ = raster_occupied(np.asarray(Vb, float), np.asarray(Fb), dx, lo, shape)
