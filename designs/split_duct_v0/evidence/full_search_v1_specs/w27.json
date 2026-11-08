@@ -1,0 +1,63 @@
+{
+ "name": "w27",
+ "builder": "base_v2",
+ "note": "search design",
+ "wall": 1.9132900711905163,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.5,
+   8.8
+  ],
+  "z": [
+   1.8,
+   18.6
+  ]
+ },
+ "exit": {
+  "x_center": -2.0960254186002336,
+  "z_center": 3.223533954211418,
+  "w": 14.985214390252363,
+  "h": 3.0425338948104272,
+  "floor_wall": 1.2533051335209264,
+  "place": {
+   "clearance_mm": 4.7454
+  },
+  "lip_r": 0.0103
+ },
+ "path": {
+  "lead_in": 10.63152778652634,
+  "lead_out": 8.366689556483117,
+  "shrink_start": 0.055100991693201554,
+  "mode": "bezier3d",
+  "aim": {
+   "elev": 14.711973958035124,
+   "az": 0
+  },
+  "shrink_exp": 1.1594642526118828
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6,
+  "smooth": false
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.6,
+ "section": {
+  "r_floor": 0.0,
+  "roof": {
+   "style": "flat"
+  }
+ }
+}

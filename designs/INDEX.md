@@ -11,6 +11,7 @@ status: **current** = describes the code and results as they are | **reference**
 | [DESIGN_REVIEW_opus](split_duct_v0/reports/DESIGN_REVIEW_opus.md) | current | 2026-11-08 | architecture and code review before the split duct, with a status table of its recommendations |  |  |
 | [FIDELITY_CHECK](split_duct_v0/reports/FIDELITY_CHECK.md) | current | 2026-11-08 | 0.036 s screening vs 0.06 s settled: same ranking | v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x |  |
 | [FLANGE_AUDIT](split_duct_v0/reports/FLANGE_AUDIT.md) | current | 2026-11-08 | flange slab vs ears vs 45 degree gusset: what was measured | v2_cmb_c20x, v2_c20x_ears, v2_c20x_g45 |  |
+| [FULL_SEARCH_V1](split_duct_v0/reports/FULL_SEARCH_V1.md) | current | 2026-11-08 | first full search (option B objectives) on real sims, 0.036 s, 45 degree cone: results and what they mean | v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x |  |
 | [GEOMETRY_SEARCH_V2](split_duct_v0/reports/GEOMETRY_SEARCH_V2.md) | current | 2026-11-08 | geometry-only search in the bezier3d space; why passage overhang is an objective (option B) | v2_cmb_c20x |  |
 | [REFOLD_BATCH](split_duct_v0/reports/REFOLD_BATCH.md) | current | 2026-11-08 | single-duct reference results on fold-free geometry, 0.06 s settled, flat and cone | v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x |  |
 | [CONE_VS_FLAT](split_duct_v0/reports/CONE_VS_FLAT.md) | reference | 2026-11-07 | scenario B (cone under the nozzle) vs flat bed on the legacy d0 duct | d0 |  |

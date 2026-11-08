@@ -1,0 +1,64 @@
+{
+ "name": "w40",
+ "builder": "base_v2",
+ "note": "search design",
+ "wall": 1.9302996315891485,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.5,
+   8.8
+  ],
+  "z": [
+   1.8,
+   18.6
+  ]
+ },
+ "exit": {
+  "x_center": -2.1198050828789157,
+  "z_center": 4.001010098471319,
+  "w": 15.308215799766334,
+  "h": 4.156055276822402,
+  "floor_wall": 1.2969571516848375,
+  "place": {
+   "clearance_mm": 3.6492
+  },
+  "lip_r": 0.0268
+ },
+ "path": {
+  "lead_in": 11.16951290124949,
+  "lead_out": 7.472532960986705,
+  "shrink_start": 0.06650703719154505,
+  "mode": "bezier3d",
+  "aim": {
+   "elev": 11.08260173500426,
+   "az": 0
+  },
+  "shrink_exp": 0.708256507183862
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6,
+  "smooth": false
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.6,
+ "section": {
+  "r_floor": 0.0,
+  "roof": {
+   "style": "flat"
+  },
+  "n": 4.616038219234587
+ }
+}
