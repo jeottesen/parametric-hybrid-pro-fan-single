@@ -88,7 +88,9 @@ def frame_at(P, t):
         u = np.array([np.interp(t, ts_, U[:, j]) for j in range(3)]); u = u - n * (u @ n); u /= np.linalg.norm(u); side = np.cross(u, n)
     if pr["roll"]:
         r = pr["roll"]; side, u = side * math.cos(r) + u * math.sin(r), u * math.cos(r) - side * math.sin(r)
-    zmin = P.get("z_min_above_tip")
+    zmin = P.get("z_min_above_tip"); fr = P.get("floor_ramp")
+    if zmin is not None and fr:                                                  # floor ramp: the minimum height rises with the distance (in y) upstream of the exit, tan(deg) per mm, so the underside tapers away from the bed and the path can slope down into the mouth instead of running flat on the tip-clearance limit
+        ye = P["exit"]["y"]; zmin = zmin + math.tan(math.radians(fr.get("deg", 0.0))) * max(0.0, c[1] - ye - fr.get("hold", 0.0))
     if zmin is not None:
         w, h_ = size_at(P, t, w0, h0); tp, tm, ts = walls_at(P, t); cor = [c + side * a + u * b for a in (-w / 2 - ts, w / 2 + ts) for b in (-h_ / 2 - tm, h_ / 2 + tp)]; deficit = zmin - min(q[2] for q in cor)
         if deficit > 0: c = c + np.array([0.0, 0.0, deficit])

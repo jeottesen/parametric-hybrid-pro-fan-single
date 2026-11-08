@@ -20,6 +20,7 @@ Check a file: `duct/check_v2.py <name>`; all features at once: `duct/check_v2.py
 | `flange` | `hold`, `end`, bounds as in d0; add `smooth: true` (smoothstep blend) and `stations: n` (extra stations) for a rounded transition where the duct leaves the base flange | linear |
 | `smooth_loft` | non-ruled (B-spline) loft instead of ruled facets | false |
 | `z_min_above_tip` | lift so every section stays this far above the tip | as d0 |
+| `floor_ramp` | `{deg, hold}`: the tip-clearance limit rises by tan(deg) per mm of y upstream of the exit (after `hold` mm), so the floor and the underside slope down into the mouth instead of running flat on the limit | none |
 
 Roof styles: the roof is always on the -u side; print-up is projected into each section and the roof facets are tilted so their slope in the print frame is at least `min_slope_deg + margin_deg`. In the d0 geometry the gable/teardrop roofs do NOT yet reduce passage overhang (345 flat / 365 / 369 mm2 at 45 deg), because the flat entry roof and the contracting walls dominate, and they enlarge the exit; leave them off until the optimizer tunes them.
 
