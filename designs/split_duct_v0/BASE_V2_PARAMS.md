@@ -31,6 +31,9 @@ Roof styles: the roof is always on the -u side; print-up is projected into each 
 
 Known limits: bezier3d is a different sweep from the legacy path and is not a d0 reproduction (at equal clearance its cooling power is about 10 % lower than legacy d0, `REFOLD_BATCH.md`); roof direction other than -u is not supported (warning); the fillet where the duct meets the fixed base is only the smoothed flange blend, not a true B-rep fillet (the base is an STL).
 
+## Hard limits (enforced by the pipeline)
+Heater-block clearance >= 3.0 mm (BigBox Pro stock 0.9 mm), whole duct >= 0.5 mm above the nozzle tip, no clash with any part other than the base, one watertight solid fused to the base with a real bond, no duct vertex under the base plate in the print frame, no folded loft, true 3D wall p1 >= 0.8 mm (bezier3d).
+
 ## Checks that apply to every base v2 design (2026-11-08)
 `check_v2.py` (and the quick_v2 loop): spec validation (`geom/spec.py`), fold predictor (negative station advance = folded loft, rejected), 3D wall (`base_v2_cq.wall_report`: passage-surface to outer-surface distance; bezier3d needs p1 >= 0.8 mm and min >= 0.5 mm, legacy is reported only because the legacy shear makes it thin), exit area, 2D wall and inner dimension.
 Boolean stage (`build_stock_like.py`): even-odd vs signed volume of the lofted shells, duct = outer - air balance, fuse balance, minimum bond to the base (5 mm3), honest sliver drops, material audit (duct volume, thick material). Sim stage (`post_v2.py`): duct present in the solver grid, unloaded-fan flag. Scoring refuses a result whose design id differs from the geometry's.

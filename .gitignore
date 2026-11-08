@@ -3,8 +3,8 @@ runs/*.npz
 runs/*.log
 __pycache__/
 .venv-lbm/
-freecad/*.step
-freecad/*.stl
+archive/freecad/*.step
+archive/freecad/*.stl
 
 # OrcaSlicer: G-code and the part copy are regenerable (orca/slice.py); result.json and logs are tracked
 orca/out/**/*.gcode
@@ -17,3 +17,15 @@ openlb_case/stock_stl/run_*/
 
 # working outputs: per-design directories, search database and logs (duct/artifacts.py manages them; nothing here is the source of truth)
 duct/out/
+
+# OpenLB build products and per-run directories (rebuilt by make / the pipeline); the case sources and Makefiles are tracked
+openlb_case/**/*.o
+openlb_case/**/*.d
+openlb_case/stock/stock
+openlb_case/stock_fan/stock_fan
+openlb_case/stock_stl/stock_stl
+openlb_case/stock*/full*/
+openlb_case/stock*/test/
+openlb_case/stock*/run_*/
+openlb_case/stock*/tmp/
+openlb_case/stock_fan/duct_*/

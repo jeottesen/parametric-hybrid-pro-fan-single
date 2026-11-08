@@ -19,4 +19,4 @@ status: **current** = describes the code and results as they are | **reference**
 | [AIM_BATCH](split_duct_v0/reports/AIM_BATCH.md) | erratum | 2026-11-07 | aim test batch (tilted, thinner mouth) on folded geometry | v2_aim_a10, v2_aim_a10t, v2_aim_a20 | REFOLD_BATCH |
 | [COMBINED_BATCH](split_duct_v0/reports/COMBINED_BATCH.md) | erratum | 2026-11-07 | combined aim and thin mouth batch on folded geometry | v2_cmb_c15, v2_cmb_c20, v2_cmb_c20x | REFOLD_BATCH |
 
-Other documents: `HANDOFF.md` (state and next steps), `README.md` (folder map), `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameter reference), `split_duct_v0/PARENT_SUMMARY.md` (background), `single_exit_v1/` (archive of the single-exit family).
+Other documents: `HANDOFF.md` (state, next steps, lessons), `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameters, checks, hard limits, search space), `split_duct_v0/PARENT_SUMMARY.md` and `single_exit_v1/` (frozen first family), `../archive/ARCHIVE.md` (earlier phases).

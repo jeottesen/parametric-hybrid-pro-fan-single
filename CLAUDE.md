@@ -4,7 +4,7 @@ Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid prin
 
 ## Rules
 - **Ask before starting sims or searches** (`duct/run_search.sh`, `quick_v2.sh` with a sim, `run_screen_check.sh`): they take hours and cost the owner's credits. Geometry-only runs (`NO_SIM=1`) and the tests are fine.
-- **Run `tests/run_all.sh` after every edit** to code in `duct/` or `sim/` (about 90 s, no sims; `--fast` skips the pipeline file). Never do quick `sed` edits on the long one-line Python in `duct/`: they have broken things twice.
+- **Run `tests/run_all.sh` after every edit** to code in `duct/` or `sim/` (no sims; `--fast` skips the pipeline file). Never do quick `sed` edits on the long one-line Python in `duct/`: they have broken things twice.
 - **Interpreters:** always `python -I`. `.venv-lbm` (mesh, boolean, score, spec, tests; extra packages `duct/requirements-lbm.txt`), a CadQuery/shapely/matplotlib venv for `base_v2_cq.py` and the renders, `.venv-opt` (Optuna). `tests/run_all.sh` shows which file uses which.
 - **Heavy jobs** (CAD builds, solver runs, anything with unmeasured memory use) go through a memory/time watchdog; the pipeline scripts already do. This machine has 4 cores and 7.9 GB: at most two solver jobs at once, on separate core pairs. Start long jobs as background tasks, never `( cmd & )`.
 - **Do not commit outputs.** `duct/out/` (per-design working directories), `runs/*.npz`, solver dumps and G-code are ignored. Commit code, specs (`duct/params/*.json`), tests, write-ups and small result JSON.
@@ -22,8 +22,9 @@ Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid prin
 | `sim/` | metrics (`post_v2.py`) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
 | `orca/` | headless OrcaSlicer printability check (`orca/README.md`) |
 | `tests/` | unit and pipeline tests (`tests/README.md`) |
-| `designs/` | `HANDOFF.md`, `INDEX.md`, `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen archive of the first family) |
-| `data/`, `runs/`, `freecad/`, `scripts/`, `stock_duct/`, `lbmpy_test/` | earlier phases: model files, the first numba solver runs, stock-duct and solver experiments. Valid for their time, not part of the current loop |
+| `designs/` | `HANDOFF.md` (state, plan, lessons), `INDEX.md` (generated list of the write-ups), `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen first family) |
+| `data/`, `runs/` | model files (`data/NOTES.md`) and the first numba solver runs: inputs and earlier results, not part of the current loop |
+| `archive/` | earlier phases kept for provenance (`archive/ARCHIVE.md`); do not extend |
 
 ## Common commands (repo root)
 ```

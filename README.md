@@ -15,5 +15,5 @@ A parametric print-cooling duct for the single-V6 Hybrid head, and the groundwor
 
 ## Before this repo gets a remote
 - `data/` holds E3D BigBox model files and the owner's files, tracked for personal use only (the E3D model is CC BY-NC). Decide what may be published or move them out (a private remote, Git LFS or a download script) before pushing anywhere public.
-- Top-level `result.json` and `00000.log` are stray outputs, and `stock_duct/`, `lbmpy_test/`, `freecad/` and `scripts/` belong to earlier phases; decide whether to keep, archive or drop them.
-- The history up to now contains about 84 MB of generated files from `duct/out/` (committed by mistake and untracked since, `960a4be`); rewrite the unpushed commits first if the remote should stay small.
+- Compiled OpenLB binaries and objects are not tracked: build them with `make` in `openlb_case/stock_fan` and `openlb_case/stock_stl` (OpenLB itself is a separate checkout; see `openlb_case/README.md`).
+- Earlier phases live in `archive/`; nothing there is needed to run the current loop.

@@ -51,7 +51,7 @@ def write():
            "| report | status | date | scope | designs | superseded by |", "|---|---|---|---|---|---|"]
     for n, fm, title in rows:
         ds = lst(fm, "designs"); out.append("| [%s](split_duct_v0/reports/%s.md) | %s | %s | %s | %s | %s |" % (n, n, fm.get("status", "?"), fm.get("date", "?"), fm.get("scope", title), ", ".join(ds[:4]) + (" +%d" % (len(ds) - 4) if len(ds) > 4 else ""), ", ".join(lst(fm, "superseded_by")) or ""))
-    out += ["", "Other documents: `HANDOFF.md` (state and next steps), `README.md` (folder map), `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameter reference), `split_duct_v0/PARENT_SUMMARY.md` (background), `single_exit_v1/` (archive of the single-exit family).", ""]
+    out += ["", "Other documents: `HANDOFF.md` (state, next steps, lessons), `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameters, checks, hard limits, search space), `split_duct_v0/PARENT_SUMMARY.md` and `single_exit_v1/` (frozen first family), `../archive/ARCHIVE.md` (earlier phases).", ""]
     open(os.path.join(ROOT, "designs/INDEX.md"), "w").write("\n".join(out)); print("wrote designs/INDEX.md (%d reports)" % len(rows))
 if __name__ == "__main__":
     c = sys.argv[1] if len(sys.argv) > 1 else "verify"
