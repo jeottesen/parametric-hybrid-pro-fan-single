@@ -198,6 +198,7 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
         u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
         if Fl.get("smooth", False): u_ = smooth(u_)                              # smoothstep blend = rounded transition where the duct leaves the base flange
     else: u_ = 1.0
+    if nse and Fl and Fl.get("ears"): raise ValueError("flange.ears cannot be combined with section.n (superellipse)")
     if nse:                                                                      # superellipse section (exponent n: 2 round ... 8+ squareish); flat roof only
         if with_roof: raise ValueError("section.n (superellipse) cannot be combined with a roof style; use style 'flat'")
         O = superellipse(-a - air_grow, a + air_grow, -b - air_grow, b + air_grow, nse) if not grow else superellipse(-a - ts, a + ts, -b - tm, b + tp, nse)
@@ -214,12 +215,23 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
         # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
         d = [ts, tp, ts] + ([tm, tm, tm] if with_roof else [tm])
         O = offset_poly(V, d); Rr = [r + tm if r >= .05 else 0.0 for r in R]
-        if Fl and flange:
+        if Fl and flange and Fl.get("ears"):                                     # footprint flange: only two ears on the floor side (the plate end of the print), where the base actually has material at the interface; no slab around the passage
+            O, F, Rr = _ears(O, Rr, Fl["ears"], with_roof); O = _blend(O, F, u_)
+        elif Fl and flange:
             F = hexagon(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 0.0 if with_roof else None, ft, (Fl["side_lo"] + Fl["side_hi"]) / 2)
             if len(F) == len(O): O = _blend(O, F, u_)                            # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
     O = round_poly(O, Rr, pr["nf"]) if any(r >= .05 for r in Rr) else O
     return [c + side * p[0] + u * p[1] for p in O]
 def _blend(O, F, u_): return F + (O - F) * u_
+def _ears(O0, Rr, E, with_roof, stub=0.05):
+    """Ear topology from the tight outline O0 (WL, FL, FR, WR [, TR, TL]): the floor-side corners grow an ear each, E1..E6 between WL and WR:
+    WL, (sL, uF-h), (sL_out, uF-h), (sL_out, uF), (sR_out, uF), (sR_out, uF-h), (sR, uF-h), WR [, TR, TL]. In the tight outline the ears are stubs of `stub` mm (so both outlines have the same vertex list for the blend);
+    in the flange outline they reach side_lo / side_hi (section coordinates) and are E['height'] tall, measured up from the floor."""
+    sL, uR = O0[0]; uF = O0[1][1]; sR = O0[3][0]; hgt = E["height"]; ue = uF - hgt
+    def poly(oL, oR): return np.array([(sL, uR), (sL, ue), (oL, ue), (oL, uF), (oR, uF), (oR, ue), (sR, ue), (sR, uR)] + [tuple(p) for p in O0[4:]], float)
+    O = poly(sL - stub, sR + stub); F = poly(min(E["side_lo"], sL - stub), max(E["side_hi"], sR + stub))
+    R2 = [Rr[0], 0.0, 0.0, Rr[1], Rr[2], 0.0, 0.0, Rr[3]] + list(Rr[4:])
+    return O, F, R2
 def wire(pts): return cq.Wire.makePolygon([cq.Vector(*(p + NOZ)) for p in pts], close=True)
 
 def station_specs(P):
