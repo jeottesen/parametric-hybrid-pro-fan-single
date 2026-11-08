@@ -51,7 +51,7 @@ class TestSearch(unittest.TestCase):
     def test_reason_codes(self):
         R = self.SV.reason_code
         self.assertEqual(R("FAIL: FOLD: outer loft between stations 3 and 4 ... folds back"), "FOLD"); self.assertEqual(R("STOPPED: clearance to the heater block is below the 3.0 mm limit"), "CLEARANCE")
-        self.assertEqual(R("FAILED at bool: x INVARIANT VIOLATION BOND"), "BOOLEAN"); self.assertEqual(R("something unexpected"), "PIPELINE")
+        self.assertEqual(R("FAILED at bool: x INVARIANT VIOLATION BOND"), "BOOLEAN"); self.assertEqual(R("FAIL: WALL_THIN: 3D wall thickness p1 0.4 mm"), "WALL"); self.assertEqual(R("something unexpected"), "PIPELINE")
     def test_worst_values_follow_directions(self):
         w = self.SV.worst_full(); self.assertEqual(w[0], 0.0); self.assertEqual(w[1], 0.0); self.assertGreater(w[2], 1000.0)             # max objectives get 0, the min objective a large value
         self.assertEqual(self.SV.WORST_GEOM[2], 0.0)                                                                                        # clearance is maximised in the geometry stage

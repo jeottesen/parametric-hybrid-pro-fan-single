@@ -31,7 +31,7 @@ def make_design(trial):
     json.dump(P, open("duct/params/%s.json" % name, "w"), indent=1); os.makedirs(SPEC_DIR, exist_ok=True); json.dump(P, open("%s/%s.json" % (SPEC_DIR, name), "w"), indent=1); return name, P, None
 def reason_code(text):
     """machine reason for a failed geometry run, from the stage that stopped it"""
-    for pat, c in (("FOLD", "FOLD"), ("TOO CLOSE", "CLEARANCE"), ("below the 3.0 mm limit", "CLEARANCE"), ("clash", "CLASH"), ("under 0.5 mm above the tip", "LOW"), ("INVARIANT", "BOOLEAN"), ("FAILED at bool", "BOOLEAN")):
+    for pat, c in (("WALL_THIN", "WALL"), ("FOLD", "FOLD"), ("TOO CLOSE", "CLEARANCE"), ("below the 3.0 mm limit", "CLEARANCE"), ("clash", "CLASH"), ("under 0.5 mm above the tip", "LOW"), ("INVARIANT", "BOOLEAN"), ("FAILED at bool", "BOOLEAN")):
         if pat in text: return c
     return "PIPELINE"
 def geometry(name, extra_env=None):
@@ -89,7 +89,9 @@ if __name__ == "__main__":
     else: dirs = ["maximize" if d == "max" else "minimize" for d in score_v2.SEARCH_OBJECTIVES.values()]; fn, name, cons = objective_full, "full_" + SC, True
     st = optuna.create_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", directions=dirs, load_if_exists=True)
     study = optuna.load_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", sampler=make_sampler(len(st.trials), cons))
-    if len(study.trials) == 0: study.enqueue_trial(SS.baseline_trial()); log("study %s created: %s baseline enqueued" % (name, SS.BASE_NAME))
+    if len(study.get_trials(deepcopy=False)) == 0:
+        for tr in SS.warm_start_trials(): study.enqueue_trial(tr)
+        log("study %s created: %d known fold-free designs enqueued (%s)" % (name, len(SS.WARM), ", ".join(SS.WARM)))
     remaining = TOTAL - len(study.get_trials(deepcopy=False)); log("chunk start (%s, worker %d): %d trials so far, %d remaining, chunk %.0f min, seed %d" % (name, WORKER, len(study.trials), max(0, remaining), CHUNK, 7 + len(study.trials) + 1000 * WORKER))
     if remaining > 0: study.optimize(fn, n_trials=None, timeout=CHUNK * 60, callbacks=[stopper], catch=(Exception,))
     print("DONE %d/%d trials" % (done(study), TOTAL)); log("chunk end: %d/%d done" % (done(study), TOTAL))

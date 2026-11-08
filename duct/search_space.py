@@ -8,14 +8,16 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 sys.path.insert(0, HERE)
 from geom import spec as SPEC
 BASE_NAME = "v2_cmb_c20x"
-SPACE = {"clearance_mm": (3.4, 6.0), "exit_z_bottom": (1.7, 3.0), "exit_w": (14.0, 26.0), "exit_h": (3.0, 6.0), "exit_x_center": (-4.0, 4.0), "lead_in": (10.0, 16.0), "lead_out": (5.0, 9.0), "shrink_start": (0.0, 0.5),
+SPACE = {"clearance_mm": (3.4, 6.0), "exit_z_bottom": (1.7, 3.0), "exit_w": (14.0, 26.0), "exit_h": (3.0, 7.0), "exit_x_center": (-4.0, 4.0), "lead_in": (10.0, 16.0), "lead_out": (5.0, 9.0), "shrink_start": (0.0, 0.5),
          "shrink_exp": (0.7, 2.0), "wall": (1.6, 2.4), "floor_wall": (1.2, 2.0), "lip_frac": (0.0, 1.0), "aim_elev": (0.0, 30.0)}
 COND = {"roof": {"taper": (0.15, 0.6), "ramp_end": (0.25, 0.5), "flat_top": (1.0, 6.0), "min_slope": (40.0, 50.0)}, "super": {"n": (2.5, 6.0)}}
 CATEGORIES = {"roof": ["flat", "gable", "teardrop"], "section": ["rect", "super"], "flange": ["slab", "ears"], "flange_smooth": [False, True]}
 def suggest(x):
-    v = {k: x.suggest_float(k, *r) for k, r in SPACE.items()}; c = {k: x.suggest_categorical(k, ch) for k, ch in CATEGORIES.items()}
+    """the superellipse section only exists with a flat roof AND the slab flange (the spec forbids it with ears), so the section choice is only asked then: a categorical that cannot act is an inert dimension (the first geometry search had 136 'super' designs with no exponent)"""
+    v = {k: x.suggest_float(k, *r) for k, r in SPACE.items()}; c = {k: x.suggest_categorical(k, CATEGORIES[k]) for k in ("roof", "flange", "flange_smooth")}
     if c["roof"] != "flat": v.update({k: x.suggest_float(k, *r) for k, r in COND["roof"].items()})
-    if c["section"] == "super" and c["roof"] == "flat" and c["flange"] == "slab": v["n"] = x.suggest_float("n", *COND["super"]["n"])
+    c["section"] = x.suggest_categorical("section", CATEGORIES["section"]) if (c["roof"] == "flat" and c["flange"] == "slab") else "rect"
+    if c["section"] == "super": v["n"] = x.suggest_float("n", *COND["super"]["n"])
     return v, c
 class RandomSampler:                                                                       # same interface as an Optuna trial, for tests
     def __init__(self, seed): self.r = random.Random(seed)
@@ -41,3 +43,13 @@ def baseline_trial():
     b = base_spec(); e = b["exit"]; return {"clearance_mm": 4.5, "exit_z_bottom": e["z_center"] - e["h"] / 2, "exit_w": e["w"], "exit_h": e["h"], "exit_x_center": e["x_center"], "lead_in": b["path"]["lead_in"], "lead_out": b["path"]["lead_out"],
             "shrink_start": b["path"]["shrink_start"], "shrink_exp": b["path"].get("shrink_exp", 1.0), "wall": b["wall"], "floor_wall": e.get("floor_wall", b["wall"]), "lip_frac": 0.0, "aim_elev": b["path"].get("aim", {}).get("elev", 0.0),
             "roof": "flat", "section": "rect", "flange": "slab", "flange_smooth": bool(b["flange"].get("smooth", False))}
+
+# Known fold-free aimed designs, to warm-start the search. A random draw of the space almost never lands on an aimed, thin-mouthed design that does not fold (geometry search 2026-11-08: 1 of 21 draws with aim >= 15 degrees built, 7 of 25 with a mouth under 5 mm),
+# so the search would never see the region the CFD says is best; these four are enqueued first so the sampler learns around them. Clearance target = what each design measures (check_duct).
+WARM = {"v2_d0_b3d_c36": 3.6, "v2_aim_a10t": 3.56, "v2_cmb_c15": 3.95, "v2_cmb_c20x": 4.52}
+def trial_from_spec(name, clearance_mm):
+    with open(os.path.join(ROOT, "duct/params/%s.json" % name)) as f: b = json.load(f)
+    e = b["exit"]; return {"clearance_mm": clearance_mm, "exit_z_bottom": e["z_center"] - e["h"] / 2 if "z_center" in e else 2.0, "exit_w": e["w"], "exit_h": e["h"], "exit_x_center": e["x_center"], "lead_in": b["path"]["lead_in"], "lead_out": b["path"]["lead_out"],
+            "shrink_start": b["path"]["shrink_start"], "shrink_exp": b["path"].get("shrink_exp", 1.0), "wall": b["wall"], "floor_wall": e.get("floor_wall", b["wall"]), "lip_frac": 0.0, "aim_elev": b["path"].get("aim", {}).get("elev", 0.0),
+            "roof": "flat", "flange": "slab", "flange_smooth": bool(b["flange"].get("smooth", False))}
+def warm_start_trials(): return [trial_from_spec(n, c) for n, c in WARM.items()]

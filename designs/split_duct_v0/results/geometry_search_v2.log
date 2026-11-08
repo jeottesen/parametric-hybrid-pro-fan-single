@@ -1,0 +1,206 @@
+2026-11-08 17:39:20  study geometry created: v2_cmb_c20x baseline enqueued
+2026-11-08 17:39:20  chunk start (geometry, worker 0): 1 trials so far, 199 remaining, chunk 100 min, seed 8
+2026-11-08 17:39:32  geometry trial 0 passage30 306.1 outside45 575.9 clearance 4.53
+2026-11-08 17:39:37  geometry trial 1 REJECT FOLD
+2026-11-08 17:39:43  geometry trial 2 REJECT FOLD
+2026-11-08 17:39:49  geometry trial 3 REJECT FOLD
+2026-11-08 17:39:56  geometry trial 4 REJECT FOLD
+2026-11-08 17:40:02  geometry trial 5 REJECT FOLD
+2026-11-08 17:40:08  geometry trial 6 REJECT FOLD
+2026-11-08 17:40:14  geometry trial 7 REJECT FOLD
+2026-11-08 17:40:19  geometry trial 8 REJECT FOLD
+2026-11-08 17:40:26  geometry trial 9 REJECT FOLD
+2026-11-08 17:40:38  geometry trial 10 passage30 244.0 outside45 765.0 clearance 4.06
+2026-11-08 17:40:43  geometry trial 11 REJECT FOLD
+2026-11-08 17:40:49  geometry trial 12 REJECT FOLD
+2026-11-08 17:40:56  geometry trial 13 REJECT FOLD
+2026-11-08 17:41:02  geometry trial 14 REJECT FOLD
+2026-11-08 17:41:08  geometry trial 15 REJECT FOLD
+2026-11-08 17:41:13  geometry trial 16 REJECT FOLD
+2026-11-08 17:41:19  geometry trial 17 REJECT FOLD
+2026-11-08 17:41:25  geometry trial 18 REJECT FOLD
+2026-11-08 17:41:30  geometry trial 19 REJECT FOLD
+2026-11-08 17:41:35  geometry trial 20 REJECT FOLD
+2026-11-08 17:41:41  geometry trial 21 REJECT FOLD
+2026-11-08 17:41:46  geometry trial 22 REJECT FOLD
+2026-11-08 17:41:51  geometry trial 23 REJECT FOLD
+2026-11-08 17:42:03  geometry trial 24 passage30 259.2 outside45 655.1 clearance 4.01
+2026-11-08 17:42:16  geometry trial 25 passage30 206.2 outside45 730.7 clearance 3.98
+2026-11-08 17:42:21  geometry trial 26 REJECT FOLD
+2026-11-08 17:42:26  geometry trial 27 REJECT FOLD
+2026-11-08 17:42:31  geometry trial 28 REJECT FOLD
+2026-11-08 17:42:43  geometry trial 29 passage30 251.7 outside45 658.2 clearance 3.54
+2026-11-08 17:42:56  geometry trial 30 passage30 255.0 outside45 676.4 clearance 4.16
+2026-11-08 17:43:08  geometry trial 31 passage30 231.8 outside45 742.6 clearance 4.28
+2026-11-08 17:43:13  geometry trial 32 REJECT FOLD
+2026-11-08 17:43:18  geometry trial 33 REJECT FOLD
+2026-11-08 17:43:23  geometry trial 34 REJECT FOLD
+2026-11-08 17:43:28  geometry trial 35 REJECT FOLD
+2026-11-08 17:43:40  geometry trial 36 passage30 292.4 outside45 654.8 clearance 3.91
+2026-11-08 17:43:45  geometry trial 37 REJECT PIPELINE
+2026-11-08 17:43:58  geometry trial 38 passage30 235.2 outside45 731.5 clearance 3.72
+2026-11-08 17:44:03  geometry trial 39 REJECT FOLD
+2026-11-08 17:44:15  geometry trial 40 passage30 266.1 outside45 717.4 clearance 4.69
+2026-11-08 17:44:28  geometry trial 41 passage30 268.2 outside45 631.0 clearance 4.01
+2026-11-08 17:44:33  geometry trial 42 REJECT FOLD
+2026-11-08 17:44:38  geometry trial 43 REJECT FOLD
+2026-11-08 17:44:43  geometry trial 44 REJECT FOLD
+2026-11-08 17:44:55  geometry trial 45 passage30 220.2 outside45 724.4 clearance 3.64
+2026-11-08 17:45:00  geometry trial 46 REJECT FOLD
+2026-11-08 17:45:12  geometry trial 47 passage30 244.6 outside45 663.8 clearance 3.57
+2026-11-08 17:45:25  geometry trial 48 passage30 234.2 outside45 636.1 clearance 3.58
+2026-11-08 17:45:37  geometry trial 49 passage30 240.1 outside45 686.3 clearance 3.68
+2026-11-08 17:45:50  geometry trial 50 passage30 206.2 outside45 788.9 clearance 3.77
+2026-11-08 17:46:02  geometry trial 51 passage30 207.2 outside45 732.0 clearance 4.09
+2026-11-08 17:46:14  geometry trial 52 passage30 240.6 outside45 729.8 clearance 3.94
+2026-11-08 17:46:26  geometry trial 53 passage30 301.0 outside45 728.1 clearance 3.94
+2026-11-08 17:46:39  geometry trial 54 passage30 257.3 outside45 729.3 clearance 4.02
+2026-11-08 17:46:51  geometry trial 55 passage30 212.9 outside45 729.5 clearance 4.16
+2026-11-08 17:47:03  geometry trial 56 passage30 295.9 outside45 693.2 clearance 5.08
+2026-11-08 17:47:15  geometry trial 57 passage30 252.5 outside45 721.8 clearance 3.90
+2026-11-08 17:47:27  geometry trial 58 passage30 280.8 outside45 725.3 clearance 4.44
+2026-11-08 17:47:39  geometry trial 59 passage30 219.3 outside45 661.3 clearance 3.94
+2026-11-08 17:47:52  geometry trial 60 passage30 214.9 outside45 741.6 clearance 4.02
+2026-11-08 17:48:04  geometry trial 61 passage30 195.3 outside45 738.3 clearance 3.59
+2026-11-08 17:48:16  geometry trial 62 passage30 297.6 outside45 703.8 clearance 4.59
+2026-11-08 17:48:28  geometry trial 63 passage30 235.3 outside45 730.0 clearance 4.51
+2026-11-08 17:48:40  geometry trial 64 passage30 225.7 outside45 745.2 clearance 4.51
+2026-11-08 17:48:45  geometry trial 65 REJECT FOLD
+2026-11-08 17:48:57  geometry trial 66 passage30 206.6 outside45 748.1 clearance 3.56
+2026-11-08 17:49:10  geometry trial 67 passage30 244.0 outside45 739.5 clearance 4.37
+2026-11-08 17:49:15  geometry trial 68 REJECT FOLD
+2026-11-08 17:49:27  geometry trial 69 passage30 236.1 outside45 734.7 clearance 4.28
+2026-11-08 17:49:39  geometry trial 70 passage30 244.9 outside45 733.1 clearance 4.33
+2026-11-08 17:49:51  geometry trial 71 passage30 214.6 outside45 713.5 clearance 4.45
+2026-11-08 17:50:03  geometry trial 72 passage30 221.4 outside45 714.0 clearance 4.33
+2026-11-08 17:50:16  geometry trial 73 passage30 237.1 outside45 667.3 clearance 3.82
+2026-11-08 17:50:28  geometry trial 74 passage30 190.2 outside45 676.8 clearance 3.72
+2026-11-08 17:50:33  geometry trial 75 REJECT FOLD
+2026-11-08 17:50:45  geometry trial 76 passage30 255.6 outside45 716.2 clearance 4.44
+2026-11-08 17:50:59  geometry trial 77 passage30 233.3 outside45 722.9 clearance 4.79
+2026-11-08 17:51:11  geometry trial 78 passage30 227.3 outside45 730.3 clearance 4.34
+2026-11-08 17:51:23  geometry trial 79 passage30 263.0 outside45 614.2 clearance 4.26
+2026-11-08 17:51:36  geometry trial 80 passage30 221.5 outside45 730.5 clearance 4.26
+2026-11-08 17:51:41  geometry trial 81 REJECT FOLD
+2026-11-08 17:51:46  geometry trial 82 REJECT FOLD
+2026-11-08 17:51:51  geometry trial 83 REJECT FOLD
+2026-11-08 17:52:03  geometry trial 84 passage30 233.1 outside45 733.1 clearance 4.00
+2026-11-08 17:52:16  geometry trial 85 passage30 210.8 outside45 741.2 clearance 3.94
+2026-11-08 17:52:29  geometry trial 86 passage30 257.7 outside45 707.9 clearance 4.70
+2026-11-08 17:52:41  geometry trial 87 passage30 243.7 outside45 709.8 clearance 4.53
+2026-11-08 17:52:53  geometry trial 88 passage30 232.5 outside45 718.9 clearance 4.42
+2026-11-08 17:53:05  geometry trial 89 passage30 229.5 outside45 737.9 clearance 3.99
+2026-11-08 17:53:17  geometry trial 90 passage30 261.2 outside45 726.7 clearance 5.01
+2026-11-08 17:53:29  geometry trial 91 passage30 277.1 outside45 718.6 clearance 5.00
+2026-11-08 17:53:42  geometry trial 92 passage30 380.9 outside45 684.5 clearance 5.29
+2026-11-08 17:53:54  geometry trial 93 passage30 271.5 outside45 721.7 clearance 4.97
+2026-11-08 17:54:06  geometry trial 94 passage30 312.8 outside45 689.6 clearance 4.99
+2026-11-08 17:54:18  geometry trial 95 passage30 216.1 outside45 717.3 clearance 4.88
+2026-11-08 17:54:30  geometry trial 96 passage30 357.4 outside45 714.8 clearance 5.11
+2026-11-08 17:54:35  geometry trial 97 REJECT FOLD
+2026-11-08 17:54:48  geometry trial 98 passage30 250.6 outside45 712.0 clearance 4.95
+2026-11-08 17:55:00  geometry trial 99 passage30 215.7 outside45 722.5 clearance 4.00
+2026-11-08 17:55:12  geometry trial 100 passage30 238.8 outside45 735.4 clearance 4.94
+2026-11-08 17:55:24  geometry trial 101 passage30 269.0 outside45 720.6 clearance 4.92
+2026-11-08 17:55:29  geometry trial 102 REJECT FOLD
+2026-11-08 17:55:41  geometry trial 103 passage30 269.2 outside45 714.9 clearance 5.26
+2026-11-08 17:55:53  geometry trial 104 passage30 262.5 outside45 718.0 clearance 4.60
+2026-11-08 17:55:58  geometry trial 105 REJECT FOLD
+2026-11-08 17:56:10  geometry trial 106 passage30 233.3 outside45 722.2 clearance 5.08
+2026-11-08 17:56:15  geometry trial 107 REJECT FOLD
+2026-11-08 17:56:28  geometry trial 108 passage30 258.8 outside45 733.2 clearance 5.11
+2026-11-08 17:56:40  geometry trial 109 passage30 278.6 outside45 708.1 clearance 5.42
+2026-11-08 17:56:52  geometry trial 110 passage30 257.2 outside45 725.7 clearance 5.25
+2026-11-08 17:56:57  geometry trial 111 REJECT FOLD
+2026-11-08 17:57:09  geometry trial 112 passage30 218.1 outside45 718.0 clearance 4.99
+2026-11-08 17:57:21  geometry trial 113 passage30 200.3 outside45 723.4 clearance 4.27
+2026-11-08 17:57:26  geometry trial 114 REJECT FOLD
+2026-11-08 17:57:31  geometry trial 115 REJECT FOLD
+2026-11-08 17:57:43  geometry trial 116 passage30 232.6 outside45 723.5 clearance 4.43
+2026-11-08 17:57:56  geometry trial 117 passage30 227.5 outside45 719.5 clearance 4.20
+2026-11-08 17:58:08  geometry trial 118 passage30 225.0 outside45 728.4 clearance 4.35
+2026-11-08 17:58:13  geometry trial 119 REJECT FOLD
+2026-11-08 17:58:25  geometry trial 120 passage30 219.3 outside45 730.4 clearance 5.05
+2026-11-08 17:58:37  geometry trial 121 passage30 213.9 outside45 717.1 clearance 4.36
+2026-11-08 17:58:49  geometry trial 122 passage30 260.4 outside45 722.0 clearance 4.99
+2026-11-08 17:59:01  geometry trial 123 passage30 249.4 outside45 717.8 clearance 4.52
+2026-11-08 17:59:06  geometry trial 124 REJECT FOLD
+2026-11-08 17:59:19  geometry trial 125 passage30 250.2 outside45 722.7 clearance 5.26
+2026-11-08 17:59:31  geometry trial 126 passage30 260.7 outside45 722.8 clearance 5.20
+2026-11-08 17:59:43  geometry trial 127 passage30 233.9 outside45 721.8 clearance 5.13
+2026-11-08 17:59:55  geometry trial 128 passage30 272.0 outside45 713.0 clearance 5.12
+2026-11-08 18:00:07  geometry trial 129 passage30 216.2 outside45 725.8 clearance 4.40
+2026-11-08 18:00:19  geometry trial 130 passage30 220.9 outside45 712.8 clearance 4.43
+2026-11-08 18:00:31  geometry trial 131 passage30 246.7 outside45 716.0 clearance 5.00
+2026-11-08 18:00:44  geometry trial 132 passage30 304.0 outside45 695.1 clearance 4.94
+2026-11-08 18:00:56  geometry trial 133 passage30 304.6 outside45 694.4 clearance 5.06
+2026-11-08 18:01:08  geometry trial 134 passage30 292.9 outside45 705.0 clearance 5.14
+2026-11-08 18:01:20  geometry trial 135 passage30 233.1 outside45 718.0 clearance 5.12
+2026-11-08 18:01:32  geometry trial 136 passage30 239.5 outside45 725.0 clearance 5.14
+2026-11-08 18:01:37  geometry trial 137 REJECT FOLD
+2026-11-08 18:01:49  geometry trial 138 passage30 239.8 outside45 709.9 clearance 4.74
+2026-11-08 18:02:01  geometry trial 139 passage30 247.4 outside45 718.3 clearance 4.92
+2026-11-08 18:02:06  geometry trial 140 REJECT FOLD
+2026-11-08 18:02:19  geometry trial 141 passage30 316.5 outside45 690.3 clearance 5.14
+2026-11-08 18:02:31  geometry trial 142 passage30 219.5 outside45 728.6 clearance 4.34
+2026-11-08 18:02:43  geometry trial 143 passage30 222.2 outside45 723.7 clearance 5.05
+2026-11-08 18:02:55  geometry trial 144 passage30 214.7 outside45 724.5 clearance 4.89
+2026-11-08 18:03:07  geometry trial 145 passage30 236.4 outside45 720.9 clearance 4.84
+2026-11-08 18:03:20  geometry trial 146 passage30 253.3 outside45 722.6 clearance 5.16
+2026-11-08 18:03:32  geometry trial 147 passage30 283.5 outside45 723.4 clearance 5.23
+2026-11-08 18:03:37  geometry trial 148 REJECT FOLD
+2026-11-08 18:03:49  geometry trial 149 passage30 217.0 outside45 722.9 clearance 4.98
+2026-11-08 18:04:01  geometry trial 150 passage30 220.0 outside45 732.9 clearance 4.92
+2026-11-08 18:04:13  geometry trial 151 passage30 244.4 outside45 724.1 clearance 4.91
+2026-11-08 18:04:25  geometry trial 152 passage30 247.7 outside45 728.7 clearance 5.17
+2026-11-08 18:04:38  geometry trial 153 passage30 243.0 outside45 718.9 clearance 5.21
+2026-11-08 18:04:50  geometry trial 154 passage30 246.0 outside45 715.6 clearance 5.10
+2026-11-08 18:05:02  geometry trial 155 passage30 298.3 outside45 698.9 clearance 5.09
+2026-11-08 18:05:14  geometry trial 156 passage30 240.9 outside45 722.6 clearance 5.03
+2026-11-08 18:05:26  geometry trial 157 passage30 258.7 outside45 723.0 clearance 5.04
+2026-11-08 18:05:38  geometry trial 158 passage30 255.3 outside45 722.8 clearance 5.07
+2026-11-08 18:05:51  geometry trial 159 passage30 227.8 outside45 723.7 clearance 5.13
+2026-11-08 18:06:03  geometry trial 160 passage30 239.8 outside45 713.8 clearance 4.92
+2026-11-08 18:06:15  geometry trial 161 passage30 273.1 outside45 728.1 clearance 5.00
+2026-11-08 18:06:27  geometry trial 162 passage30 234.7 outside45 721.6 clearance 4.87
+2026-11-08 18:06:39  geometry trial 163 passage30 230.5 outside45 735.5 clearance 4.95
+2026-11-08 18:06:44  geometry trial 164 REJECT FOLD
+2026-11-08 18:06:56  geometry trial 165 passage30 197.4 outside45 724.4 clearance 4.10
+2026-11-08 18:07:08  geometry trial 166 passage30 200.1 outside45 734.2 clearance 4.16
+2026-11-08 18:07:20  geometry trial 167 passage30 208.8 outside45 732.0 clearance 4.95
+2026-11-08 18:07:33  geometry trial 168 passage30 310.5 outside45 693.9 clearance 5.19
+2026-11-08 18:07:45  geometry trial 169 passage30 265.9 outside45 716.5 clearance 5.07
+2026-11-08 18:07:57  geometry trial 170 passage30 242.0 outside45 727.7 clearance 5.24
+2026-11-08 18:08:02  geometry trial 171 REJECT FOLD
+2026-11-08 18:08:07  geometry trial 172 REJECT FOLD
+2026-11-08 18:08:19  geometry trial 173 passage30 261.6 outside45 618.6 clearance 4.24
+2026-11-08 18:08:24  geometry trial 174 REJECT FOLD
+2026-11-08 18:08:29  geometry trial 175 REJECT FOLD
+2026-11-08 18:08:41  geometry trial 176 passage30 211.0 outside45 720.7 clearance 4.33
+2026-11-08 18:08:46  geometry trial 177 REJECT FOLD
+2026-11-08 18:08:59  geometry trial 178 passage30 197.9 outside45 715.6 clearance 4.31
+2026-11-08 18:09:11  geometry trial 179 passage30 252.5 outside45 728.2 clearance 5.27
+2026-11-08 18:09:16  geometry trial 180 REJECT FOLD
+2026-11-08 18:09:28  geometry trial 181 passage30 253.3 outside45 725.1 clearance 5.27
+2026-11-08 18:09:41  geometry trial 182 passage30 271.6 outside45 729.5 clearance 5.02
+2026-11-08 18:09:53  geometry trial 183 passage30 209.0 outside45 732.2 clearance 4.91
+2026-11-08 18:10:05  geometry trial 184 passage30 318.7 outside45 696.8 clearance 4.96
+2026-11-08 18:10:17  geometry trial 185 passage30 310.5 outside45 692.0 clearance 5.23
+2026-11-08 18:10:29  geometry trial 186 passage30 268.3 outside45 713.0 clearance 4.93
+2026-11-08 18:10:41  geometry trial 187 passage30 215.2 outside45 720.5 clearance 4.89
+2026-11-08 18:10:46  geometry trial 188 REJECT FOLD
+2026-11-08 18:10:51  geometry trial 189 REJECT FOLD
+2026-11-08 18:11:03  geometry trial 190 passage30 311.5 outside45 693.4 clearance 5.32
+2026-11-08 18:11:16  geometry trial 191 passage30 253.2 outside45 713.1 clearance 5.16
+2026-11-08 18:11:28  geometry trial 192 passage30 298.5 outside45 705.6 clearance 5.14
+2026-11-08 18:11:40  geometry trial 193 passage30 261.8 outside45 707.6 clearance 5.18
+2026-11-08 18:11:52  geometry trial 194 passage30 259.2 outside45 710.3 clearance 5.00
+2026-11-08 18:12:04  geometry trial 195 passage30 279.6 outside45 706.8 clearance 5.16
+2026-11-08 18:12:17  geometry trial 196 passage30 202.3 outside45 734.8 clearance 3.76
+2026-11-08 18:12:29  geometry trial 197 passage30 265.0 outside45 614.5 clearance 4.24
+2026-11-08 18:12:41  geometry trial 198 passage30 315.7 outside45 694.0 clearance 5.26
+2026-11-08 18:12:53  geometry trial 199 passage30 224.0 outside45 714.2 clearance 4.93
+2026-11-08 18:12:53  total of 200 trials reached (running ones included): worker 0 stops
+2026-11-08 18:12:53  chunk end: 200/200 done
+2026-11-08 18:15:39  total of 7 trials reached (running ones included): worker 0 stops
+2026-11-08 18:15:54  total of 7 trials reached (running ones included): worker 0 stops

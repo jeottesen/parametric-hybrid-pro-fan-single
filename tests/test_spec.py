@@ -68,15 +68,24 @@ class TestSearchSpace(unittest.TestCase):
     def test_conditional_parameters_only_when_they_act(self):
         for i in range(300):
             v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c)
-            if c["roof"] == "flat": self.assertEqual(P["section"]["roof"], {"style": "flat"}); 
+            if c["roof"] == "flat": self.assertEqual(P["section"]["roof"], {"style": "flat"})
             else: self.assertNotIn("n", P["section"], "superellipse with a roof")
             if "n" in P["section"]: self.assertEqual(c["flange"], "slab")
+            if c["section"] == "super": self.assertIn("n", v, "a superellipse choice must carry an exponent: otherwise it is an inert dimension"); self.assertEqual((c["roof"], c["flange"]), ("flat", "slab"))
     def test_lip_never_a_knife_edge(self):
         for i in range(500):
             v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c); e = P["exit"]; self.assertGreaterEqual(e["floor_wall"] - e["lip_r"], 1.0 - 1e-9)
     def test_search_specs_solve_the_exit_distance(self):
         for i in range(50):
             v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c); self.assertNotIn("y", P["exit"], "the exit distance is solved from the clearance target, not searched"); self.assertEqual(P["exit"]["place"]["clearance_mm"], round(v["clearance_mm"], 4))
+    def test_warm_start_trials_are_inside_the_space_and_build(self):
+        tr = SS.warm_start_trials(); self.assertEqual(len(tr), 4)
+        for t in tr:
+            for k, (lo, hi) in SS.SPACE.items(): self.assertTrue(lo - 1e-9 <= t[k] <= hi + 1e-9, "warm start %s outside the range of %s" % (t[k], k))
+            class Fixed:                                                                     # the sampler interface answering with the warm-start values
+                def suggest_float(self, name, lo, hi): return t[name]
+                def suggest_categorical(self, name, ch): return t.get(name, ch[0])
+            P = SS.build_spec("t", *SS.suggest(Fixed())); S.validate(P, expect_name="t")
     def test_baseline_trial_inside_the_space(self):
         b = SS.baseline_trial()
         for k, (lo, hi) in SS.SPACE.items(): self.assertTrue(lo - 1e-9 <= b[k] <= hi + 1e-9, "baseline %s = %s outside %s" % (k, b[k], (lo, hi)))
