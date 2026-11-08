@@ -32,7 +32,7 @@ class TestPipeline(unittest.TestCase):
         # everything except the solver, through the real script (covers the second half of quick_v2.sh that the geometry runs never reach: fluid STL, duct-volume guard, paths)
         r = subprocess.run([os.path.join(ROOT, "duct/quick_v2.sh"), "v2_d0_flat", "0,1", "2"], env=dict(os.environ, SCENARIO="cone", STOP_BEFORE_SOLVER="1"), capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(r.returncode, 0, r.stdout[-500:] + r.stderr[-300:]); self.assertIn("solver: skipped", r.stdout); self.assertNotIn("FAILED", r.stdout)
-        d = D("v2_d0_flat"); self.assertTrue(os.path.exists(d + "/fluid.log")); self.assertTrue(os.path.exists(os.path.join(ROOT, "openlb_case/stock_stl/run_duct_v2_d0_flat_cone12/fluid.stl")))
+        d = D("v2_d0_flat"); R = d + "/sim/cone12_t036"; self.assertTrue(os.path.exists(R + "/fluid.log")); self.assertTrue(os.path.exists(R + "/fluid/fluid.stl"), "the fluid domain is in the run directory, not in openlb_case")
     def test_fluid_domain_contains_the_whole_duct(self):
         # build the fluid-domain STL for c20x and require the duct volume in it to equal the fused part (the lost-duct incidents showed 101 / 731 / 4,826 mm3 of about 10,000)
         d = D("v2_cmb_c20x")

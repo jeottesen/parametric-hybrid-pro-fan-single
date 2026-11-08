@@ -7,6 +7,7 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection, Line3DCollection
 from scipy.interpolate import RegularGridInterpolator
 from designs import DESIGNS, load_parts
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from geom import paths as PA
 names = sys.argv[1:]; S = 75.0; NOZ0 = np.array([325.88, -258.65, 458.45])
 def geometry(label):
     """translucent meshes (nozzle-frame, shifted by the design's own tip) + V6"""
@@ -38,7 +39,7 @@ def streamlines(F, nseed=110, seed=3):
                 pts.append(p.copy())
             if len(pts) > 3: lines.append((np.array(pts), sgn))
     return lines
-rows = [("Pro bracket", "runs/pro_stock_isofan_0.5_g0.3"), ("BB Dual (semicircle shroud)", "runs/openlb_fan_bbdual_0.5_g0.3")] + [(n, "runs/duct_%s_0.5_g0.3" % n) for n in names]
+rows = [("Pro bracket", "runs/pro_stock_isofan_0.5_g0.3"), ("BB Dual (semicircle shroud)", "runs/openlb_fan_bbdual_0.5_g0.3")] + [(n, PA.run_base(n, "flat")) for n in names]
 FIELDS = {lab: field(b) for lab, b in rows}; LINES = {lab: streamlines(FIELDS[lab]) for lab, _ in rows}
 VIEWS = [("front (-Y)", 14, -90), ("front-left", 28, -135), ("right (+X)", 14, 0), ("back-right", 28, 45), ("top", 85, -90)]
 fig = plt.figure(figsize=(21, 4.2 * len(rows))); cm = plt.cm.viridis

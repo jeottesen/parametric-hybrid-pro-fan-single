@@ -5,7 +5,8 @@ Layout of a design directory:
   duct.stl duct_mesh.npz       the duct alone;  print.stl print_mesh.npz   the duct fused with the base (ONE part; the npz is what the CFD build loads)
   check.json mesh.json invariants.json fit.json overhang.json         stage results;   stage_<stage>.json   status / reason / metrics of every stage;   manifest_<scenario>.json   everything gathered
   *.log, summary_<scenario>.txt
-Simulation outputs stay in runs/ and openlb_case/ (named by design name) and carry the design id in their metrics.
+  sim/<scenario>_<fidelity>/   one directory per simulation run (scenario = flat | the cone tag, fidelity = t036 for PHYS_T 0.036): res.json res.npz res_res.npz (grid), res.metrics_v2.json, pictures, run.json (what each file is: keep | regenerable | scratch),
+                               fluid/ solver/ (scratch: the fluid-domain STLs and the OpenLB VTK dumps, deleted after post-processing), logs.  Classes and clean-up: duct/artifacts.py
 Frozen legacy designs (d0 to d4 ...) keep the old flat files duct/out/<name>_*; art() finds either.
 usage: python -I duct/geom/paths.py <name>   -> prints the design directory (creates it)"""
 import os, sys, json, time, hashlib, glob
@@ -26,6 +27,22 @@ def art(name, new, legacy, P=None):
     """path of an artifact: in the design directory when it is there, else the frozen flat legacy file duct/out/<name>_<legacy>"""
     d = design_dir(name, create=False, P=P); p = os.path.join(d, new)
     return p if os.path.exists(p) or not os.path.exists(os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))) else os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))
+def fidelity(phys_t=None):
+    """'t036' for a simulated time of 0.036 s (PHYS_T env, default 0.036)"""
+    return "t%03d" % round(float(phys_t if phys_t is not None else os.environ.get("PHYS_T", "0.036")) * 1000)
+def scen_key(scenario, cone_tag=None): return "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12"))
+def run_dir(name, scenario, phys_t=None, cone_tag=None, P=None, create=False):
+    """duct/out/d/<id>/sim/<scenario>_<fidelity>/ of one simulation run of this design"""
+    d = os.path.join(design_dir(name, create=create, P=P), "sim", "%s_%s" % (scen_key(scenario, cone_tag), fidelity(phys_t)))
+    if create: os.makedirs(d, exist_ok=True)
+    return d
+def run_base(name, scenario, phys_t=None, cone_tag=None, P=None):
+    """prefix of a run's result files (<prefix>.json, _res.npz, .metrics_v2.json): the run directory when the run is there, else the old flat runs/duct_<name>_... files (frozen designs and runs not yet migrated)"""
+    try: new = os.path.join(run_dir(name, scenario, phys_t, cone_tag, P=P), "res")
+    except Exception: new = None                                                                  # a frozen pro_like design: no base_v2 spec, no design id
+    if new and os.path.exists(new + ".json"): return new
+    old = os.path.join(ROOT, "runs/duct_%s_%s_0.5" % (name, scen_key(scenario, cone_tag))) if scenario != "flat" else os.path.join(ROOT, "runs/duct_%s_0.5_g0.3" % name)
+    return old if (os.path.exists(old + ".json") or not new) else new
 def code_hash():
     h = hashlib.sha1()
     for f in sorted(glob.glob(os.path.join(ROOT, "duct/geom/*.py"))) + [os.path.join(ROOT, p) for p in ("duct/base_v2_cq.py", "duct/build_stock_like.py", "duct/check_v2.py", "duct/mesh_build.py", "sim/post_v2.py")]:
@@ -37,4 +54,5 @@ def write_stage(d, stage, status="ok", reason=None, wall_s=None, **metrics):
     sid = os.path.basename(os.path.abspath(d))
     with open(os.path.join(d, "stage_%s.json" % stage), "w") as f: json.dump({"stage": stage, "status": status, "reason": reason, "design_id": sid, "code_hash": code_hash(), "time": time.strftime("%Y-%m-%d %H:%M:%S"), "wall_s": wall_s, "metrics": metrics}, f, indent=1)
 if __name__ == "__main__":
-    print(design_dir(sys.argv[1]))
+    if len(sys.argv) > 3 and sys.argv[2] == "run": print(run_dir(sys.argv[1], sys.argv[3], create=True))                    # paths.py <name> run <scenario>  -> the run directory (created)
+    else: print(design_dir(sys.argv[1]))

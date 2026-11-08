@@ -1,6 +1,6 @@
 """v2 scoring of one evaluated design. usage (lbm venv): python -I duct/score_v2.py <name> [flat|cone]   -> prints the JSON and a one-line verdict; import evaluate() / geometry_constraints() from a search.
 Reads: duct/out/<name>_fit.json (clearances, full precision; falls back to the fit log), duct/out/<name>_overhang.json (print-frame overhang areas), duct/out/<name>_invariants.json (material audit), duct/out/<name>_check.log (real exit area),
-runs/duct_<name>_<tag>_0.5 | _0.5_g0.3 .metrics_v2.json (sim/post_v2.py).
+<design dir>/sim/<scenario>_<fidelity>/res.metrics_v2.json (sim/post_v2.py; or the old runs/duct_<name>_... files).
 REPORTED OBJECTIVES: cooling_power (max; band-mean speed^0.6) | uniformity8 (max; weakest / strongest of 8 sectors) | hotend_wash (min; shell speed around nozzle, heat break, heater block AND heat sink / band speed) | clearance_mm (max, capped 8) | support_outside_mm2 (min).
 SEARCH OBJECTIVES (3, SEARCH_OBJECTIVES, option B of GEOMETRY_SEARCH_V2.md): net_score (max) | uniformity8 (max) | passage30_mm2 (min: area of passage ceiling under 30 degrees in the print frame); clearance is a constraint, outside overhang and duct volume are reported only.
 net_score = cooling_power - WASH_WEIGHT x (mean speed^0.6 on the hot-end shell) [- MASS_WEIGHT x (duct mm3 - 4000)/1000]: one number with a negative modifier for air hitting the nozzle / heat sink.
@@ -20,7 +20,7 @@ SEARCH_OBJECTIVES = {"net_score": "max", "uniformity8": "max", "passage30_mm2": 
 SCALES = {"passage_overhang30_mm2": 150.0, "passage_overhang45_mm2": 150.0, "flow_Q_L_s": 0.6, "clearance_mm": 3.0, "lowest_above_tip_mm": 0.5, "exit_area_mm2": 40.0, "hotend_wash": 1.0, "thick_duct_mm3": 200.0, "result_invalid": 1.0}
 def jload(path):
     with open(path) as f: return json.load(f)
-def base_path(name, scen): return "runs/duct_%s_%s_0.5" % (name, os.environ.get("CONE_TAG", "cone12")) if scen == "cone" else "runs/duct_%s_0.5_g0.3" % name
+def base_path(name, scen): return PA.run_base(name, scen)                     # the run directory duct/out/d/<id>/sim/<scenario>_<fidelity>/res (fidelity from PHYS_T, default 0.036), else the old flat runs/duct_<name>_... files
 def geometry_constraints(o30, o45, clearance, lowest, exit_area):
     """the constraints that are known before any sim, as {name: amount over the limit}"""
     con = {"passage_overhang30_mm2": o30 - PASSAGE30_CAP, "clearance_mm": 3.0 - clearance, "lowest_above_tip_mm": 0.5 - lowest, "exit_area_mm2": 40.0 - exit_area}

@@ -8,7 +8,7 @@ def jload(p):
     with open(p) as f: return json.load(f)
 code_hash = PA.code_hash
 def build(name, scen="cone"):
-    P = jload("duct/params/%s.json" % name); did = SPEC.design_id(P); D = PA.design_dir(name, create=False, P=P); tag = os.environ.get("CONE_TAG", "cone12"); mb = "runs/duct_%s_%s_0.5" % (name, tag) if scen == "cone" else "runs/duct_%s_0.5_g0.3" % name
+    P = jload("duct/params/%s.json" % name); did = SPEC.design_id(P); D = PA.design_dir(name, create=False, P=P); mb = PA.run_base(name, scen, P=P)
     stages = {k: os.path.join(D, "%s.json" % k) for k in ("check", "mesh", "invariants", "fit", "overhang")}; stages["sim_metrics"] = mb + ".metrics_v2.json"
     stage_files = {os.path.basename(f)[6:-5]: jload(f) for f in sorted(glob.glob(os.path.join(D, "stage_*.json")))}
     M = {"name": name, "scenario": scen, "design_id": did, "directory": os.path.relpath(D, ROOT), "built": time.strftime("%Y-%m-%d %H:%M:%S"), "code_hash": code_hash(), "spec": P, "stage_status": {k: v["status"] for k, v in stage_files.items()}, "stage_files": stage_files, "stages": {}}

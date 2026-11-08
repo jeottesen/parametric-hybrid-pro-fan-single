@@ -1,0 +1,48 @@
+"""Artifact layout and clean-up tests (stdlib only; run under .venv-lbm). Would have caught: a clean-up pattern that also matched the current designs' grids (2026-11-08), a trial that shares a design directory with a reference design deleting its grids, results read from the wrong fidelity.
+Works on a temporary directory; the real duct/out is only read."""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import *
+import tempfile, shutil, json
+import artifacts as AR
+from geom import paths as PA
+def touch(p, n=10):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f: f.write(b"x" * n)
+class TestArtifacts(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.mkdtemp(); self.R = os.path.join(self.t, "sim/cone12_t036")
+        for f in ("res.json", "res.metrics_v2.json", "res.png", "run.json", "fluid.log", "solver/status.txt", "solver/fan_state.txt", "res.npz", "res_res.npz", "fluid/fluid.stl", "solver/tmp/vtk0.vtk", "solver/stock_fan"): touch(os.path.join(self.R, f))
+        for f in ("spec.json", "invariants.json", "bool.log", "print.stl", "print_mesh.npz", "parts/air.stl"): touch(os.path.join(self.t, f))
+    def tearDown(self): shutil.rmtree(self.t, ignore_errors=True)
+    def test_classes(self):
+        c = {r: AR.classify(r, AR.RUN_RULES) for r in ("res.metrics_v2.json", "res.json", "res.png", "run.json", "solver/fan_state.txt", "res_res.npz", "res.npz", "fluid/fluid.stl", "solver/tmp/vtk0.vtk", "solver/stock_fan", "unknown.bin")}
+        self.assertEqual({k for k, v in c.items() if v == "keep"}, {"res.metrics_v2.json", "res.json", "res.png", "run.json", "solver/fan_state.txt", "unknown.bin"}, "results and the record are kept; an unknown file is kept")
+        self.assertEqual({k for k, v in c.items() if v == "scratch"}, {"fluid/fluid.stl", "solver/tmp/vtk0.vtk", "solver/stock_fan"}); self.assertEqual({k for k, v in c.items() if v == "regenerable"}, {"res_res.npz", "res.npz"})
+        for r, cls in (("spec.json", "keep"), ("invariants.json", "keep"), ("bool.log", "keep"), ("print.stl", "regenerable"), ("print_mesh.npz", "regenerable"), ("parts/air.stl", "regenerable")): self.assertEqual(AR.classify(r, AR.DESIGN_RULES), cls, r)
+    def test_scratch_only_delete_keeps_grids_and_results(self):
+        AR._delete(self.t, ("scratch",), True)
+        for f in ("res.metrics_v2.json", "res_res.npz", "res.npz", "solver/status.txt"): self.assertTrue(os.path.exists(os.path.join(self.R, f)), f)
+        for f in ("fluid", "solver/tmp", "solver/stock_fan"): self.assertFalse(os.path.exists(os.path.join(self.R, f)), f)
+        self.assertTrue(os.path.exists(os.path.join(self.t, "print.stl")), "a scratch-only prune must not touch meshes")
+    def test_full_prune_never_removes_a_result(self):
+        AR._delete(self.t, ("scratch", "regenerable"), True)
+        for f in ("res.metrics_v2.json", "res.json", "res.png", "run.json", "solver/fan_state.txt"): self.assertTrue(os.path.exists(os.path.join(self.R, f)), f)
+        for f in ("spec.json", "invariants.json", "bool.log"): self.assertTrue(os.path.exists(os.path.join(self.t, f)), f)
+        for f in ("res_res.npz", "res.npz"): self.assertFalse(os.path.exists(os.path.join(self.R, f)), f)
+        self.assertFalse(os.path.exists(os.path.join(self.t, "print_mesh.npz")))
+    def test_dry_run_deletes_nothing_and_counts_the_bytes(self):
+        n = AR._delete(self.t, ("scratch", "regenerable"), False); self.assertGreater(n, 0)
+        self.assertTrue(os.path.exists(os.path.join(self.R, "res_res.npz")) and os.path.exists(os.path.join(self.R, "fluid/fluid.stl")))
+    def test_fidelity_and_run_directory_names(self):
+        self.assertEqual(PA.fidelity(0.036), "t036"); self.assertEqual(PA.fidelity(0.06), "t060"); self.assertEqual(PA.scen_key("flat", "cone12"), "flat"); self.assertEqual(PA.scen_key("cone", "spire12"), "spire12")
+        a = PA.run_dir("v2_cmb_c20x", "cone", 0.036); b = PA.run_dir("v2_cmb_c20x", "cone", 0.06); self.assertNotEqual(a, b, "two fidelities of one design must not share a directory (the old layout overwrote the 0.06 s run)")
+        self.assertEqual(os.path.dirname(os.path.dirname(a)), PA.design_dir("v2_cmb_c20x", create=False))
+    def test_run_base_falls_back_to_the_old_layout_for_frozen_designs(self):
+        self.assertTrue(PA.run_base("d0", "flat").endswith("runs/duct_d0_0.5_g0.3"), "frozen pro_like designs have no design id: old flat files")
+    def test_reference_designs_have_their_results_in_run_directories(self):
+        for n in ("v2_d0_b3d_c36", "v2_aim_a10t", "v2_cmb_c15", "v2_cmb_c20x"):
+            for sc in ("flat", "cone"):
+                b = PA.run_base(n, sc, 0.036)
+                if not os.path.exists(b + ".metrics_v2.json"): self.skipTest("no local results for %s (not in git; run duct/run_screen_check.sh)" % n)
+                self.assertIn("/sim/", b); self.assertEqual(json.load(open(b + ".metrics_v2.json")).get("design_id"), os.path.basename(PA.design_dir(n, create=False)), "metrics belong to the design directory they are in")
+if __name__ == "__main__": unittest.main()

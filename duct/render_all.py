@@ -6,6 +6,7 @@ import numpy as np, trimesh
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from designs import DESIGNS, load_parts, fan_frame
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from geom import paths as PA
 NOZ = np.array([325.88, -258.65, 458.45]); names = sys.argv[1:]
 D = DESIGNS["stock_owner7_s0"]; P = load_parts(D); v6 = trimesh.util.concatenate(P["v6"]); v6.vertices = v6.vertices - NOZ
 R, t = fan_frame(D); fan = trimesh.load("data/blower/owner_blower.stl"); fan.vertices = fan.vertices @ R.T + t - NOZ
@@ -33,7 +34,7 @@ for nm in names:
     fig.suptitle("%s assembly: orange = new duct, tan = mount base, grey = V6 hotend, blue (see-through) = 4020 blower, pale blue plane = bed (0.3 mm under the tip)" % nm); plt.tight_layout(); plt.savefig("duct/out/%s_assembly_views.png" % nm, dpi=60); plt.close()
     print("wrote duct/out/%s_part_views.png and _assembly_views.png" % nm)
 # airflow: bed-layer slices for Pro, BB Dual and every candidate
-rows = [("Pro bracket", "runs/pro_stock_isofan_0.5_g0.3"), ("BB Dual (semicircle shroud)", "runs/openlb_fan_bbdual_0.5_g0.3")] + [(n, "runs/duct_%s_0.5_g0.3" % n) for n in names]; heights = (0.75, 1.75, 3.25)
+rows = [("Pro bracket", "runs/pro_stock_isofan_0.5_g0.3"), ("BB Dual (semicircle shroud)", "runs/openlb_fan_bbdual_0.5_g0.3")] + [(n, PA.run_base(n, "flat")) for n in names]; heights = (0.75, 1.75, 3.25)
 fig, axs = plt.subplots(len(rows), 3, figsize=(11, 3.55 * len(rows)))
 for r, (lab, b) in enumerate(rows):
     M = json.load(open(b + ".json")); Z = np.load(b + "_res.npz"); S = 75.0; sp = np.sqrt(Z["ux"] ** 2 + Z["uy"] ** 2 + Z["uz"] ** 2) * S; sp[Z["solid"]] = np.nan; O = np.array(M["origin"]); dx = M["dx"]; BED = M["bed_z"]; nx, ny = M["nozzles"][0]

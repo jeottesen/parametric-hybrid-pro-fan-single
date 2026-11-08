@@ -17,12 +17,14 @@ WORKER = int(os.environ.get("SEARCH_WORKER", 0)); SC = os.environ.get("SCENARIO"
 def log(msg):
     with open(LOG, "a") as f: f.write("%s  %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
 def clean(name):
-    for d in ("openlb_case/stock_fan/duct_%s", "openlb_case/stock_fan/duct_%s_cone12", "openlb_case/stock_stl/run_duct_%s", "openlb_case/stock_stl/run_duct_%s_cone12"): shutil.rmtree(d % name, ignore_errors=True)
-    for f in glob.glob("runs/duct_%s_*_res.npz" % name) + glob.glob("runs/duct_%s_*.npz" % name): os.remove(f)
+    """after scoring a trial: delete what can be recreated and keep the verdicts (JSON, logs, metrics: the `keep` class of duct/artifacts.py). A design directory is keyed by geometry, so a trial that equals an existing design (a warm start, a repeat) shares it with that design: then only the scratch is pruned, never its grids or meshes."""
+    import artifacts as AR
+    for d in ("openlb_case/stock_fan/duct_%s", "openlb_case/stock_fan/duct_%s_cone12", "openlb_case/stock_stl/run_duct_%s", "openlb_case/stock_stl/run_duct_%s_cone12"): shutil.rmtree(d % name, ignore_errors=True)       # old flat layout (no longer written)
     if os.path.exists("duct/params/%s.json" % name):
-        D = PA.design_dir(name, create=False)                                              # the whole design directory (meshes, STLs, logs); the verdicts stay in the study database and duct/out/search/
-        for f in glob.glob(D + "/*.stl") + glob.glob(D + "/*_mesh.npz") + glob.glob(D + "/parts/*"): os.remove(f)
-        os.remove("duct/params/%s.json" % name)
+        D = PA.design_dir(name, create=False); owner = None
+        try: owner = json.load(open(D + "/spec.json")).get("name")
+        except Exception: pass
+        AR.prune(name, scratch_only=(owner != name)); os.remove("duct/params/%s.json" % name)
 def make_design(trial):
     """spec for this trial, validated; written to duct/params/<name>.json for the pipeline (removed by clean) and kept under SPEC_DIR"""
     name = "w%d" % trial.number; v, c = SS.suggest(trial); P = SS.build_spec(name, v, c)
