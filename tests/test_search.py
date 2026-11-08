@@ -1,6 +1,7 @@
 """Search driver tests (needs optuna: run under .venv-opt). Would have caught: restarting a chunk replaying the same random start-up trials (fixed seed), rejects counted as feasible, reasons lost."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import *
+import tempfile
 @need("optuna")
 class TestSearch(unittest.TestCase):
     @classmethod
@@ -19,9 +20,9 @@ class TestSearch(unittest.TestCase):
     def test_total_is_shared_between_workers(self):
         import inspect; src = inspect.getsource(self.SV.stopper)
         self.assertIn("get_trials", src, "the stop rule counts every trial of the study, running ones included"); self.assertIn("TOTAL", src)
-        study = self.toy_study(); T = type("S", (), {"stopped": False, "get_trials": lambda self, deepcopy=False: [0] * 7, "stop": lambda self: setattr(self, "stopped", True)})(); old = self.SV.TOTAL; self.SV.TOTAL = 7
+        study = self.toy_study(); T = type("S", (), {"stopped": False, "get_trials": lambda self, deepcopy=False: [0] * 7, "stop": lambda self: setattr(self, "stopped", True)})(); old = self.SV.TOTAL; self.SV.TOTAL = 7; oldlog = self.SV.LOG; self.SV.LOG = os.path.join(tempfile.mkdtemp(), "search_v2.log")      # never write into the real search log
         try: self.SV.stopper(T, None); self.assertTrue(T.stopped)
-        finally: self.SV.TOTAL = old
+        finally: self.SV.TOTAL = old; self.SV.LOG = oldlog
     def test_no_deprecated_constraints_func(self):
         import inspect; self.assertNotIn("constraints_func=", inspect.getsource(self.SV.make_sampler), "constraints go through trial.set_constraint (Optuna 5); constraints_func is deprecated")
         self.assertTrue(hasattr(self.optuna.trial.Trial, "set_constraint"))
