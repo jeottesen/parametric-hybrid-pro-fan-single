@@ -1,5 +1,7 @@
 # Scenario B (cone under the nozzle) vs the flat bed: d0, 2026-11-07
 
+> **Note (2026-11-08):** these are legacy d0 runs (frozen path, exact reproduction); the numbers stand. The cooling-power and uniformity definitions are those of `sim/post_v2.py` (unchanged); `hot_end_wash`, ring and front-coverage metrics were added later and are in `REFOLD_BATCH.md`.
+
 Setup: same d0 duct, same fan model, 0.5 mm grid, settled 0.06 s runs (`duct/run_pair_sims.sh`, two jobs on separate core pairs). Flat = bed 0.3 mm under the tip. Cone = bed lowered 12 mm, truncated cone with a flat top of radius 2.5 mm
 0.3 mm under the tip and a 45 degree slope (base radius 14.8 mm); domain 105 layers instead of 81 (`SCENARIO=cone`, `openlb_case/stock_stl/build_fluid_stl.py`, `make_cone_base.py`). The flat re-run reproduces the old d0 run to the digit (Q 0.868 L/s at 59.3 Pa).
 Metrics: `sim/post_v2.py` (definitions in its docstring): band = fluid cells 0.2 to 1.3 mm from the surface and 3 to 12 mm along the surface from the nozzle axis (flat: the first-layer disc; cone: the slope), 8 sectors of 45 degrees from +X counter-clockwise.

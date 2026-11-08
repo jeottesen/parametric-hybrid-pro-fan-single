@@ -1,24 +1,19 @@
-# Split duct v0: working copy to build the next design from
+# Split duct: working documents
 
-Starting point: the single-exit low duct family (see `PARENT_SUMMARY.md`, full archive in `../single_exit_v1/`). Default base = **d0** (best first-layer speed); d1 (best uniformity), d2 (most clearance), d3 (with splitter) and d4 (baseline s1) are alongside in `duct/params/`.
+Status and plan: `../HANDOFF.md`. This folder holds the documents of the effort (the code lives in `../../duct`, tests in `../../tests`):
+- `DESIGN.md` - the plan (R1-R6) with a status table at the top; `BASE_V2_PARAMS.md` - parameters and checks of the current builder (`duct/base_v2_cq.py`).
+- `results/` - batch write-ups. Current single-duct reference: `REFOLD_BATCH.md`; screening fidelity: `FIDELITY_CHECK.md`; why passage overhang is an objective: `GEOMETRY_SEARCH_V2.md`; flange and plastic: `FLANGE_AUDIT.md`; architecture review and the split-duct readiness list: `DESIGN_REVIEW_opus.md`. Older batches carry a "historical" banner.
+- `PARENT_SUMMARY.md` - copy of the single-exit archive summary (same banner as `../single_exit_v1/SUMMARY.md`).
 
-## Layout
-- `duct/` is a full copy of the code and params. The scripts find the repo through their own location, so they work from here unchanged and write into `duct/out/` of THIS folder.
-- `data`, `sim`, `orca`, `openlb_case`, `runs`, `.venv-lbm`, `.venv-opt` are symlinks to the shared repo directories (same inputs, same solver, same Python environments).
-- Shared outputs: `runs/` and `openlb_case/` are shared with the parent design. Give new designs distinct names (for example `sd0`, `sd1`, ...) so nothing in the parent is overwritten. Delete finished OpenLB run folders (`openlb_case/stock_fan/duct_<name>`) when you no longer need their VTK files (about 300 MB each).
+`duct/` here is an untracked snapshot of the code of 2026-11-04 (pro_like builder, old loops, no checks): kept only because old runs refer to it; use `../../duct`. The symlinks (`data`, `sim`, `orca`, `openlb_case`, `runs`, `.venv-*`) point to the shared repo directories.
 
-## Run from this folder (examples)
+## Hard limits (enforced by the pipeline)
+Heater-block clearance >= 3.0 mm (BigBox Pro stock 0.9 mm), whole duct >= 0.5 mm above the nozzle tip, no clash with any part other than the base, one watertight solid fused to the base with a real bond, no duct vertex under the base plate in the print frame, no folded loft, true 3D wall p1 >= 0.8 mm (bezier3d).
+
+## Run
 ```
-cd designs/split_duct_v0
-duct/quick_stock.sh sd0 0,1,2,3 4            # build, fit + clearance check, Orca slice, quick OpenLB run, metrics (params: duct/params/sd0.json)
-NO_SLICE=1 PHYS_T=0.06 duct/quick_stock.sh sd0 0,1,2,3 4
+cd ../..                                              # repo root
+NO_SIM=1 SCENARIO=cone duct/quick_v2.sh <name> 0,1 2   # geometry stages for duct/params/<name>.json
+tests/run_all.sh                                       # 72 tests, about 70-90 s
 ```
-Heavy jobs run under `/home/claude/workspace/bin/guard` (see the workspace CLAUDE.md); start long jobs with the Bash tool's run_in_background.
-
-## Hard limits baked into the pipeline
-Heater-block clearance >= 3.0 mm (BigBox Pro stock bracket is 0.9 mm; never go below that), whole duct >= 0.5 mm above the nozzle tip (`z_min_above_tip` 0.6 in the params lifts any section that dips), no clash with any part other than the base, valid single watertight solid fused to the base.
-
-## Next
-Plan the split design (two or more exits, splitter) in a new `duct/params/sd0.json` and, if the geometry needs it, a new builder next to `duct/pro_like_cq.py` (the exit/path/walls/lift logic can be reused).
-
-See also `../single_exit_v1/geometry/step/` for STEP files of d0, d1, d2.
+Heavy jobs run under `/home/claude/workspace/bin/guard`; long jobs with the Bash tool's `run_in_background`.

@@ -1,5 +1,17 @@
 # Split duct: design doc (idea on paper, nothing built yet)
 
+**STATUS (2026-11-08): the plan below is largely executed up to the split.** Current state, next steps and how to run: `../HANDOFF.md`. What became of each part:
+| part | status |
+|---|---|
+| R1 cone scenario (and a thin spire variant) | done: `CONE_VS_FLAT.md`; the flat-bed and cone numbers are both used, the search runs on the cone |
+| R2 cooling-power objective (speed^0.6) + 8-sector uniformity + nozzle wash | done in `sim/post_v2.py` / `duct/score_v2.py`; nozzle wash became hot-end wash (nozzle, break, block, heat sink) and feeds `net_score`; ring and front-coverage metrics added for two jets |
+| R3 order (single duct first, then dual) | followed: base v2 built, re-baselined (`REFOLD_BATCH.md`); the dual version is the next big step |
+| R4 symmetry about x = 0 with a trunk | NOT built; requirements and risks in `DESIGN_REVIEW_opus.md` section F and `../HANDOFF.md` N4 |
+| R5 smoothing, new parameters, printability | done (fillets, superellipse, roofs experimental, flange ears, aim, placement); **R5.2 "no support inside passages" could not be met by a single duct** (best 190 mm2 under 30 degrees): the criterion is now an objective with a cap of 350 mm2 (`GEOMETRY_SEARCH_V2.md`, owner decision 2026-11-08); outside support is reported only |
+| R6 slicer profile and roofs | profile done (`SLICER_PROFILE.md`); the printed passage coupon is still open |
+| "Plan 0-4" (builder, baseline, search, refine, robustness) | done for the single duct except the full search itself (next step N1); robustness (fan curve +-30 %, grid refinement) still open |
+Everything said below about "nothing built yet", `duct/split_like_cq.py`, `sd0` names and the old file layout is the original idea of 2026-11-04 and has not been updated line by line.
+
 Written 2026-11-04 so the idea is captured before any credits are spent on it. Parent: the single-exit low duct, see `PARENT_SUMMARY.md` (full archive in `../single_exit_v1/`). Default starting design: **d0**.
 
 ## The idea (owner's)
@@ -103,13 +115,13 @@ New or extended parameters for base v2 (the dual version reuses all of them per 
 
 ## R5.2 Support constraints
 Facts measured today (2026-11-05):
-- (Superseded 2026-11-06, see R6 below.) The slicer profile in `orca/bigbox_params.json` had supports on, `normal(auto)`, **threshold angle 30**.
-- The fixed mount base printed alone, ring plate flat on the bed (the "- ear axis" orientation), needs **0 mm3 of support**. So all the 2,800 to 3,500 mm3 of support in the five candidates (22 to 25 % of the part) comes from the duct. We have not yet split that into inside the passages and outside.
+- The slicer profile in `orca/bigbox_params.json` has normal(auto) supports, build plate only, **threshold angle 45** (see R6 and `results/SLICER_PROFILE.md`).
+- The fixed mount base printed alone, ring plate flat on the bed (the "- ear axis" orientation), needs **0 mm3 of support**, so all support of the candidates comes from the duct. With the current profile d0 to d4 need 230 to 578 mm3 (2.4 to 6.1 %), none inside the passages.
 
 Rules for base v2 and the dual design:
 1. **Hard constraint: no support inside the air passages.** Support inside a channel cannot be removed after printing, so a design that needs it is rejected.
 2. **Objective (minimise): support outside the duct**, target zero in the chosen print orientation. Lower is better, zero is the goal, and it is weighed with the other objectives (it can also become a hard constraint later, once we know what is achievable).
-3. **Check at 45 degrees.** Design checks use an overhang limit of 45 degrees (the usual accepted number) instead of the profile's 30. Careful with the sign convention: in Orca the threshold is the slope angle measured from the horizontal below which supports are generated, so raising it from 30 to 45 makes the check stricter (more surfaces get support), which is what we want for a "no supports" constraint. We should confirm this on two small test pieces (a 40 and a 50 degree slope) before relying on it. The existing profile stays at 30 for the real print slices; the checks add a second run at 45.
+3. **Check at 45 degrees.** Design checks use an overhang limit of 45 degrees (the usual accepted number) instead of the profile's 30. Careful with the sign convention: in Orca the threshold is the slope angle measured from the horizontal below which supports are generated, so raising it from 30 to 45 makes the check stricter (more surfaces get support), which is what we want for a "no supports" constraint. We should confirm this on two small test pieces (a 40 and a 50 degree slope) before relying on it. The profile uses 45 for the real print slices too.
 
 How to check it cheaply (no slicing, seconds per design): in the print orientation, take every duct triangle whose normal points downward, compute its overhang slope from horizontal, and sum the area of facets that are shallower than 45 degrees, split into passage surfaces (touching the air solid) and outside surfaces. The passage sum must be zero (constraint), the outside sum is the objective. Slice only the finalists to confirm, and parse the G-code support moves for any support point that lies inside a passage (a point-in-air-solid test).
 
@@ -127,8 +139,8 @@ How to check it cheaply (no slicing, seconds per design): in the print orientati
 5. Dual version (trunk to x = 0, mirrored arms) on base v2.
 
 ---
-# Revision R6 (2026-11-06): slicer profile fixed, support numbers corrected
-Details: `results/SLICER_FIXES_AND_RESULTS.md` (reason: independent review, `results/SLICER_REVIEW_opus.md`).
-- The old profile resolved its base presets from the wrong vendors and the old volume counter included retraction pushes, so the "2,800 to 3,500 mm3 / 22 to 25 %" figure in R5.2 was wrong. With the fixed profile (normal(auto), build plate only, threshold 45, 0.25 mm layers) d0 to d4 need 230 to 578 mm3 (2.4 to 6.1 %) of support, none inside the passages; stock Hybrid mount 621 mm3, Pro outlet 0.
-- Rule 1 (no support inside a passage) is now enforced by the profile (build plate only) but the passage ceilings (150 to 330 mm2 at 5 to 35 degrees per design) then print unsupported. Base v2 must make them self-supporting in CAD: teardrop or diamond roofs at 45 to 50 degrees from horizontal, or flat spans of 12 mm or less. Use `orca/slice.py --air` to report the split, and `duct/overhang_check.py` for the area check.
-- Before trusting any support number: same profile for all parts, record the effective settings from the G-code header, print a passage cross-section test coupon (teardrop and flat roofs, 10 and 15 mm spans, 0.25 mm layers) and calibrate flow and pressure advance for the real filament.
+# Revision R6 (2026-11-06): slicer profile and passage roofs
+Profile and results: `results/SLICER_PROFILE.md`; overhang tool and areas: `results/OVERHANG_CHECK.md`.
+- Supports are normal(auto), build plate only, threshold 45: nothing is supported inside a passage (rule 1), and d0 to d4 need 230 to 578 mm3 of outside support (stock Hybrid mount 621, Pro outlet 0).
+- The passage ceilings (150 to 330 mm2 at 5 to 35 degrees per design) therefore print unsupported. Base v2 must make them self-supporting in CAD: teardrop or diamond roofs at 45 to 50 degrees from horizontal, or flat spans of 12 mm or less. Check with `duct/overhang_check.py` (area) and `orca/slice.py --air` (support inside versus outside the passages).
+- Before trusting a support number: same profile for all parts, effective settings read from the G-code header, a printed passage cross-section coupon (teardrop and flat roofs, 10 and 15 mm spans, 0.25 mm layers), and flow and pressure-advance calibration for the real filament.

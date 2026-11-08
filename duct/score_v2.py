@@ -2,28 +2,28 @@
 Reads: duct/out/<name>_fit.json (clearances, full precision; falls back to the fit log), duct/out/<name>_overhang.json (print-frame overhang areas), duct/out/<name>_invariants.json (material audit), duct/out/<name>_check.log (real exit area),
 runs/duct_<name>_<tag>_0.5 | _0.5_g0.3 .metrics_v2.json (sim/post_v2.py).
 REPORTED OBJECTIVES: cooling_power (max; band-mean speed^0.6) | uniformity8 (max; weakest / strongest of 8 sectors) | hotend_wash (min; shell speed around nozzle, heat break, heater block AND heat sink / band speed) | clearance_mm (max, capped 8) | support_outside_mm2 (min).
-SEARCH OBJECTIVES (3, SEARCH_OBJECTIVES): net_score (max) | uniformity8 (max) | support_outside_mm2 (min); clearance is a constraint, not an objective.
+SEARCH OBJECTIVES (3, SEARCH_OBJECTIVES, option B of GEOMETRY_SEARCH_V2.md): net_score (max) | uniformity8 (max) | passage30_mm2 (min: area of passage ceiling under 30 degrees in the print frame); clearance is a constraint, outside overhang and duct volume are reported only.
 net_score = cooling_power - WASH_WEIGHT x (mean speed^0.6 on the hot-end shell) [- MASS_WEIGHT x (duct mm3 - 4000)/1000]: one number with a negative modifier for air hitting the nozzle / heat sink.
-CONSTRAINTS (value = amount over the limit, <= 0 feasible; `constraints_norm` divides by a scale so they are comparable): passage_overhang30_mm2 <= PASSAGE30_TOL (150: the truly flat ceilings; see GEOMETRY_SEARCH.md), Q >= 0.6 L/s, clearance >= 3.0 mm, duct >= 0.5 mm above the tip,
+CONSTRAINTS (value = amount over the limit, <= 0 feasible; `constraints_norm` divides by a scale so they are comparable): passage_overhang30_mm2 <= PASSAGE30_CAP (350; the truly flat ceilings, also an objective), Q >= 0.6 L/s, clearance >= 3.0 mm, duct >= 0.5 mm above the tip,
 exit area >= 40 mm2; optional: passage_overhang45_mm2 <= PASSAGE_TOL, hotend_wash <= WASH_LIMIT, thick_duct_mm3 <= MAX_THICK_MM3; and result_invalid (unloaded fan or duct missing from the solver grid) = 1."""
 import os, sys, json, re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from geom import paths as PA                                                       # design directory duct/out/d/<id>/ (frozen legacy designs fall back to the flat duct/out/<name>_* files)
-PASSAGE30_TOL = float(os.environ.get("PASSAGE30_TOL", 150.0))
+PASSAGE30_CAP = float(os.environ.get("PASSAGE30_CAP", 350.0))                          # hard cap on the 30 degree passage overhang area (mm2); the target itself is now an objective (option B, GEOMETRY_SEARCH_V2.md): 150 is unreachable in this space (min 190), 350 admits 136 of 138 built designs
 PASSAGE_TOL = float(os.environ["PASSAGE_TOL"]) if os.environ.get("PASSAGE_TOL") else None            # optional hard limit on the 45 degree passage area (R5.2 says 0; the single duct cannot reach it)
 WASH_LIMIT = float(os.environ["WASH_LIMIT"]) if os.environ.get("WASH_LIMIT") else None
 WASH_WEIGHT = float(os.environ.get("WASH_WEIGHT", 0.5))
 MASS_WEIGHT = float(os.environ.get("MASS_WEIGHT", 0.0))                              # off by default
 MAX_THICK = float(os.environ["MAX_THICK_MM3"]) if os.environ.get("MAX_THICK_MM3") else None
 DIRECTIONS = {"cooling_power": "max", "uniformity8": "max", "hotend_wash": "min", "clearance_mm": "max", "support_outside_mm2": "min"}      # reported objectives
-SEARCH_OBJECTIVES = {"net_score": "max", "uniformity8": "max", "support_outside_mm2": "min"}
+SEARCH_OBJECTIVES = {"net_score": "max", "uniformity8": "max", "passage30_mm2": "min"}
 SCALES = {"passage_overhang30_mm2": 150.0, "passage_overhang45_mm2": 150.0, "flow_Q_L_s": 0.6, "clearance_mm": 3.0, "lowest_above_tip_mm": 0.5, "exit_area_mm2": 40.0, "hotend_wash": 1.0, "thick_duct_mm3": 200.0, "result_invalid": 1.0}
 def jload(path):
     with open(path) as f: return json.load(f)
 def base_path(name, scen): return "runs/duct_%s_%s_0.5" % (name, os.environ.get("CONE_TAG", "cone12")) if scen == "cone" else "runs/duct_%s_0.5_g0.3" % name
 def geometry_constraints(o30, o45, clearance, lowest, exit_area):
     """the constraints that are known before any sim, as {name: amount over the limit}"""
-    con = {"passage_overhang30_mm2": o30 - PASSAGE30_TOL, "clearance_mm": 3.0 - clearance, "lowest_above_tip_mm": 0.5 - lowest, "exit_area_mm2": 40.0 - exit_area}
+    con = {"passage_overhang30_mm2": o30 - PASSAGE30_CAP, "clearance_mm": 3.0 - clearance, "lowest_above_tip_mm": 0.5 - lowest, "exit_area_mm2": 40.0 - exit_area}
     if PASSAGE_TOL is not None: con["passage_overhang45_mm2"] = o45 - PASSAGE_TOL
     return con
 def normalise(con): return {k: v / SCALES.get(k, 1.0) for k, v in con.items()}
@@ -57,7 +57,7 @@ def evaluate(name, scen="cone"):
           "info": {"duct_mm3": met.get("duct_mm3"), "thick_mm3": met.get("thick_mm3"), "bond_mm3": met.get("overlap_mm3"), "passage45_mm2": O["45"]["passage_mm2"], "passage30_mm2": O["30"]["passage_mm2"], "aim_low_share": M.get("aim", {}).get("low_share"), "ring_inward_flux_L_s": M.get("radial_aim", {}).get("total_inward_flux_L_s"), "ring_low_share": M.get("radial_aim", {}).get("low_share_total"), "front_weakest3_over_mean": M.get("front_coverage", {}).get("over_mean"), "aim_flux_height_mm": M.get("aim", {}).get("flux_height_mm"),
                    "heatsink_wash_speed": M["heatsink_wash"]["mean_speed"], "hotend_cp06": M["hotend_wash"]["mean_cp06"], "band_mean_speed": M["band_mean_speed"], "cooling_power_0.5": M["cooling_power_0.5"], "cooling_power_0.8": M["cooling_power_0.8"], "uniformity8_cp06": M["uniformity8_cp06"], "Q": Q, "dP": M.get("fan", {}).get("dP_Pa"), "exit_area_mm2": area}}
     return ev
-def search_values(ev): return tuple(ev["net_score"] if k == "net_score" else ev["objectives"][k] for k in SEARCH_OBJECTIVES)
+def search_values(ev): return tuple(ev["net_score"] if k == "net_score" else ev["info"][k] if k == "passage30_mm2" else ev["objectives"][k] for k in SEARCH_OBJECTIVES)
 if __name__ == "__main__":
     r = evaluate(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "cone"); print(json.dumps(r, indent=1))
     print("score %s [%s]: net %.3f | " % (r["name"], r["scenario"], r["net_score"]) + " ".join("%s %.3g" % kv for kv in r["objectives"].items()) + " | " + ("FEASIBLE" if r["feasible"] else "INFEASIBLE%s: " % (" (INVALID RESULT: %s)" % ",".join(r["invalid"]) if r["invalid"] else "") + ", ".join("%s +%.3g" % (k, r["constraints"][k]) for k in r["violated"])))

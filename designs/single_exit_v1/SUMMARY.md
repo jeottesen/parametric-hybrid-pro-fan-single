@@ -1,5 +1,7 @@
 # Single-exit low duct (v1): where it's been, where it's at, where it could go
 
+> **Status note (2026-11-08):** this is the archive snapshot of 2026-11-04. Still valid: the candidates d0-d4 (settled runs with the duct in the geometry), the frames and conventions below, the stock/Pro analysis. **Superseded or corrected since:** (1) 30 of the 56 completed trials of the 60-trial search ran without the duct in the CFD geometry (`results/TRIALS_VALIDITY.md`; the best valid value equals the best overall, so d0-d4 stand, but the "about 6 near-zero-airflow designs" note and any statistics of that search do not); (2) "STL only, no STEP" and "ruled lofts leave facets, no fillets" are out of date (STEP export, direct exact meshes, fillets, flange options exist); (3) the d0 3D wall is thinner than the 2D check said (0.38 mm minimum, legacy shear); (4) "Where it could go" was done or replaced: see `../HANDOFF.md`, `../split_duct_v0/results/REFOLD_BATCH.md`, `duct/LEGACY.md`. This archive is committed on branch `hybrid-v2-airflow`.
+
 A parametric print-cooling duct for ONE nozzle (E3D V6, 0.6 mm, BigBox Hybrid printhead with a single hotend), built from a CadQuery file driven by a JSON of parameters, fused to the stock Hybrid mount's fixed base so it prints as ONE part. Evaluated with OpenLB (lattice-Boltzmann, isolated-fan model, STL + Bouzidi curved walls), sliced with headless OrcaSlicer, searched with Optuna.
 
 Date of this snapshot: 2026-11-04. Everything here was produced in the worktree `worktrees/hybrid-fan-airflow-hybrid-v2` (branch `hybrid-v2-airflow`, local repo, nothing committed or pushed from this work).
@@ -21,17 +23,16 @@ Date of this snapshot: 2026-11-04. Everything here was produced in the worktree 
 8. **Optuna.** An 8-trial tryout, then an overnight 60-trial, 3-objective study (`results/trials.csv`, `results/optuna_s1.db`, `results/overnight_report.md`): maximise first-layer speed (mean speed 0-1 mm above the bed, r 3-12 mm), uniformity (weakest/strongest quadrant) and heater-block clearance; hard limits clearance >= 3.0 mm, duct >= 0.5 mm above the tip, no clash with any other part. 15 Latin-hypercube trials then TPE. Top candidates re-run settled (0.06 s) and sliced.
 
 ## Where it is now: the five candidates
-Settled 0.06 s OpenLB runs, isolated fan at 100 %. Speeds in m/s. Slice = Orca, best orientation (ring plate flat), 0.6 mm nozzle assumptions from the printer repo.
+Settled 0.06 s OpenLB runs, isolated fan at 100 %. Speeds in m/s. Slice = Orca, ring plate flat, normal supports on the build plate only (`designs/split_duct_v0/results/SLICER_PROFILE.md`).
 
 | name | what | first-layer | uniformity | clearance mm | Q L/s @ Pa | ring / tip8 / probe | support, time, g |
 |---|---|---|---|---|---|---|---|
-| d4 | baseline (s1 lifted) | 0.94 | 0.30 | 3.0 | 0.82 @ 61 | 2.61 / 3.71 / 4.11 | 24.0 %, 1 h 05, 14.1 |
-| **d0** | best first-layer speed | **1.05** | 0.32 | 3.6 | 0.86 @ 59 | 2.57 / 3.96 / 4.21 | 22.6 %, 1 h 04, 13.9 |
-| **d1** | best uniformity | 0.74 | **0.56** | 4.3 | 0.96 @ 54 | 2.24 / 2.92 / 3.72 | 24.4 %, 1 h 05, 14.4 |
-| **d2** | most clearance | 0.75 | 0.54 | **6.1** | 1.00 @ 52 | 2.13 / 3.05 / 3.59 | 21.7 %, 1 h 02, 13.7 |
-| d3 | runner-up, with a splitter | 0.98 | 0.28 | 3.9 | 0.81 @ 62 | 2.27 / 3.61 / 3.74 | 25.5 %, 1 h 09, 14.5 |
+| d4 | baseline (s1 lifted) | 0.94 | 0.30 | 3.0 | 0.82 @ 61 | 2.61 / 3.71 / 4.11 | 3.1 %, 51 min, 12.4 |
+| **d0** | best first-layer speed | **1.05** | 0.32 | 3.6 | 0.86 @ 59 | 2.57 / 3.96 / 4.21 | 2.4 %, 50 min, 12.3 |
+| **d1** | best uniformity | 0.74 | **0.56** | 4.3 | 0.96 @ 54 | 2.24 / 2.92 / 3.72 | 3.0 %, 52 min, 12.6 |
+| **d2** | most clearance | 0.75 | 0.54 | **6.1** | 1.00 @ 52 | 2.13 / 3.05 / 3.59 | 6.1 %, 52 min, 12.7 |
+| d3 | runner-up, with a splitter | 0.98 | 0.28 | 3.9 | 0.81 @ 62 | 2.27 / 3.61 / 3.74 | 2.8 %, 51 min, 12.6 |
 
-> Correction 2026-11-06: the "support, time, g" column comes from the old Orca profile and a counter that included retraction pushes. With the fixed profile (normal supports, build plate only, 45 deg): d0 2.4 %, 50 min, 12.3 g; d1 3.0 %, 52 min, 12.6 g; d2 6.1 %, 52 min, 12.7 g; d3 2.8 %, 51 min, 12.6 g; d4 3.1 %, 51 min, 12.4 g; none of it inside the passages. See `designs/split_duct_v0/results/SLICER_FIXES_AND_RESULTS.md`.
 
 References on the same metrics (older quick runs, `results/metrics/`): Pro 0.30 / 0.11, BB Dual (semicircle shroud) 0.64 / 0.29, stock Hybrid 0.75 / 0.08 (first-layer / uniformity). The stock Hybrid is a dual-hotend design and is not the right comparison for a single V6; the Pro and BB Dual are.
 

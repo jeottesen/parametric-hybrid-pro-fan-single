@@ -1,5 +1,7 @@
 # Geometry-only search for support-free passages (2026-11-07)
 
+> **Historical:** this search ran in the LEGACY path space (legacy sweep, 150 mm2 target); its candidates w55 / w138 / w126 are legacy-path designs (w55 has a small fold, -0.45 mm). Superseded by `GEOMETRY_SEARCH_V2.md` (bezier3d space, fold-free, solved exit placement), which found that 150 mm2 is not reachable (minimum 190) and led to the passage-overhang objective.
+
 `duct/search_v2.py geometry 150`: 146 complete trials, 4 rejected (clearance), about 10 s each, no sims. Study `geometry` in `geometry_search/search_v2.db`; params `geometry_search/params/w<N>.json`, overhang numbers `geometry_search/overhang/`, log `geometry_search/search_v2.log`.
 Objectives: passage overhang area at 45 degrees (min), outside overhang at 45 degrees (min), heater-block clearance (max, capped 8). Space: exit position and size, leads, contraction start and exponent, wall, floor wall, exit lip, floor radius,
 section exponent n (0 rect, 3, 4, 6; flat roof only), roof style (flat / gable / teardrop) with taper, ramp end, flat top, slope. Start: d0 as trial 0, then 20 random, then multivariate TPE.

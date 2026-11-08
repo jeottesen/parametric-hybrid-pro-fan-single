@@ -1,5 +1,7 @@
 # Geometry-search candidates in the sim (flat bed and 45 degree cone), 2026-11-07
 
+> **Historical:** sims of the three legacy-path candidates of `GEOMETRY_SEARCH.md` (valid, duct present). Result that still stands: optimising overhang alone costs airflow (w138 and w126 lose 40-60 % of the cooling power). Current reference designs: `REFOLD_BATCH.md`.
+
 The three candidates of `GEOMETRY_SEARCH.md` (optimised for overhang only, never simulated before), settled 0.06 s runs, same fan model and metrics as `CONE_VS_FLAT.md` (`duct/run_geo_sims.sh`, `sim/post_v2.py`, `duct/score_v2.py`). d0 for reference.
 A first launch failed at the boolean step because the copied param files still carried the search's `name` field; fixed and rerun (no results from the failed launch).
 

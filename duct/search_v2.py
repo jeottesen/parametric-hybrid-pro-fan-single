@@ -1,9 +1,9 @@
 """Optuna search over base v2 bezier3d duct designs with the v2 scoring (duct/score_v2.py, duct/search_space.py). Two stages, one study each:
   geometry  (no sim, about 15 s per trial): objectives passage overhang under 30 deg (min), outside overhang under 45 deg (min), heater-block clearance (max, capped 8). Infeasible geometry (fold, clash, clearance) COMPLETES the trial with worst-case
             values, so the sampler learns where the feasible region is (rejects are never silently dropped or counted as feasible).
-  full      (sim, about 15 min per trial at 0.036 s on the cone): the 3 search objectives of score_v2 (net_score max, uniformity8 max, support_outside_mm2 min); the 30 deg passage area, flow, clearance, tip height and exit area are Optuna constraints
+  full      (sim, about 15 min per trial at 0.036 s on the cone): the 3 search objectives of score_v2 (net_score max, uniformity8 max, passage30_mm2 min); the 30 deg passage area cap (350), flow, clearance, tip height and exit area are Optuna constraints
             (normalised, <= 0 feasible). Designs with an infeasible geometry are not simulated.
-usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), PHYS_T, PASSAGE30_TOL, SEARCH_WORKER (0, 1, ...: parallel workers share the same study and must have different ids; start worker 0 first so only it enqueues the baseline); create duct/out/STOP to end a chunk.
+usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), PHYS_T, PASSAGE30_CAP, SEARCH_WORKER (0, 1, ...: parallel workers share the same study and must have different ids; start worker 0 first so only it enqueues the baseline); create duct/out/STOP to end a chunk.
 Two workers on the 4 cores (cores 0,1 and 2,3): <total_trials> counts ALL trials of the study, running ones included, so the workers stop together (an overshoot of at most workers - 1 trials).
 Chunked (background tasks die after 2 h): each call continues the same study (duct/out/search_v2.db); the sampler seed changes per chunk so a restart does not replay the same random start-up trials. A trial's spec is kept in duct/out/search/<study>/<name>.json
 (a copy is in duct/params/ only while the pipeline runs); a design is identified by spec.design_id. Nothing here runs by itself; the first call is the owner's decision."""
@@ -62,9 +62,9 @@ def objective_full(trial):
     if not ok:                                                                               # infeasible geometry: recorded as infeasible (violation 1 = one full scale), not pruned and not feasible
         trial.set_user_attr("reject", code); set_cons(trial, {"rejected": 1.0}); trial.set_user_attr("simulated", False); log("trial %d REJECT %s" % (trial.number, code)); clean(name); return worst_full()
     gc = score_v2.normalise(score_v2.geometry_constraints(info["o30"], info["o45"], info["clearance"], info["lowest"], score_v2.exit_area_of(name, P)))
-    if any(v > 0 for v in gc.values()):                                                      # not simulated: worst-case objectives except the outside overhang we know; the violation guides the sampler
+    if any(v > 0 for v in gc.values()):                                                      # not simulated: worst-case objectives except the passage overhang we know; the violation guides the sampler
         set_cons(trial, gc); trial.set_user_attr("simulated", False); log("trial %d geometry infeasible (%s): not simulated" % (trial.number, ",".join(k for k, v in gc.items() if v > 0)))
-        w = list(worst_full()); w[2] = info["out45"]; clean(name); return tuple(w)
+        w = list(worst_full()); w[2] = info["o30"]; clean(name); return tuple(w)           # the 3rd objective is the 30 degree passage overhang, known without a sim
     subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, SCENARIO=SC, PHYS_T=os.environ.get("PHYS_T", "0.036"), REUSE_GEOMETRY="1"), capture_output=True, text=True)
     try: ev = score_v2.evaluate(name, SC)
     except Exception as ex: trial.set_user_attr("reject", "sim/score failed: %s" % ex); set_cons(trial, {"rejected": 1.0}); clean(name); log("trial %d sim failed: %s" % (trial.number, ex)); return worst_full()
