@@ -234,10 +234,17 @@ def _ears(O0, Rr, E, with_roof, stub=0.05):
     return O, F, R2
 def wire(pts): return cq.Wire.makePolygon([cq.Vector(*(p + NOZ)) for p in pts], close=True)
 
+def station_ts(P):
+    """loft stations along the path. legacy: uniform in t plus the flange stations (frozen: reproduces d0). bezier3d: uniform in ARC LENGTH (n_stations of them, so a tight bend is not under-sampled where the path is slow in t),
+    plus the flange stations, with any arc station closer than MIN_GAP mm of path to a flange station (or to t=0 / t=1) dropped, so there are no near-duplicate stations."""
+    pr = prm(P); n = P["n_stations"]; Fl = P.get("flange"); fl = sorted(set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist())) if Fl else []
+    if pr["mode"] == "legacy": return sorted(set(np.linspace(0, 1, n).tolist()) | set(fl))
+    ts_, H, Nf, Sd, Us = _frames3d(P); L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(H, axis=0), axis=1))]); at = lambda t: float(np.interp(t, ts_, L)); MIN_GAP = 0.6
+    must = sorted(set([0.0, 1.0] + fl)); arc = np.interp(np.linspace(0, L[-1], n), L, ts_).tolist()
+    return sorted(set(must + [t for t in arc if all(abs(at(t) - at(m)) >= MIN_GAP for m in must)]))
 def station_specs(P):
     """The stations of the two lofts, in loft order, as (t, section_pts kwargs): (outer, air). build() lofts exactly these; duct/geom/invariants.py checks exactly these (fold predictor)."""
-    pr = prm(P); n = P["n_stations"]; ts = np.linspace(0, 1, n); Fl = P.get("flange"); ov = P.get("overlap", 0.0)
-    to = sorted(set(ts.tolist()) | (set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist()) if Fl else set()))
+    pr = prm(P); to = station_ts(P); ts = np.linspace(0, 1, P["n_stations"]).tolist() if pr["mode"] == "legacy" else to; ov = P.get("overlap", 0.0)       # legacy: the air loft keeps its plain uniform stations (frozen, reproduces d0 exactly)
     outer = ([(0.0, dict(grow=True, ext=-ov))] if ov else []) + [(t, dict(grow=True)) for t in to]
     lip = pr["lip"]; has_lip = lip > 0.05                                         # air: starts behind the entry plane; exit lip = quarter-circle flare of radius lip_r (stations back from the exit face), then an extension past the exit
     air = [(0.0, dict(ext=-(ov + 0.6)))] + ([(0.0, dict(ext=-ov))] if ov else []) + [(t, {}) for t in (ts[:-1] if has_lip else ts)]
@@ -257,6 +264,23 @@ def build(P):
         parts["fins"] = loft(wires)
     return parts
 
+def wall_report(P, nt=90, ninterp=14, t_lo=0.03, t_hi=0.97):
+    """True 3D wall thickness: distance from points on the passage surface to the nearest point on the OUTER ruled surface (strips between consecutive outer stations, densified along each outline edge). The 2D section check measures
+    in the section plane and misses thinning from shear (legacy sweeps, up to 58 deg) and tilt (aimed bezier3d). Passage points are taken at t in [t_lo, t_hi] (the open ends are excluded). Returns dict(min, p1, p05, share_below_1mm, n)."""
+    from scipy.spatial import cKDTree
+    so, sa = station_specs(P); O = [np.array(section_pts(P, t, **kw)) for t, kw in so]; pts = []
+    def edges(A, h=0.4):                                                           # points along every outline edge, at most h mm apart
+        B = np.roll(A, -1, axis=0); out = []
+        for a, b in zip(A, B):
+            k = max(1, int(np.ceil(np.linalg.norm(b - a) / h))); out.append(a + (b - a) * (np.arange(k) / k)[:, None])
+        return np.concatenate(out)
+    for k in range(len(O) - 1):
+        if len(O[k]) != len(O[k + 1]): continue
+        for a in np.linspace(0, 1, ninterp): pts.append(edges(O[k] + (O[k + 1] - O[k]) * a))
+    tree = cKDTree(np.concatenate(pts)); Q = []
+    for t in np.linspace(t_lo, t_hi, nt): Q.append(edges(np.array(section_pts(P, t)), 1.0))
+    d = tree.query(np.concatenate(Q))[0]
+    return {"min": float(d.min()), "p05": float(np.percentile(d, 0.5)), "p1": float(np.percentile(d, 1)), "share_below_1mm": float((d < 1.0).mean()), "n": int(len(d))}
 def report(P):
     """cheap numbers per station: roof rise, roof tilt, in-plane print-up, and whether the roof is on the -u side"""
     rows = []

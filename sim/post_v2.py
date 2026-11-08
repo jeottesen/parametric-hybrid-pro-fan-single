@@ -10,6 +10,8 @@ surface profile from the nozzle axis (flat: s = horizontal radius). SURFACE BAND
   hotend_wash      same shell around ALL four V6 parts incl. the heat sink (3, 0, 1, 2): clogs/heat creep come from air on the hot end, so this is the penalty term (mean speed, mean speed^0.6, ratio to the band);
                    heatsink_wash = the heat-sink-only shell
   aim              share of the toward-nozzle flux through the plane 6 mm from the nozzle axis (middle 28 mm) that is below 2.5 mm above the usual bed plane ("low_share"), and the flux-weighted height of that jet
+  radial_aim       for two or more jets (the plane measure above only sees the fan-side jet): inward flow through a ring of radius 6 mm around the nozzle axis, per 45 degree sector (L/s), its share below 2.5 mm above the usual bed plane, and the totals
+  front_coverage   weakest three ADJACENT sectors: min over the 8 rolling windows of the mean band cooling power (speed^0.6), and that over the overall mean; a split duct has to lift this, uniformity8 alone only compares extremes
   Q, dP            from fan_state.txt (last line: Q L/s, dP Pa) when given
 Speeds in m/s with the project's 75 m/s per lattice unit scale (relative numbers; the bed/cone no-slip layer lowers the lowest cells, so compare designs, not absolutes)."""
 import sys, os, json, math, argparse
@@ -55,6 +57,12 @@ for key, parts in (("hotend_wash", (3, 0, 1, 2)), ("heatsink_wash", (2,))):
 # aim: flux through the plane y = nozzle + 6 mm, toward the nozzle, by height above the usual bed plane (the print-top level)
 bedf = M.get("bed_z_flat", bed); j = int(np.argmin(abs(Y - (nyy + 6.0)))); ii = np.abs(X - nxx) <= 14; F = np.where(solid[ii][:, j, :], 0.0, -(uy[ii][:, j, :] * S)); F = np.where(F > 0, F, 0.0); zz1 = Z - bedf
 out["aim"] = {"low_share": float(F[:, zz1 < 2.5].sum() / F.sum()), "flux_height_mm": float((F * zz1[None, :]).sum() / F.sum()), "plane_y_mm": 6.0}
+# ring measure (two or more jets): inward flux through the cylinder r = 6 mm about the nozzle axis, by azimuth sector
+RR = 6.0; th = np.radians(np.arange(0, 360, 360 / 128.0)); xi = np.clip(np.rint((nxx + RR * np.cos(th) - X[0]) / dx).astype(int), 0, nx - 1); yi = np.clip(np.rint((nyy + RR * np.sin(th) - Y[0]) / dx).astype(int), 0, ny - 1)
+ur = -(ux[xi, yi, :] * np.cos(th)[:, None] + uy[xi, yi, :] * np.sin(th)[:, None]) * S; ur = np.where(solid[xi, yi, :], 0.0, np.maximum(ur, 0.0)); cell = dx * (RR * math.radians(360 / 128.0)) * 1e-3          # mm2 x m/s x 1e-3 = L/s
+secr = (((np.degrees(th) + 22.5) // 45) % 8).astype(int); low = (Z - bedf) < 2.5; flux = [float(ur[secr == k].sum() * cell) for k in range(8)]; lowf = [float(ur[secr == k][:, low].sum() * cell) for k in range(8)]
+out["radial_aim"] = {"ring_mm": RR, "sector_inward_flux_L_s": flux, "sector_low_share": [lf / f if f > 0 else 0.0 for lf, f in zip(lowf, flux)], "total_inward_flux_L_s": float(sum(flux)), "low_share_total": float(sum(lowf) / max(sum(flux), 1e-12))}
+win = [float(np.mean([sp6[(k + j) % 8] for j in range(3)])) for k in range(8)]; allm = float(np.nanmean(sp6)); out["front_coverage"] = {"weakest3_cp06": float(np.nanmin(win)), "weakest3_start_sector": int(np.nanargmin(win)), "over_mean": float(np.nanmin(win) / allm)}
 if a.fan and os.path.exists(a.fan):
     q = [l for l in open(a.fan).read().split("\n") if l.strip()][-1].split(); out["fan"] = {"Q_L_s": float(q[0]), "dP_Pa": float(q[1])}
 sys.path.insert(0, os.path.join(ROOT, "duct")); from geom import invariants as INV
@@ -66,5 +74,6 @@ out["design_id"] = a.design_id; out["invalid"] = [{"code": v.code, "message": v.
 json.dump(out, open(B + ".metrics_v2.json", "w"), indent=1)
 for v in viol: print("INVALID RESULT %s: %s" % (v.code, v.message))
 print("%s [%s]: band %d cells | mean speed %.2f m/s | cooling power p0.5 %.3f p0.6 %.3f p0.8 %.3f | uniformity8 %.2f (cp0.6 %.2f) | nozzle wash %.2f m/s (%.2f x band)%s" % (os.path.basename(B), out["scenario"], out["band"]["cells"], out["band_mean_speed"], out["cooling_power_0.5"], out["cooling_power_0.6"], out["cooling_power_0.8"], out["uniformity8"], out["uniformity8_cp06"], out["nozzle_wash"]["mean_speed"], out["nozzle_wash"]["ratio_to_band"], (" | Q %.2f L/s @ %.0f Pa" % (out["fan"]["Q_L_s"], out["fan"]["dP_Pa"])) if "fan" in out else ""))
+print("ring r=6: inward flow %.2f L/s, %.0f %% of it below 2.5 mm | weakest 3 adjacent sectors: cp0.6 %.2f (%.2f x mean, sectors starting at %d x 45 deg)" % (out["radial_aim"]["total_inward_flux_L_s"], 100 * out["radial_aim"]["low_share_total"], out["front_coverage"]["weakest3_cp06"], out["front_coverage"]["over_mean"], out["front_coverage"]["weakest3_start_sector"]))
 print("hotend wash (nozzle+break+block+heat sink): %.2f m/s, cp0.6 %.3f, %.2f x band | heat sink alone %.2f m/s | jet at 6 mm: %.0f %% below 2.5 mm, flux height %.1f mm" % (out["hotend_wash"]["mean_speed"], out["hotend_wash"]["mean_cp06"], out["hotend_wash"]["ratio_to_band"], out["heatsink_wash"]["mean_speed"], 100 * out["aim"]["low_share"], out["aim"]["flux_height_mm"]))
 print("sector speeds (+X, +X+Y, +Y, ... counter-clockwise from +X):", " ".join("%.2f" % s for s in ss))

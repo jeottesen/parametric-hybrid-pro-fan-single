@@ -32,7 +32,8 @@ def read_fit(name):
     if os.path.exists(fj): j = jload(fj); return j["clearance_heater_block_mm"], j["lowest_above_tip_mm"]
     fit = open("duct/out/%s_fit.log" % name).read(); return float(re.search(r"heater block ([\d.]+) mm", fit).group(1)), float(re.search(r"lowest point ([\d.]+) mm", fit).group(1))
 def exit_area_of(name, P):
-    e = P["exit"]; area = e["w"] * e["h"]; ck = "duct/out/%s_check.log" % name                     # real outline area from duct/check_v2.py (rounded / roofed / aimed exits differ from w x h)
+    e = P["exit"]; area = e["w"] * e["h"]; cj = "duct/out/%s_check.json" % name; ck = "duct/out/%s_check.log" % name       # real outline area from duct/check_v2.py (rounded / roofed / aimed exits differ from w x h)
+    if os.path.exists(cj): return float(jload(cj)["exit_area_mm2"])
     if os.path.exists(ck):
         mm = re.search(r"exit area ([\d.]+) mm2", open(ck).read()); area = float(mm.group(1)) if mm else area
     return area
@@ -51,7 +52,7 @@ def evaluate(name, scen="cone"):
     invalid = M.get("invalid", [])                                                          # sim/post_v2.py: unloaded fan or duct missing from the solver grid: the numbers are meaningless
     if invalid: con["result_invalid"] = 1.0
     ev = {"name": name, "scenario": scen, "net_score": net, "invalid": [v["code"] for v in invalid], "objectives": obj, "constraints": con, "constraints_norm": normalise(con), "feasible": all(v <= 0 for v in con.values()), "violated": [k for k, v in con.items() if v > 0],
-          "info": {"duct_mm3": met.get("duct_mm3"), "thick_mm3": met.get("thick_mm3"), "bond_mm3": met.get("overlap_mm3"), "passage45_mm2": O["45"]["passage_mm2"], "passage30_mm2": O["30"]["passage_mm2"], "aim_low_share": M.get("aim", {}).get("low_share"), "aim_flux_height_mm": M.get("aim", {}).get("flux_height_mm"),
+          "info": {"duct_mm3": met.get("duct_mm3"), "thick_mm3": met.get("thick_mm3"), "bond_mm3": met.get("overlap_mm3"), "passage45_mm2": O["45"]["passage_mm2"], "passage30_mm2": O["30"]["passage_mm2"], "aim_low_share": M.get("aim", {}).get("low_share"), "ring_inward_flux_L_s": M.get("radial_aim", {}).get("total_inward_flux_L_s"), "ring_low_share": M.get("radial_aim", {}).get("low_share_total"), "front_weakest3_over_mean": M.get("front_coverage", {}).get("over_mean"), "aim_flux_height_mm": M.get("aim", {}).get("flux_height_mm"),
                    "heatsink_wash_speed": M["heatsink_wash"]["mean_speed"], "hotend_cp06": M["hotend_wash"]["mean_cp06"], "band_mean_speed": M["band_mean_speed"], "cooling_power_0.5": M["cooling_power_0.5"], "cooling_power_0.8": M["cooling_power_0.8"], "uniformity8_cp06": M["uniformity8_cp06"], "Q": Q, "dP": M.get("fan", {}).get("dP_Pa"), "exit_area_mm2": area}}
     return ev
 def search_values(ev): return tuple(ev["net_score"] if k == "net_score" else ev["objectives"][k] for k in SEARCH_OBJECTIVES)

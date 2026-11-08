@@ -15,6 +15,10 @@ class TestPipeline(unittest.TestCase):
         self.assertAlmostEqual(inv["metrics"]["print_mm3"], 10526.0, delta=0.005 * 10526)
         oh = jload("duct/out/v2_d0_flat_overhang.json")["overhang"]; self.assertAlmostEqual(oh["45"]["passage_mm2"], 345.3, delta=0.01 * 345.3); self.assertAlmostEqual(oh["45"]["outside_mm2"], 375.7, delta=0.01 * 375.7)
         fit = jload("duct/out/v2_d0_flat_fit.json"); self.assertAlmostEqual(fit["clearance_heater_block_mm"], 3.6, delta=0.15); self.assertAlmostEqual(fit["lowest_above_tip_mm"], 0.6, delta=0.05)
+    def test_manifest_collects_the_stage_results(self):
+        r = subprocess.run([LBM, "-I", os.path.join(ROOT, "duct/manifest.py"), "v2_d0_flat", "cone"], capture_output=True, text=True, cwd=ROOT); self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        M = jload("duct/out/v2_d0_flat_cone_manifest.json"); self.assertTrue(M["design_id"]); self.assertTrue(M["geometry_matches_spec"], "the geometry on disk must be the one built from the current spec"); self.assertFalse(M["stale"])
+        for k in ("check", "invariants", "fit", "overhang"): self.assertEqual(M["stages"][k]["status"], "present", k)
     def test_folded_design_is_stopped_before_the_boolean_step(self):
         r = run_geometry("v2_cmb_c30"); self.assertNotEqual(r.returncode, 0, "a folded design must stop the run"); text = r.stdout + r.stderr
         self.assertTrue("FOLD" in text or "FAILED at check" in text, text[-400:])

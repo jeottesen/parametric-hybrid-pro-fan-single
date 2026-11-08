@@ -1,4 +1,5 @@
 #!/bin/bash
+# LEGACY: old loop for pro_like designs (no invariants, no design ids); use duct/quick_v2.sh. See duct/LEGACY.md.
 # STOCK-STYLE variant of quick.sh (duct/stock_like_cq.py + build_stock_like.py, stock design pose, stock baselines).
 # Quick-and-dirty loop for one duct design: build -> watertight base+duct -> Orca sweep -> fluid STL -> short OpenLB run (0.036 s) -> metrics.
 # usage: duct/quick.sh <name> [cores=0,1] [threads=2]    (params in duct/params/<name>.json; everything runs under bin/guard; results in duct/out/<name>_summary.txt)

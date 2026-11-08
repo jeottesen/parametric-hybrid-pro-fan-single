@@ -27,6 +27,17 @@ class TestBuilder(unittest.TestCase):
     def test_fold_predictor_is_sensitive_to_the_yaw_limit(self):
         P = params("v2_cmb_c20x"); P["path"]["yaw_rate_k"] = 1.0                                       # no effective limit: the original bezier3d behaviour that folded the flange
         self.assertTrue(self.I.fold_report(P)[0], "removing the yaw-rate limit must bring the fold back (regression guard for the path layer)")
+    def test_3d_wall_report(self):
+        w = self.b.wall_report(params("v2_cmb_c20x")); self.assertGreaterEqual(w["p1"], 0.8); self.assertGreaterEqual(w["min"], 0.5)
+        w = self.b.wall_report(params("v2_geo_w55")); self.assertLess(w["min"], 0.5, "the folded w55 outer surface must show a very thin wall in 3D (the 2D check said 1.38 mm)")
+        w = self.b.wall_report(params("v2_d0_flat")); self.assertLess(w["min"], 1.2, "the legacy shear makes the true wall thinner than the 2D 1.2 mm")
+        # the 2D check cannot see it: nominal wall 2.0 / floor lip 1.2 -> 3D minimum 0.38 mm (d0), recorded here as the reason this check exists
+    def test_stations_arc_length_and_deduped_for_bezier3d(self):
+        import numpy as np
+        for n in ("v2_d0_b3d", "v2_cmb_c20x"):
+            P = params(n); ts = self.b.station_ts(P); ts_, H, *_ = self.b._frames3d(P); L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(H, axis=0), axis=1))]); s = np.interp(ts, ts_, L)
+            self.assertEqual(ts[0], 0.0); self.assertEqual(ts[-1], 1.0); self.assertGreaterEqual(np.diff(s).min(), 0.55, "%s has near-duplicate stations (min gap %.2f mm)" % (n, np.diff(s).min()))
+        P = params("v2_d0_flat"); self.assertEqual(self.b.station_ts(P), sorted(set(np.linspace(0, 1, P["n_stations"]).tolist()) | set(np.linspace(P["flange"]["hold"], P["flange"]["end"], 2).tolist())), "legacy stations are frozen")
     def test_builder_main_writes_its_parts(self):
         name = "zz_test_tmp"; P = params("v2_d0_flat"); P["name"] = name; pj = os.path.join(ROOT, "duct/params/%s.json" % name); out = os.path.join(ROOT, "duct/out/%s_parts" % name)
         json.dump(P, open(pj, "w"))

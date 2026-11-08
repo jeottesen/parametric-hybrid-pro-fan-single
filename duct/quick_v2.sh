@@ -35,3 +35,4 @@ step post3 $G -q --mem 3000 --time 600 --cpus $C -- $LP -I sim/post_v2.py $OUTB 
 grep -a "INVALID RESULT" duct/out/${n}_post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 duct/out/${n}_post3.log | cut -c1-300)"
 $LP -I duct/score_v2.py $n $SC | tee -a $S
+$LP -I duct/manifest.py $n $SC | tee -a $S

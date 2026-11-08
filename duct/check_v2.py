@@ -36,8 +36,13 @@ def check(name, P, ref=None):
         for k in ("outer", "air"):
             d = parts[k].val().Volume() / R[k].val().Volume() - 1; msg += " | %s vs %s %+.2f %%" % (k, ref, 100 * d)
             if abs(d) > 0.005: fails.append("%s volume differs from %s by %.2f %%" % (k, ref, 100 * d))
+    wr = b.wall_report(P); strict = P["path"].get("mode", "legacy") == "bezier3d" or bool(os.environ.get("STRICT_WALL"))             # true 3D wall (the 2D minimum above misses shear and tilt): enforced for bezier3d, reported for the frozen legacy sweeps
+    if strict and (wr["p1"] < 0.8 or wr["min"] < 0.5): fails.append("WALL_THIN: 3D wall thickness p1 %.2f mm (needs >= 0.8), min %.2f mm (needs >= 0.5); %.1f %% of passage points under 1 mm" % (wr["p1"], wr["min"], 100 * wr["share_below_1mm"]))
+    msg += " | 3D wall min %.2f p1 %.2f (%.1f %% < 1 mm)%s" % (wr["min"], wr["p1"], 100 * wr["share_below_1mm"], "" if strict else " [legacy: reported only]")
     msg += " | fold: worst advance %.2f mm" % fworst[0] + (" (%d spacing warning(s))" % len(fw) if fw else "")
     if os.environ.get("ALLOW_FOLD"): fails = [f for f in fails if not f.startswith("FOLD")]; msg += " [ALLOW_FOLD]"
+    if True:                                                                       # machine-readable result next to the printed line (nothing downstream has to regex the text)
+        os.makedirs("duct/out", exist_ok=True); json.dump({"name": name, "exit_area_mm2": float(Ax.area), "min_wall_2d_mm": float(minwall), "min_inner_mm": float(mininner), "wall_3d": wr, "fold_worst_advance_mm": float(fworst[0]), "fold_violations": len(fv), "outer_mm3": float(parts["outer"].val().Volume()), "air_mm3": float(parts["air"].val().Volume()), "failures": fails}, open("duct/out/%s_check.json" % name, "w"), indent=1)
     print(msg); [print("   FAIL:", f) for f in fails]; return not fails
 def variants():
     """one in-memory variant per v2 feature, all derived from v2_d0_flat; every one must build and pass the checks"""
