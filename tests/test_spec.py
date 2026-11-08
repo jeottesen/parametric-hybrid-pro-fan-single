@@ -33,6 +33,27 @@ class TestSpec(unittest.TestCase):
         P = params("v2_cmb_c20x"); P["exit"]["floor_wall"] = 1.2; P["exit"]["lip_r"] = 0.8
         with self.assertRaises(S.SpecError) as c: S.validate(P)
         self.assertEqual(c.exception.code, "RANGE")
+    def test_exit_placement_rules(self):
+        P = params("v2_cmb_c20x"); y = P["exit"].pop("y"); P["exit"]["place"] = {"clearance_mm": 4.5}; S.validate(P)
+        Q = copy.deepcopy(P); Q["exit"]["y"] = y
+        with self.assertRaises(S.SpecError) as c: S.validate(Q)
+        self.assertEqual(c.exception.code, "MODE_INVALID", "exit.y and exit.place together are ambiguous")
+        Q = copy.deepcopy(P); Q["exit"]["place"]["clearance_mm"] = 2.0
+        with self.assertRaises(S.SpecError) as c: S.validate(Q)
+        self.assertEqual(c.exception.code, "RANGE", "a clearance target under 3.2 mm (limit 3.0) is refused")
+        Q = copy.deepcopy(P); del Q["exit"]["place"]
+        with self.assertRaises(S.SpecError) as c: S.validate(Q)
+        self.assertEqual(c.exception.code, "MISSING")
+        Q = copy.deepcopy(P); Q["path"]["mode"] = "legacy"; Q["path"].pop("aim", None)
+        with self.assertRaises(S.SpecError) as c: S.validate(Q)
+        self.assertEqual(c.exception.code, "MODE_INVALID", "placement needs the bezier3d path")
+    def test_gusset_needs_bezier3d(self):
+        P = params("v2_d0_flat"); P["flange"]["gusset"] = {"slope_deg": 50}
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "MODE_INVALID")
+        P = params("v2_cmb_c20x"); P["flange"]["gusset"] = {"slope_deg": 20}
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "RANGE")
     def test_design_id_identity(self):
         P = params("v2_cmb_c20x"); a = S.design_id(P); Q = copy.deepcopy(P); Q["name"] = "other"; Q["note"] = "x"
         self.assertEqual(a, S.design_id(Q), "name and note must not change the identity")
@@ -53,6 +74,9 @@ class TestSearchSpace(unittest.TestCase):
     def test_lip_never_a_knife_edge(self):
         for i in range(500):
             v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c); e = P["exit"]; self.assertGreaterEqual(e["floor_wall"] - e["lip_r"], 1.0 - 1e-9)
+    def test_search_specs_solve_the_exit_distance(self):
+        for i in range(50):
+            v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c); self.assertNotIn("y", P["exit"], "the exit distance is solved from the clearance target, not searched"); self.assertEqual(P["exit"]["place"]["clearance_mm"], round(v["clearance_mm"], 4))
     def test_baseline_trial_inside_the_space(self):
         b = SS.baseline_trial()
         for k, (lo, hi) in SS.SPACE.items(): self.assertTrue(lo - 1e-9 <= b[k] <= hi + 1e-9, "baseline %s = %s outside %s" % (k, b[k], (lo, hi)))

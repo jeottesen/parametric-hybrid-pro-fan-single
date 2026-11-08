@@ -18,7 +18,7 @@ class TestSearch(unittest.TestCase):
         return self.optuna.create_study(study_name=name, directions=["maximize", "maximize", "minimize"], storage=storage, load_if_exists=True, sampler=self.SV.make_sampler(n_done))
     def toy_objective(self, trial):
         import search_space as SS
-        v, c = SS.suggest(trial); self.SV.set_cons(trial, {"overhang": (v["exit_h"] - 4.5) / 1.5, "clearance": (v["exit_y"] - 13.0) / 2.0}); return v["exit_w"] / 20.0, v["aim_elev"] / 30.0, v["exit_h"]
+        v, c = SS.suggest(trial); self.SV.set_cons(trial, {"overhang": (v["exit_h"] - 4.5) / 1.5, "clearance": (v["clearance_mm"] - 4.5) / 1.3}); return v["exit_w"] / 20.0, v["aim_elev"] / 30.0, v["exit_h"]
     def test_study_honours_constraints(self):
         study = self.toy_study(); study.optimize(self.toy_objective, n_trials=60)
         self.assertTrue(study.best_trials, "some trial must be feasible")
@@ -27,7 +27,7 @@ class TestSearch(unittest.TestCase):
     def test_baseline_trial_is_first_and_resume_does_not_replay(self):
         import search_space as SS, tempfile
         db = "sqlite:///%s/toy.db" % tempfile.mkdtemp(); s1 = self.toy_study(0, db, "resume"); s1.enqueue_trial(SS.baseline_trial()); s1.optimize(self.toy_objective, n_trials=4)
-        b = SS.baseline_trial(); self.assertAlmostEqual(s1.trials[0].params["exit_y"], b["exit_y"], places=9); self.assertEqual(s1.trials[0].params["roof"], "flat")
+        b = SS.baseline_trial(); self.assertAlmostEqual(s1.trials[0].params["clearance_mm"], b["clearance_mm"], places=9); self.assertEqual(s1.trials[0].params["roof"], "flat")
         first_chunk = [round(t.params["exit_w"], 6) for t in s1.trials[1:4]]
         s2 = self.toy_study(len(s1.trials), db, "resume"); s2.optimize(self.toy_objective, n_trials=3); self.assertEqual(len(s2.trials), 7, "the second chunk continues the stored study")
         s3 = self.toy_study(0, tempfile.mkdtemp() and "sqlite:///%s/toy2.db" % tempfile.mkdtemp(), "fresh"); s3.optimize(self.toy_objective, n_trials=4); replay = [round(t.params["exit_w"], 6) for t in s3.trials[1:4]]

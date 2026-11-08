@@ -16,8 +16,11 @@ Check a file: `duct/check_v2.py <name>`; all features at once: `duct/check_v2.py
 | `section.roof` | `style` flat / gable / teardrop (EXPERIMENTAL, see below), `min_slope_deg` 45, `margin_deg` 2, `flat_top` 1, `ramp` [0.18, 0.40], `max_rise` 12, `shoulder_r` 5, `apex_r` 0, `taper` 0.35, `rise` (fixed) | flat |
 | `wall`, `wall_profile` | wall thickness; `[entry, mid, exit]` overrides it (quadratic through the three) | `wall` |
 | `exit.floor_wall` | floor lip thickness at the exit | = wall |
+| `exit.place` | `{clearance_mm, y_lo, y_hi}`: instead of `exit.y`, the exit distance is SOLVED: the smallest y whose duct-to-heater-block clearance reaches the target (`base_v2_cq.clearance_to_block`, matches the mesh measurement to 0.01 mm; scan then bisect, cached in the design directory as `placement.json`; `PLACE_INFEASIBLE` if even y_hi is not enough). bezier3d only; exit.y and exit.place are mutually exclusive | give exit.y |
 | `exit.lip_r` | exit lip fillet radius (air passage flares as a quarter circle at the mouth) | 0 |
 | `flange` | `hold`, `end`, bounds as in d0; add `smooth: true` (smoothstep blend) and `stations: n` (extra stations) for a rounded transition where the duct leaves the base flange | linear |
+| `flange.ears` | `{height, side_lo, side_hi}`: footprint flange (two floor-side ears at the base contact pads instead of the slab): -458 mm3 on c20x at equal overhang | slab |
+| `flange.gusset` | `{slope_deg 40-70}`: EXPERIMENTAL print-frame ramp under the bend, bezier3d only; costs 600-740 mm3 for about 70 mm2 less overhang, not recommended (`results/FLANGE_AUDIT.md`) | off |
 | `smooth_loft` | non-ruled (B-spline) loft instead of ruled facets | false |
 | `z_min_above_tip` | lift so every section stays this far above the tip | as d0 |
 | `floor_ramp` | `{deg, hold}`: the tip-clearance limit rises by tan(deg) per mm of y upstream of the exit (after `hold` mm), so the floor and the underside slope down into the mouth instead of running flat on the limit | none |

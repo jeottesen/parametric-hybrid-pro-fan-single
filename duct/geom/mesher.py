@@ -1,25 +1,21 @@
 """Direct ruled-loft mesher (DESIGN_REVIEW_opus.md, C2 option 1): the outer and air shells as numpy triangle meshes with EXACT topology, built from the same stations the CadQuery loft uses. No OpenCascade, no tessellation tolerance, no STL, no repair.
-A ruled loft through outlines with identical vertex counts is a set of quad strips between consecutive outlines plus two caps; each quad (non-planar: a bilinear patch) is split into two triangles along its shorter diagonal. Caps are triangulated by ear clipping that keeps EVERY outline
-vertex (collinear vertices become degenerate ears), so strips and caps share all vertices and the mesh is closed and consistent by construction (no T-junctions). The result is oriented outward (flipped if the signed volume is negative) and verified.
+A ruled loft through outlines with identical vertex counts is a set of quad strips between consecutive outlines plus two caps; each quad (non-planar: a bilinear patch) is split into two triangles along its shorter diagonal. Caps are triangulated with the `triangle` library (constrained Delaunay, no vertex added or dropped: strips and caps share all vertices, collinear ones included), so the mesh is closed and consistent by construction (no T-junctions) and
+the check below verifies it. The result is oriented outward (flipped if the signed volume is negative) and verified.
 ruled_loft(outlines) -> (V, F); shells(P) -> {"outer": (V, F), "air": (V, F)[, "fins": (V, F)]} in the assembly frame (nozzle frame + NOZ), like the CadQuery builder. Not supported: smooth (B-spline) lofts, use CadQuery for those."""
 import numpy as np
-def _tri_area2(a, b, c): return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-def _in_tri(p, a, b, c, eps=1e-12):
-    d1, d2, d3 = _tri_area2(p, a, b), _tri_area2(p, b, c), _tri_area2(p, c, a); neg = (d1 < -eps) or (d2 < -eps) or (d3 < -eps); pos = (d1 > eps) or (d2 > eps) or (d3 > eps); return not (neg and pos)
 def triangulate_cap(P2):
-    """ear clipping of a simple planar polygon given as (N, 2) points in order; returns (N-2) index triples that use every vertex. Degenerate (zero-area) ears are used last, to keep collinear vertices."""
-    n = len(P2); idx = list(range(n)); area = 0.5 * sum(P2[i][0] * P2[(i + 1) % n][1] - P2[(i + 1) % n][0] * P2[i][1] for i in range(n)); sgn = 1.0 if area > 0 else -1.0; tris = []; eps = 1e-10
-    while len(idx) > 3:
-        m = len(idx); best = None
-        for k in range(m):
-            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % m]; a, b, c = P2[i0], P2[i1], P2[i2]; cr = sgn * _tri_area2(a, b, c)
-            if cr <= eps: continue                                                          # reflex or collinear: not a proper ear
-            if any(_in_tri(P2[j], a, b, c) and j not in (i0, i1, i2) and sgn * _tri_area2(a, b, P2[j]) > -1e-12 and sgn * _tri_area2(b, c, P2[j]) > -1e-12 and sgn * _tri_area2(c, a, P2[j]) > -1e-12 for j in idx): continue
-            best = (k, i0, i1, i2); break
-        if best is None:                                                                    # only degenerate / reflex-looking candidates left: clip the flattest vertex (a zero-area triangle keeps the vertex in the mesh)
-            k = min(range(m), key=lambda k: abs(_tri_area2(P2[idx[k - 1]], P2[idx[k]], P2[idx[(k + 1) % m]]))); best = (k, idx[k - 1], idx[k], idx[(k + 1) % m])
-        k, i0, i1, i2 = best; tris.append((i0, i1, i2)); idx.pop(k)
-    tris.append(tuple(idx)); return tris
+    """triangulation of a simple planar polygon given as (N, 2) points in order, with the `triangle` library (Shewchuk's constrained Delaunay): the outline edges are constraints and NO vertex is added or dropped, so the cap shares every vertex
+    with the strips (collinear vertices included). Triangles follow the orientation of the polygon. Raises if the library adds points (it must not with the 'p' switch) or cannot triangulate (duplicate points, self-intersecting outline)."""
+    import triangle
+    P2 = np.asarray(P2, float); n = len(P2); seg = np.stack([np.arange(n), (np.arange(n) + 1) % n], 1)
+    try: r = triangle.triangulate({"vertices": P2, "segments": seg}, "p")
+    except Exception as e: raise ValueError("cap triangulation failed (duplicate points or a self-intersecting outline?): %s" % e)
+    if len(r["vertices"]) != n: raise ValueError("cap triangulation added %d points: the cap would not match the strips" % (len(r["vertices"]) - n))
+    T = np.asarray(r["triangles"], np.int64)
+    if len(set(T.ravel().tolist())) != n: raise ValueError("cap triangulation left %d of %d outline vertices unused (duplicate or coincident points): the cap would not match the strips" % (n - len(set(T.ravel().tolist())), n))
+    area = 0.5 * (np.dot(P2[:, 0], np.roll(P2[:, 1], -1)) - np.dot(P2[:, 1], np.roll(P2[:, 0], -1)))
+    if area < 0: T = T[:, ::-1]                                                              # the library returns counter-clockwise triangles; follow the polygon's own orientation
+    return [tuple(int(i) for i in t) for t in T]
 def _plane_basis(pts):
     c = pts.mean(0); u, s, vt = np.linalg.svd(pts - c, full_matrices=False); return c, vt[0], vt[1], vt[2]
 def signed_volume(V, F):

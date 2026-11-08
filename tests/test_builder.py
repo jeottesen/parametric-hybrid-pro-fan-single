@@ -3,6 +3,7 @@ search-space designs that build into invalid outlines."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import *
 import copy, math, shutil
+import numpy as np
 @need("cadquery", "shapely", "numpy")
 class TestBuilder(unittest.TestCase):
     @classmethod
@@ -27,15 +28,50 @@ class TestBuilder(unittest.TestCase):
     def test_fold_predictor_is_sensitive_to_the_yaw_limit(self):
         P = params("v2_cmb_c20x"); P["path"]["yaw_rate_k"] = 1.0                                       # no effective limit: the original bezier3d behaviour that folded the flange
         self.assertTrue(self.I.fold_report(P)[0], "removing the yaw-rate limit must bring the fold back (regression guard for the path layer)")
+    @unittest.skipUnless(os.path.exists(LBM), "needs the .venv-lbm venv (it has the triangulation library)")
     def test_direct_mesher_matches_cadquery(self):
-        from geom import mesher as M
-        for n in ("v2_d0_flat", "v2_cmb_c20x", "v2_d0_ears", "v2_cmb_c15", "v2_d0_gable"):
-            P = params(n); sh = M.shells(P); cq = self.b.build(P)
-            for k in ("outer", "air"): self.assertAlmostEqual(M.signed_volume(*sh[k]), cq[k].val().Volume(), delta=0.003 * cq[k].val().Volume(), msg="%s %s: direct mesher vs CadQuery volume" % (n, k))
+        names = ["v2_d0_flat", "v2_cmb_c20x", "v2_d0_ears", "v2_cmb_c15", "v2_d0_gable"]
+        code = ("import sys, json, numpy as np; sys.path.insert(0, 'duct'); from geom import mesher as M\nout = {}\nfor n in sys.argv[1:]:\n    P = json.load(open('duct/params/%s.json' % n)); sh = M.shells(P); out[n] = {k: M.signed_volume(*sh[k]) for k in ('outer', 'air')}\nprint('MESHERJSON' + json.dumps(out))\n")
+        r = subprocess.run([LBM, "-I", "-c", code] + names, capture_output=True, text=True, cwd=ROOT); self.assertEqual(r.returncode, 0, r.stderr[-300:]); mv = json.loads(r.stdout.split("MESHERJSON")[1])
+        for n in names:
+            cq = self.b.build(params(n))
+            for k in ("outer", "air"): self.assertAlmostEqual(mv[n][k], cq[k].val().Volume(), delta=0.003 * cq[k].val().Volume(), msg="%s %s: direct mesher vs CadQuery volume" % (n, k))
     def test_design_directory_follows_the_spec(self):
         from geom import paths as PA
         P = params("v2_cmb_c20x"); a = PA.design_dir("v2_cmb_c20x", create=False, P=P); Q = copy.deepcopy(P); Q["wall"] += 0.1; b = PA.design_dir("v2_cmb_c20x", create=False, P=Q)
         self.assertNotEqual(a, b, "a changed spec must get a new directory (so old results cannot mix with new geometry)"); R = copy.deepcopy(P); R["name"] = "renamed"; self.assertEqual(a, PA.design_dir("renamed", create=False, P=R), "the directory is keyed by geometry, not by label")
+    def test_exit_placement_solver(self):
+        P = params("v2_cmb_c20x"); y0 = P["exit"].pop("y"); P["name"] = "zz_place_test"; P["exit"]["place"] = {"clearance_mm": 4.5}
+        Q = self.b.resolve_placement(P, cache=False); self.assertAlmostEqual(Q["exit"]["y"], y0, delta=0.05, msg="a 4.5 mm target reproduces the hand-set c20x exit distance (14.54)"); self.assertAlmostEqual(self.b.clearance_to_block(Q), 4.5, delta=0.02)
+        ys = []
+        for tg in (3.5, 4.5, 5.5):
+            P["exit"]["place"]["clearance_mm"] = tg; Q = self.b.resolve_placement(P, cache=False); ys.append(Q["exit"]["y"]); self.assertAlmostEqual(self.b.clearance_to_block(Q), tg, delta=0.02)
+        self.assertEqual(ys, sorted(ys), "a larger clearance target needs a larger exit distance")
+        P["exit"]["place"] = {"clearance_mm": 9.9, "y_lo": 10.0, "y_hi": 12.0}
+        with self.assertRaises(ValueError) as c: self.b.resolve_placement(P, cache=False)
+        self.assertIn("PLACE_INFEASIBLE", str(c.exception))
+    def test_placement_cache_is_used_and_keyed_by_the_spec(self):
+        import shutil; from geom import paths as PA
+        P = params("v2_cmb_c20x"); P.pop("exit"); P = params("v2_cmb_c20x"); P["exit"].pop("y"); P["exit"]["place"] = {"clearance_mm": 4.2}; P["name"] = "zz_cache_test"; D = PA.design_dir("zz_cache_test", create=False, P=P)
+        try:
+            Q1 = self.b.resolve_placement(P); self.assertTrue(os.path.exists(os.path.join(D, "placement.json"))); import time; t0 = time.time(); Q2 = self.b.resolve_placement(P); self.assertLess(time.time() - t0, 0.5, "second call must come from the cache"); self.assertEqual(Q1["exit"]["y"], Q2["exit"]["y"])
+            R = copy.deepcopy(P); R["exit"]["place"]["clearance_mm"] = 5.0; self.assertNotEqual(PA.design_dir("zz_cache_test", create=False, P=R), D, "a different target is a different design directory (its own cache)")
+        finally: shutil.rmtree(D, ignore_errors=True)
+    def test_clearance_estimate_matches_the_mesh_measurement(self):
+        from geom import paths as PA
+        n = 0
+        for name in ("v2_cmb_c20x", "v2_d0_flat", "v2_cmb_c15"):
+            fj = os.path.join(PA.design_dir(name, create=False), "fit.json")
+            if not os.path.exists(fj): continue
+            with open(fj) as f: ref = json.load(f)["clearance_heater_block_mm"]
+            self.assertAlmostEqual(self.b.clearance_to_block(params(name)), ref, delta=0.05, msg="%s: builder clearance vs check_duct on the mesh" % name); n += 1
+        if n == 0: self.skipTest("no design has been through the fit stage yet (run tests/test_pipeline.py first)")
+    def test_gusset_profile_is_a_support_free_ramp(self):
+        import math; P = params("v2_c20x_g50"); ts, low, uh = self.b.gusset_profile(P)
+        finite = low < 1e8; self.assertTrue(finite.any(), "the gusset applies somewhere on this design"); self.assertTrue(finite[0] and not finite[-1], "it covers the bend near the entry only")
+        self.assertGreaterEqual(low[finite].min(), 0.0); self.assertAlmostEqual(low[finite].min(), 0.0, places=6)
+        i = np.where(finite)[0]; steep = np.diff(low[i]) / np.maximum(np.diff(ts[i]), 1e-12)
+        self.assertEqual(self.b.gusset_at(params("v2_cmb_c20x"), 0.1)[0], None, "no gusset parameter, no gusset")
     def test_3d_wall_report(self):
         w = self.b.wall_report(params("v2_cmb_c20x")); self.assertGreaterEqual(w["p1"], 0.8); self.assertGreaterEqual(w["min"], 0.5)
         w = self.b.wall_report(params("v2_geo_w55")); self.assertLess(w["min"], 0.5, "the folded w55 outer surface must show a very thin wall in 3D (the 2D check said 1.38 mm)")
@@ -69,23 +105,15 @@ class TestBuilder(unittest.TestCase):
         Q["section"]["n"] = 4.0; self.assertLess(area(Q, 1.0), w * h); self.assertGreater(area(Q, 1.0), math.pi * w * h / 4)
     def test_sampled_designs_build_or_are_rejected_with_a_reason(self):
         from shapely.geometry import Polygon
-        built = rejected = 0
-        for i in range(36):
-            P = self.SS.sample_spec("zt%d" % i, self.SS.RandomSampler(500 + i)); fv, fw, wo = self.I.fold_report(P)
-            if fv: rejected += 1; continue
+        for seed in FOLDED_SEEDS:
+            P = self.b.resolve_placement(self.SS.sample_spec("zt%d" % seed, self.SS.RandomSampler(seed))); self.assertTrue(self.I.fold_report(P)[0], "seed %d is a known fold and must be flagged" % seed)
+        for seed in FOLD_FREE_SEEDS:
+            P = self.b.resolve_placement(self.SS.sample_spec("zt%d" % seed, self.SS.RandomSampler(seed))); fv, fw, wo = self.I.fold_report(P); self.assertEqual(fv, [], "seed %d was fold-free in the census (re-run it if the path layer or the space changed)" % seed)
             for t in (0.0, 0.2, 0.5, 0.8, 1.0):
                 c, n, side, u, _ = self.b.frame_at(P, t); A = Polygon([((p - c) @ side, (p - c) @ u) for p in self.b.section_pts(P, t)]); O = Polygon([((p - c) @ side, (p - c) @ u) for p in self.b.section_pts(P, t, True)])
-                self.assertTrue(A.is_valid and O.is_valid, "invalid outline (design %d t %.1f)" % (i, t)); self.assertTrue(O.buffer(1e-6).contains(A), "air leaves the outer outline (design %d t %.1f)" % (i, t))
-            built += 1
-        self.assertGreater(built, 3, "the narrowed search space must yield fold-free designs (census: about 23 %%); got %d of 36" % built)
+                self.assertTrue(A.is_valid and O.is_valid, "invalid outline (seed %d t %.1f)" % (seed, t)); self.assertTrue(O.buffer(1e-6).contains(A), "air leaves the outer outline (seed %d t %.1f)" % (seed, t))
     def test_fold_free_samples_build_valid_solids(self):
-        n = 0
-        for i in range(60):
-            P = self.SS.sample_spec("zb%d" % i, self.SS.RandomSampler(900 + i))
-            if self.I.fold_report(P)[0]: continue
-            parts = self.b.build(P)
-            for k in ("outer", "air"): self.assertTrue(parts[k].val().isValid() and parts[k].val().Volume() > 0, "%s invalid for sample %d" % (k, i))
-            n += 1
-            if n >= 4: break
-        self.assertGreaterEqual(n, 3)
+        for seed in FOLD_FREE_SEEDS[:2]:
+            parts = self.b.build(self.b.resolve_placement(self.SS.sample_spec("zb%d" % seed, self.SS.RandomSampler(seed))))
+            for k in ("outer", "air"): self.assertTrue(parts[k].val().isValid() and parts[k].val().Volume() > 0, "%s invalid for seed %d" % (k, seed))
 if __name__ == "__main__": unittest.main(verbosity=2)

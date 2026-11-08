@@ -1,5 +1,5 @@
 """Stage-boundary invariants for the duct pipeline (DESIGN_REVIEW_opus.md, C2 and items 1, 2). Each check returns a list of Violation(code, message) and never silently repairs; callers raise or mark the design INVALID.
-Codes: FOLD (loft stations fold back on themselves), OCC_VS_SIGNED (self-intersecting / inverted mesh), VOLUME_BALANCE (boolean result does not add up), BOND (duct not attached to the base), SLIVER (a dropped fragment was not negligible),
+Codes: BELOW_PLATE (a duct vertex lower than the base plate in the print frame), FOLD (loft stations fold back on themselves), OCC_VS_SIGNED (self-intersecting / inverted mesh), VOLUME_BALANCE (boolean result does not add up), BOND (duct not attached to the base), SLIVER (a dropped fragment was not negligible),
        DUCT_NOT_IN_GRID (the duct is not in the solid the CFD sees), SIM_UNLOADED (fan ran unloaded: the geometry has a leak or a missing duct).
 Thresholds are module constants so one place changes them."""
 import os, sys, math
@@ -103,3 +103,10 @@ def thick_material(Vp, Fp, Vb, Fb, r=1.5, dx=0.4):
     opened = ndimage.distance_transform_edt(~ero) < r / dx * 1.0 + 0.5 if ero.any() else np.zeros_like(mp)       # dilate the eroded set back by r
     thick = opened & mp & duct
     return {"duct_mm3": float(duct.sum() * dx ** 3), "thick_mm3": float(thick.sum() * dx ** 3)}
+
+# ---------------------------------------------------------------- 6. print frame
+PLATE_TOL = 0.06                 # mm: duct/overhang_check.py treats faces within 0.05 mm of the lowest vertex as resting on the bed, and the first layer is 0.25 mm thick, so a protrusion up to 0.05 mm is harmless (the legacy d0 slab has 0.050); 0.087 (ears + gusset) already floods the overhang count
+def below_plate(Vd, Vb, up, tol=PLATE_TOL):
+    """no duct vertex may be lower than the lowest base vertex in the print frame (v . up): the plate the part rests on is the base's bottom, and a duct vertex under it would lift the whole plate bottom off the bed (hundreds of mm2 of false overhang, a real print problem)"""
+    up = np.asarray(up, float); up = up / np.linalg.norm(up); zd = float((np.asarray(Vd, float) @ up).min()); zb = float((np.asarray(Vb, float) @ up).min())
+    return [] if zd >= zb - tol else [Violation("BELOW_PLATE", "the duct reaches %.3f mm below the base plate in the print frame (limit %.2f): the plate bottom would no longer rest on the bed" % (zb - zd, tol))]

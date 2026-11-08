@@ -7,7 +7,8 @@ import numpy as np
 from geom import spec as SPEC, mesher as M, paths as PA, invariants as I
 name = sys.argv[1]; t0 = time.time(); P = SPEC.load_spec("duct/params/%s.json" % name)
 if P.get("smooth_loft"): print("smooth_loft designs need the CadQuery builder (python -I duct/base_v2_cq.py)"); sys.exit(2)
-D = PA.design_dir(name, P=P); pd = os.path.join(D, "parts")
+D = PA.design_dir(name, P=P); pd = os.path.join(D, "parts")                       # the id comes from the spec as written
+import base_v2_cq as _b; P = _b.resolve_placement(P)                                  # exit.place solved (cached) before meshing
 for f in ("outer.stl", "air.stl", "fins.stl", "outer_mesh.npz", "air_mesh.npz", "fins_mesh.npz"):            # no stale parts from another build
     if os.path.exists(os.path.join(pd, f)): os.remove(os.path.join(pd, f))
 sh = M.shells(P); info = {}; viol = []

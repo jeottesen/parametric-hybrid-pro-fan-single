@@ -1,0 +1,3 @@
+# packages the mesh/boolean venv (.venv-lbm) needs beyond numpy, scipy, trimesh, manifold3d, pymeshfix: install with  uv pip install --python .venv-lbm/bin/python -r duct/requirements-lbm.txt
+triangle>=20250106        # constrained Delaunay triangulation of the loft caps (duct/geom/mesher.py)
+mapbox-earcut>=2.1.0      # second opinion used only by tests/test_mesher.py to cross-check the cap area

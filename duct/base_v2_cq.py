@@ -192,6 +192,42 @@ def radii_for(P, with_roof):
     if with_roof: r += [pr["apex_r"], pr["apex_r"]]                            # TR, TL
     return r
 
+def _bed_s():
+    """lowest print coordinate (v . UP) of the fixed base: the plane the ring plate rests on in the print frame (assembly frame, mm)"""
+    if "bed_s" not in _cache:
+        import trimesh; m = trimesh.load(os.path.join(ROOT, "duct/out/base_stock.stl")); _cache["bed_s"] = float((np.asarray(m.vertices) @ UP).min())
+    return _cache["bed_s"]
+def gusset_profile(P, N=300):
+    """flange.gusset = {slope_deg}: the underside of the bend gets a support-free ramp in the print frame. Side view in the print frame: the floor underside z(x) leaves the plate and curves up; where its slope is under the gusset slope it would hang unsupported.
+    The gusset fills under it with the SHORTEST ramp: a line at the gusset slope that is tangent to the floor where the floor itself reaches that slope (x_T), hitting the plate at x_a = x_T - z_T / tan(slope); under x < x_a the floor is filled down to the plate
+    (it hovers only a little there). Beyond x_T the floor is steep enough. Returns (ts, low, uh): the TARGET print height of the underside at each station (0 = the plate) and the height change per mm of +u offset; section_pts levels every floor vertex to that
+    height individually (the section's side axis is tilted about 1 degree in the print frame, so one offset for the whole floor edge would leave a tilted, floating bottom). x = distance along the entry flow direction (print-horizontal at the entry)."""
+    k = _key(P, "gusset")
+    if k in _cache: return _cache[k]
+    G = P.get("flange", {}).get("gusset"); ts = np.linspace(0, 1, N)
+    if not G: _cache[k] = (ts, np.full(N, 1e9), np.ones(N)); return _cache[k]
+    th = math.radians(G.get("slope_deg", 50.0)); x = np.zeros(N); z = np.zeros(N); uh = np.zeros(N); c0, n0, w0, h0 = _entry(P); f0 = frame_at(P, 0.0); q0 = f0[0] + f0[3] * (size_at(P, 0.0, w0, h0)[1] / 2 + walls_at(P, 0.0)[0])
+    for i, t in enumerate(ts):
+        c, n, side, u, _ = frame_at(P, t); w, h = size_at(P, t, w0, h0); tp, tm, tsd = walls_at(P, t); a = w / 2 + tsd; qc = c + u * (h / 2 + tp)
+        x[i] = (qc - q0) @ n0; z[i] = min(((qc + side * sg * a) + NOZ) @ UP for sg in (-1, 1)) - _bed_s(); uh[i] = max(-(UP @ u), 0.3)      # the LOWEST floor corner defines the floor height
+    dz = np.gradient(z, x + 1e-9 * np.arange(N)); T = next((i for i in range(N // 2) if dz[i] >= math.tan(th) and z[i] > 0.3), None)
+    low = np.full(N, 1e9)
+    if T is not None:
+        xT, zT = x[T], z[T]; xa = xT - zT / math.tan(th); lowline = np.where(x <= xa, 0.0, math.tan(th) * (x - xa)); low = np.where(np.arange(N) <= T, np.minimum(lowline, z), 1e9)
+    _cache[k] = (ts, low, uh); return _cache[k]
+def gusset_at(P, t):
+    ts, low, uh = gusset_profile(P); return float(np.interp(t, ts, np.minimum(low, 1e6))) if np.interp(t, ts, low) < 1e8 else None, float(np.interp(t, ts, uh))
+def _level_floor(P, t, O, c, side, u, idx=(1, 2)):
+    """lower the floor vertices (outline vertices 1 and 2: FL, FR) of the outer outline O (side, u) to the gusset's target print height (in place); no-op outside the gusset zone. The displacement is capped so that no point goes below the tip clearance
+    height in the WORLD frame (z >= tip + z_min_above_tip): the print plate plane and the world horizontal differ by 25 degrees, and nothing may hang below the nozzle tip."""
+    low, uh = gusset_at(P, t)
+    if low is None: return O
+    zlim = NOZ[2] + P.get("z_min_above_tip", 0.6)                                          # world z floor for any duct point
+    for i in idx:
+        pv = c + side * O[i][0] + u * O[i][1]; zv = (pv + NOZ) @ UP - _bed_s(); want = max(0.0, zv - low) / uh
+        down = max(-u[2], 1e-6); cap = max(0.0, (pv[2] + NOZ[2] - zlim) / down) if u[2] < 0 else want                 # +u moves the vertex down in the world when u[2] < 0
+        O[i][1] += min(want, cap)
+    return O
 def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     """closed outline of the section at t as 3D points (nozzle frame + NOZ applied by the caller)"""
     pr = prm(P); c, n, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); c = c + n * ext; a, b = w / 2, h / 2; with_roof = pr["style"] != "flat"; nse = P.get("section", {}).get("n")
@@ -216,9 +252,13 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     else:
         # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
         d = [ts, tp, ts] + ([tm, tm, tm] if with_roof else [tm])
-        O = offset_poly(V, d); Rr = [r + tm if r >= .05 else 0.0 for r in R]
+        O = offset_poly(V, d)
+        if Fl and Fl.get("gusset"): O = _level_floor(P, t, O, c, side, u)                      # print-frame ramp under the bend (flange.gusset): floor vertices levelled to the target height
+        Rr = [r + tm if r >= .05 else 0.0 for r in R]
         if Fl and flange and Fl.get("ears"):                                     # footprint flange: only two ears on the floor side (the plate end of the print), where the base actually has material at the interface; no slab around the passage
-            O, F, Rr = _ears(O, Rr, Fl["ears"], with_roof); O = _blend(O, F, u_)
+            O, F, Rr = _ears(O, Rr, Fl["ears"], with_roof)
+            if Fl.get("gusset"): O = _level_floor(P, t, O, c, side, u, idx=(3, 4)); F = _level_floor(P, t, F, c, side, u, idx=(3, 4))                  # the ear bottoms sit further out sideways: level them too (the section is tilted about 1 degree in the print frame)
+            O = _blend(O, F, u_)
         elif Fl and flange:
             F = hexagon(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 0.0 if with_roof else None, ft, (Fl["side_lo"] + Fl["side_hi"]) / 2)
             if len(F) == len(O): O = _blend(O, F, u_)                            # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
@@ -229,8 +269,8 @@ def _ears(O0, Rr, E, with_roof, stub=0.05):
     """Ear topology from the tight outline O0 (WL, FL, FR, WR [, TR, TL]): the floor-side corners grow an ear each, E1..E6 between WL and WR:
     WL, (sL, uF-h), (sL_out, uF-h), (sL_out, uF), (sR_out, uF), (sR_out, uF-h), (sR, uF-h), WR [, TR, TL]. In the tight outline the ears are stubs of `stub` mm (so both outlines have the same vertex list for the blend);
     in the flange outline they reach side_lo / side_hi (section coordinates) and are E['height'] tall, measured up from the floor."""
-    sL, uR = O0[0]; uF = O0[1][1]; sR = O0[3][0]; hgt = E["height"]; ue = uF - hgt
-    def poly(oL, oR): return np.array([(sL, uR), (sL, ue), (oL, ue), (oL, uF), (oR, uF), (oR, ue), (sR, ue), (sR, uR)] + [tuple(p) for p in O0[4:]], float)
+    sL, uR = O0[0]; uFL = O0[1][1]; uFR = O0[2][1]; sR = O0[3][0]; hgt = E["height"]; ueL = uFL - hgt; ueR = uFR - hgt          # floor height per side (the floor can be tilted a little in the section after the gusset levelling)
+    def poly(oL, oR): return np.array([(sL, uR), (sL, ueL), (oL, ueL), (oL, uFL), (oR, uFR), (oR, ueR), (sR, ueR), (sR, uR)] + [tuple(p) for p in O0[4:]], float)
     O = poly(sL - stub, sR + stub); F = poly(min(E["side_lo"], sL - stub), max(E["side_hi"], sR + stub))
     R2 = [Rr[0], 0.0, 0.0, Rr[1], Rr[2], 0.0, 0.0, Rr[3]] + list(Rr[4:])
     return O, F, R2
@@ -283,6 +323,59 @@ def wall_report(P, nt=90, ninterp=14, t_lo=0.03, t_hi=0.97):
     for t in np.linspace(t_lo, t_hi, nt): Q.append(edges(np.array(section_pts(P, t)), 1.0))
     d = tree.query(np.concatenate(Q))[0]
     return {"min": float(d.min()), "p05": float(np.percentile(d, 0.5)), "p1": float(np.percentile(d, 1)), "share_below_1mm": float((d < 1.0).mean()), "n": int(len(d))}
+def _block_points():
+    """surface samples of the heater block (V6 part 1) in the nozzle frame, cached on disk (the block is part of the fixed assembly)"""
+    f = os.path.join(ROOT, "duct/out/_heater_block_points.npy")
+    if os.path.exists(f): return np.load(f)
+    sys.path.insert(0, os.path.join(ROOT, "sim")); from designs import DESIGNS, load_parts; import trimesh
+    parts = load_parts(dict(DESIGNS["stock_owner7_s0"]))["v6"]; hb = [m for m in parts if 3000 < abs(m.volume) < 3300][0]
+    pts = trimesh.sample.sample_surface(hb, 60000, seed=0)[0] - NOZ; os.makedirs(os.path.dirname(f), exist_ok=True); np.save(f, pts); return pts
+def clearance_to_block(P, ninterp=8):
+    """smallest distance (mm) from the OUTER surface of the duct (stations, densified along edges and between stations) to the heater block surface: the builder-side estimate of what duct/check_duct.py measures on the mesh (limit 3.0 mm)"""
+    from scipy.spatial import cKDTree
+    so, sa = station_specs(P); O = [np.array(section_pts(P, t, **kw)) for t, kw in so]; pts = []
+    for k in range(len(O) - 1):
+        if len(O[k]) != len(O[k + 1]): continue
+        for a in np.linspace(0, 1, ninterp, endpoint=False): A = O[k] + (O[k + 1] - O[k]) * a; B = np.roll(A, -1, axis=0); pts.append(np.concatenate([A + (B - A) * f for f in (0.0, 0.5)]))
+    def dens(A, h=0.4):
+        B = np.roll(A, -1, axis=0); return np.concatenate([a + (b - a) * (np.arange(max(1, int(np.ceil(np.linalg.norm(b - a) / h)))) / max(1, int(np.ceil(np.linalg.norm(b - a) / h))))[:, None] for a, b in zip(A, B)])
+    for t in (1.0, 0.0):                                                              # the end faces (rings between the outer and the passage outline): the mesh minimum is found there, at the mouth, not on the strips
+        Oo = dens(np.array(section_pts(P, t, True))); Ai = dens(np.array(section_pts(P, t))); j = cKDTree(Ai).query(Oo)[1]
+        for f in (0.0, 0.25, 0.5, 0.75, 1.0): pts.append(Oo + (Ai[j] - Oo) * f)
+    return float(cKDTree(_block_points()).query(np.concatenate(pts))[0].min())
+def resolve_placement(P, cache=True):
+    """exit.place = {clearance_mm, y_lo, y_hi}: the exit distance from the nozzle axis is not a parameter but SOLVED: the smallest y in [y_lo, y_hi] whose duct-to-heater-block clearance (clearance_to_block, matches the mesh measurement to 0.01 mm) reaches the target.
+    Scan upward, then bisect the last interval; the answer is cached in the design directory (placement.json) so later stages do not solve again. Returns a copy of P with exit.y filled in (place kept); P unchanged when there is no `place`.
+    Raises ValueError('PLACE_INFEASIBLE: ...') when even y_hi does not reach the target."""
+    pl = P.get("exit", {}).get("place")
+    if not pl: return P
+    import copy; from geom import paths as PA, spec as SP
+    D = PA.design_dir(P["name"], P=P) if cache else None; cf = os.path.join(D, "placement.json") if cache else None
+    if cache and os.path.exists(cf):
+        with open(cf) as f: c = json.load(f)
+        if c.get("design_id") == os.path.basename(D): Q = copy.deepcopy(P); Q["exit"]["y"] = c["exit_y"]; return Q
+    target, lo, hi = pl["clearance_mm"], pl.get("y_lo", 10.0), pl.get("y_hi", 22.0)
+    def clr(y):
+        Q = copy.deepcopy(P); Q["exit"]["y"] = float(y)
+        try: return clearance_to_block(Q)
+        except Exception: return -1e9                                                  # an unbuildable path at this y (for example too close to vertical) counts as no clearance
+    ys = np.linspace(lo, hi, 9); cs = [clr(y) for y in ys]; k = next((i for i, c in enumerate(cs) if c >= target), None)
+    if k is None: raise ValueError("PLACE_INFEASIBLE: no exit distance in [%.1f, %.1f] mm reaches a clearance of %.2f mm (best %.2f)" % (lo, hi, target, max(cs)))
+    y = ys[0] if k == 0 else None
+    if y is None:
+        a, bq = ys[k - 1], ys[k]
+        for _ in range(8):
+            m = 0.5 * (a + bq)
+            if clr(m) >= target: bq = m
+            else: a = m
+        y = bq
+    Q = copy.deepcopy(P); Q["exit"]["y"] = float(y); c = clr(y)
+    if cache:
+        with open(cf, "w") as f: json.dump({"design_id": os.path.basename(D), "exit_y": float(y), "clearance_mm": c, "target_mm": target}, f, indent=1)
+    return Q
+def load_resolved(path):
+    """validated spec with the exit placement solved (what every stage that builds geometry should load)"""
+    from geom import spec as SP; return resolve_placement(SP.load_spec(path))
 def report(P):
     """cheap numbers per station: roof rise, roof tilt, in-plane print-up, and whether the roof is on the -u side"""
     rows = []
@@ -291,8 +384,8 @@ def report(P):
         rows.append((t, np.linalg.norm(up), math.degrees(roof_gamma(P, t, side, u)), rise_at(P, t), UP @ u, UP @ side))
     return rows
 if __name__ == "__main__":
-    from geom import spec as SPEC; P = SPEC.load_spec(sys.argv[1])               # validated: unknown keys, name != file name, invalid mode combinations stop here with a code
-    from geom import paths as PA; out = os.path.join(PA.design_dir(P["name"], P=P), "parts"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "assembly_frame"), "w").write("1")        # CadQuery path: STL parts in the design directory (the exact-mesh path is duct/mesh_build.py)
+    from geom import spec as SPEC; P0 = SPEC.load_spec(sys.argv[1]); P = resolve_placement(P0)               # validated: unknown keys, name != file name, invalid mode combinations stop here with a code; the exit placement is solved if the spec asks for it
+    from geom import paths as PA; out = os.path.join(PA.design_dir(P["name"], P=P0), "parts"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "assembly_frame"), "w").write("1")        # CadQuery path: STL parts in the design directory (the exact-mesh path is duct/mesh_build.py)
     for f in ("outer_mesh.npz", "air_mesh.npz", "fins_mesh.npz"):
         if os.path.exists(os.path.join(out, f)): os.remove(os.path.join(out, f))              # no stale direct meshes next to fresh STLs
     bad = [r for r in report(P) if P.get("section", {}).get("roof", {}).get("style", "flat") != "flat" and (r[4] > 0.05 or abs(r[5]) > 0.3) and r[3] > 0]

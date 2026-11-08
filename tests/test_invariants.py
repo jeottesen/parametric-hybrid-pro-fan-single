@@ -25,6 +25,9 @@ class TestInvariants(unittest.TestCase):
         self.assertTrue(any(v.code == "VOLUME_BALANCE" for v in self.I.balance(12000, 7500, 4000, 5900, 11.0, 10389.0)), "duct != outer - air")
         self.assertTrue(any(v.code == "VOLUME_BALANCE" for v in self.I.balance(12000, 7500, 4500, 5900, 11.0, 9000.0)), "print != base + duct - overlap")
         self.assertTrue(any(v.code == "BOND" for v in self.I.balance(12000, 7500, 4500, 5900, -3.5, 10403.5)), "negative or tiny overlap is not a bond")
+    def test_duct_below_the_plate_is_a_violation(self):
+        up = np.array([0.0, 0.0, 1.0]); base = np.array([[0, 0, 0.0], [10, 10, 5.0]]); ok = np.array([[1, 1, 0.0], [2, 2, 3.0]]); low = np.array([[1, 1, -0.087], [2, 2, 3.0]])
+        self.assertEqual(self.I.below_plate(ok, base, up), []); self.assertEqual(self.I.below_plate(low, base, up)[0].code, "BELOW_PLATE"); self.assertEqual(self.I.below_plate(np.array([[0, 0, -0.05]]), base, up), [], "the legacy d0 slab protrudes 0.050 mm: inside the tolerance"); self.assertEqual(self.I.below_plate(np.array([[0, 0, -0.07]]), base, up)[0].code, "BELOW_PLATE")
     def test_sim_validity_flag(self):
         self.assertEqual(self.I.sim_valid(0.87, 59.3), []); self.assertEqual(self.I.sim_valid(0.79, 55.0), [])
         self.assertEqual(self.I.sim_valid(1.42, 21.3)[0].code, "SIM_UNLOADED", "the signature of every lost-duct run")

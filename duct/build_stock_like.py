@@ -45,6 +45,7 @@ print("base+duct: watertight %s volume %.0f mm3, real bodies (manifold component
 print("component volumes:", sorted(round(c.volume()) for c in fused.decompose()), "| base alone:", sorted(round(c.volume()) for c in base.decompose()), "| duct alone:", sorted(round(c.volume()) for c in duct.decompose()))
 
 import json as _json
+_up = -np.array(_json.load(open("data/alt/split/cut.json"))["R"])[:, 2]; _dm = duct.to_mesh(); VIOL.extend(INV.below_plate(_dm.vert_properties[:, :3], base.to_mesh().vert_properties[:, :3], _up))      # print frame: ring plate flat
 mz = fused.to_mesh(); bz = base.to_mesh(); MET = INV.thick_material(mz.vert_properties[:, :3], mz.tri_verts, bz.vert_properties[:, :3], bz.tri_verts); MET["overlap_mm3"] = v_ov; MET["print_mm3"] = fused.volume(); print("material audit: duct %.0f mm3, thick (>= 3 mm regions) %.0f mm3" % (MET["duct_mm3"], MET["thick_mm3"]))
 from geom import spec as _SPEC
 _ID = _SPEC.design_id(_json.load(open("duct/params/%s.json" % name)))                   # identity of the geometry that was built (sha1 of the canonical spec without name/note)
