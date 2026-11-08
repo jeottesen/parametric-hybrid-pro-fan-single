@@ -34,4 +34,6 @@ ov45 = down & ~on_bed & (slope < 45) & ~passage
 if ov45.any(): res["outside45_zrange_mm"] = [round(float(cen[ov45, 2].min() - zmin), 1), round(float(cen[ov45, 2].max() - zmin), 1)]
 if a.json: json.dump(res, open(a.json, "w"), indent=1)
 print(json.dumps(res))
+if os.environ.get("STAGE_DIR"):
+    sys.path.insert(0, os.path.join(ROOT, "duct")); from geom import paths as _PA; _PA.write_stage(os.environ["STAGE_DIR"], "overhang", "ok", **{"passage%s_mm2" % k: v["passage_mm2"] for k, v in res["overhang"].items()}, **{"outside%s_mm2" % k: v["outside_mm2"] for k, v in res["overhang"].items()})
 print("%-4s up=(%s) | " % (a.name, ",".join("%.2f" % v for v in up)) + " | ".join("%s deg: passage %.1f, outside %.1f mm2" % (k, v["passage_mm2"], v["outside_mm2"]) for k, v in res["overhang"].items()))

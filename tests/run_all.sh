@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."; G=/home/claude/workspace/bin/guard; HERO=/home/claude/w
 run() { local label=$1 py=$2 file=$3; printf "%-22s " "$label"; out=$($G -q --mem 3000 --time 900 --cpus 0,1 --threads 2 -- $py -I $file 2>&1); rc=$?; echo "$out" | grep -E "^(Ran|OK|FAILED)" | tr '\n' ' '; echo; if [ $rc -ne 0 ]; then fail=1; echo "$out" | grep -E "^(FAIL|ERROR)|Error|assert" | head -8; fi; }
 run "spec / search space" $LBM tests/test_spec.py
 run "invariants (mesh)" $LBM tests/test_invariants.py
+run "direct mesher" $LBM tests/test_mesher.py
 run "score" $LBM tests/test_score.py
 run "builder (cadquery)" $HERO tests/test_builder.py
 run "search driver" $OPT tests/test_search.py

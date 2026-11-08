@@ -10,16 +10,18 @@ import os, sys, json, subprocess, shutil, glob, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import optuna
 import search_space as SS
-from geom import spec as SPEC
+from geom import spec as SPEC, paths as PA
 STAGE = sys.argv[1] if len(sys.argv) > 1 else "geometry"; TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 40; CHUNK = float(sys.argv[3]) if len(sys.argv) > 3 else 100; CORES = sys.argv[4] if len(sys.argv) > 4 else "0,1"; THREADS = sys.argv[5] if len(sys.argv) > 5 else "2"
 SC = os.environ.get("SCENARIO", "cone"); LOG = "duct/out/search_v2.log"; SPEC_DIR = "duct/out/search/%s" % ("geometry" if STAGE == "geometry" else "full_" + SC)
 def log(msg):
     with open(LOG, "a") as f: f.write("%s  %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
 def clean(name):
     for d in ("openlb_case/stock_fan/duct_%s", "openlb_case/stock_fan/duct_%s_cone12", "openlb_case/stock_stl/run_duct_%s", "openlb_case/stock_stl/run_duct_%s_cone12"): shutil.rmtree(d % name, ignore_errors=True)
-    for f in glob.glob("runs/duct_%s_*_res.npz" % name) + glob.glob("runs/duct_%s_*.npz" % name) + glob.glob("duct/out/%s.stl" % name) + glob.glob("duct/out/%s_print.stl" % name): os.remove(f)
-    shutil.rmtree("duct/out/%s_parts" % name, ignore_errors=True)
-    if os.path.exists("duct/params/%s.json" % name): os.remove("duct/params/%s.json" % name)
+    for f in glob.glob("runs/duct_%s_*_res.npz" % name) + glob.glob("runs/duct_%s_*.npz" % name): os.remove(f)
+    if os.path.exists("duct/params/%s.json" % name):
+        D = PA.design_dir(name, create=False)                                              # the whole design directory (meshes, STLs, logs); the verdicts stay in the study database and duct/out/search/
+        for f in glob.glob(D + "/*.stl") + glob.glob(D + "/*_mesh.npz") + glob.glob(D + "/parts/*"): os.remove(f)
+        os.remove("duct/params/%s.json" % name)
 def make_design(trial):
     """spec for this trial, validated; written to duct/params/<name>.json for the pipeline (removed by clean) and kept under SPEC_DIR"""
     name = "w%d" % trial.number; v, c = SS.suggest(trial); P = SS.build_spec(name, v, c)
@@ -34,9 +36,10 @@ def reason_code(text):
 def geometry(name, extra_env=None):
     """run the geometry stages of the loop; returns (ok, reason_code, info)"""
     r = subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, NO_SIM="1", SCENARIO=SC, **(extra_env or {})), capture_output=True, text=True)
-    texts = [r.stdout + r.stderr] + [open(f).read() for f in ("duct/out/%s_%s_summary.txt" % (name, SC), "duct/out/%s_check.log" % name, "duct/out/%s_bool.log" % name) if os.path.exists(f)]
-    if r.returncode == 0 and os.path.exists("duct/out/%s_overhang.json" % name) and os.path.exists("duct/out/%s_fit.json" % name):
-        import score_v2; clr, low = score_v2.read_fit(name); O = json.load(open("duct/out/%s_overhang.json" % name))["overhang"]
+    D = PA.design_dir(name, create=False); texts = [r.stdout + r.stderr] + [open(f).read() for f in (D + "/summary_%s.txt" % SC, D + "/check.log", D + "/bool.log", D + "/mesh.log") if os.path.exists(f)]
+    if r.returncode == 0 and os.path.exists(D + "/overhang.json") and os.path.exists(D + "/fit.json"):
+        import score_v2; clr, low = score_v2.read_fit(name)
+        with open(D + "/overhang.json") as f: O = json.load(f)["overhang"]
         return True, None, {"clearance": clr, "lowest": low, "o30": O["30"]["passage_mm2"], "o45": O["45"]["passage_mm2"], "out45": O["45"]["outside_mm2"]}
     return False, reason_code("\n".join(texts)), {}
 WORST_GEOM = (2000.0, 2000.0, 0.0)

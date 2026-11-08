@@ -27,6 +27,15 @@ class TestBuilder(unittest.TestCase):
     def test_fold_predictor_is_sensitive_to_the_yaw_limit(self):
         P = params("v2_cmb_c20x"); P["path"]["yaw_rate_k"] = 1.0                                       # no effective limit: the original bezier3d behaviour that folded the flange
         self.assertTrue(self.I.fold_report(P)[0], "removing the yaw-rate limit must bring the fold back (regression guard for the path layer)")
+    def test_direct_mesher_matches_cadquery(self):
+        from geom import mesher as M
+        for n in ("v2_d0_flat", "v2_cmb_c20x", "v2_d0_ears", "v2_cmb_c15", "v2_d0_gable"):
+            P = params(n); sh = M.shells(P); cq = self.b.build(P)
+            for k in ("outer", "air"): self.assertAlmostEqual(M.signed_volume(*sh[k]), cq[k].val().Volume(), delta=0.003 * cq[k].val().Volume(), msg="%s %s: direct mesher vs CadQuery volume" % (n, k))
+    def test_design_directory_follows_the_spec(self):
+        from geom import paths as PA
+        P = params("v2_cmb_c20x"); a = PA.design_dir("v2_cmb_c20x", create=False, P=P); Q = copy.deepcopy(P); Q["wall"] += 0.1; b = PA.design_dir("v2_cmb_c20x", create=False, P=Q)
+        self.assertNotEqual(a, b, "a changed spec must get a new directory (so old results cannot mix with new geometry)"); R = copy.deepcopy(P); R["name"] = "renamed"; self.assertEqual(a, PA.design_dir("renamed", create=False, P=R), "the directory is keyed by geometry, not by label")
     def test_3d_wall_report(self):
         w = self.b.wall_report(params("v2_cmb_c20x")); self.assertGreaterEqual(w["p1"], 0.8); self.assertGreaterEqual(w["min"], 0.5)
         w = self.b.wall_report(params("v2_geo_w55")); self.assertLess(w["min"], 0.5, "the folded w55 outer surface must show a very thin wall in 3D (the 2D check said 1.38 mm)")
@@ -39,14 +48,14 @@ class TestBuilder(unittest.TestCase):
             self.assertEqual(ts[0], 0.0); self.assertEqual(ts[-1], 1.0); self.assertGreaterEqual(np.diff(s).min(), 0.55, "%s has near-duplicate stations (min gap %.2f mm)" % (n, np.diff(s).min()))
         P = params("v2_d0_flat"); self.assertEqual(self.b.station_ts(P), sorted(set(np.linspace(0, 1, P["n_stations"]).tolist()) | set(np.linspace(P["flange"]["hold"], P["flange"]["end"], 2).tolist())), "legacy stations are frozen")
     def test_builder_main_writes_its_parts(self):
-        name = "zz_test_tmp"; P = params("v2_d0_flat"); P["name"] = name; pj = os.path.join(ROOT, "duct/params/%s.json" % name); out = os.path.join(ROOT, "duct/out/%s_parts" % name)
+        name = "zz_test_tmp"; P = params("v2_d0_flat"); P["name"] = name; P["wall"] = 2.013; pj = os.path.join(ROOT, "duct/params/%s.json" % name); from geom import paths as PA; ddir = PA.design_dir(name, create=False, P=P); out = os.path.join(ddir, "parts")
         json.dump(P, open(pj, "w"))
         try:
             r = subprocess.run([HERO, "-I", os.path.join(ROOT, "duct/base_v2_cq.py"), pj], capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr[-300:])
             for f in ("outer.stl", "air.stl", "assembly_frame"): self.assertTrue(os.path.exists(os.path.join(out, f)), "builder exited 0 but did not write %s" % f)
             self.assertGreater(os.path.getsize(os.path.join(out, "outer.stl")), 10000)
         finally:
-            os.path.exists(pj) and os.remove(pj); shutil.rmtree(out, ignore_errors=True)
+            os.path.exists(pj) and os.remove(pj); shutil.rmtree(ddir, ignore_errors=True)
     def test_builder_rejects_stale_name(self):
         name = "zz_test_stale"; P = params("v2_d0_flat"); P["name"] = "not_" + name; pj = os.path.join(ROOT, "duct/params/%s.json" % name); json.dump(P, open(pj, "w"))
         try: r = subprocess.run([HERO, "-I", os.path.join(ROOT, "duct/base_v2_cq.py"), pj], capture_output=True, text=True); self.assertNotEqual(r.returncode, 0); self.assertIn("NAME_MISMATCH", r.stderr)

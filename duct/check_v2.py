@@ -13,7 +13,7 @@ args = [a for a in sys.argv[1:] if not a.startswith("--")]; ref = sys.argv[sys.a
 if ref: args.remove(ref)
 MIN_WALL, MIN_INNER = 1.2, 3.0      # wall check has 0.05 mm slack for the chord error of filleted outlines
 def to2d(pts, c, side, u): return [((p - c) @ side, (p - c) @ u) for p in pts]
-def check(name, P, ref=None):
+def check(name, P, ref=None, write=True):
     fails = []; parts = b.build(P)
     for k, v in parts.items():
         sd = v.val()
@@ -41,8 +41,8 @@ def check(name, P, ref=None):
     msg += " | 3D wall min %.2f p1 %.2f (%.1f %% < 1 mm)%s" % (wr["min"], wr["p1"], 100 * wr["share_below_1mm"], "" if strict else " [legacy: reported only]")
     msg += " | fold: worst advance %.2f mm" % fworst[0] + (" (%d spacing warning(s))" % len(fw) if fw else "")
     if os.environ.get("ALLOW_FOLD"): fails = [f for f in fails if not f.startswith("FOLD")]; msg += " [ALLOW_FOLD]"
-    if True:                                                                       # machine-readable result next to the printed line (nothing downstream has to regex the text)
-        os.makedirs("duct/out", exist_ok=True); json.dump({"name": name, "exit_area_mm2": float(Ax.area), "min_wall_2d_mm": float(minwall), "min_inner_mm": float(mininner), "wall_3d": wr, "fold_worst_advance_mm": float(fworst[0]), "fold_violations": len(fv), "outer_mm3": float(parts["outer"].val().Volume()), "air_mm3": float(parts["air"].val().Volume()), "failures": fails}, open("duct/out/%s_check.json" % name, "w"), indent=1)
+    if write:                                                                      # machine-readable result in the design directory (nothing downstream has to regex the text)
+        from geom import paths as PA; CD = PA.design_dir(name, P=P); json.dump({"name": name, "exit_area_mm2": float(Ax.area), "min_wall_2d_mm": float(minwall), "min_inner_mm": float(mininner), "wall_3d": wr, "fold_worst_advance_mm": float(fworst[0]), "fold_violations": len(fv), "outer_mm3": float(parts["outer"].val().Volume()), "air_mm3": float(parts["air"].val().Volume()), "failures": fails}, open(os.path.join(CD, "check.json"), "w"), indent=1); PA.write_stage(CD, "check", "reject" if fails else "ok", reason="; ".join(f.split(":")[0] for f in fails) or None, exit_area_mm2=float(Ax.area), wall_p1_mm=wr["p1"], fold_worst_advance_mm=float(fworst[0]))
     print(msg); [print("   FAIL:", f) for f in fails]; return not fails
 def variants():
     """one in-memory variant per v2 feature, all derived from v2_d0_flat; every one must build and pass the checks"""
@@ -63,7 +63,7 @@ if "--variants" in sys.argv:
     for k, P in variants().items():
         fv, fw, fworst = INV.fold_report(P)
         if fv: rejected.append(k); os.environ["ALLOW_FOLD"] = "1"
-        res[k] = check(k, P); os.environ["ALLOW_FOLD"] = ""
+        res[k] = check(k, P, write=False); os.environ["ALLOW_FOLD"] = ""
         if fv: print("   REJECTED by the fold check (worst advance %.2f mm): aggressive setting, not a builder failure" % fworst[0])
     bad = [k for k, ok in res.items() if not ok]; print("VARIANTS: %d/%d ok, %d rejected by the fold check (%s)%s" % (len(res) - len(bad), len(res), len(rejected), ", ".join(rejected), (" FAILED: " + ", ".join(bad)) if bad else "")); sys.exit(1 if bad else 0)
 from geom import spec as SPEC

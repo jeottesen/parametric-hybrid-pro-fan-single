@@ -31,3 +31,6 @@ print("duct lowest point %.2f mm above the nozzle tip (must stay >= 0.5 so it ca
 
 if os.environ.get("FIT_JSON"):                                                       # machine-readable result (full precision) so nothing has to regex the printed text
     import json as _j; _j.dump({"clearance_heater_block_mm": float(c_hb), "clearance_nozzle_mm": float(c_nz), "lowest_above_tip_mm": float(low), "overlaps_mm3": {k: (None if v != v else float(v)) for k, v in OVL.items()}}, open(os.environ["FIT_JSON"], "w"), indent=1)
+
+if os.environ.get("STAGE_DIR"):
+    sys.path.insert(0, os.path.join(ROOT, "duct")); from geom import paths as _PA; _PA.write_stage(os.environ["STAGE_DIR"], "fit", "ok", clearance_heater_block_mm=float(c_hb), clearance_nozzle_mm=float(c_nz), lowest_above_tip_mm=float(low))

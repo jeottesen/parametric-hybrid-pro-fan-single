@@ -7,7 +7,8 @@ net_score = cooling_power - WASH_WEIGHT x (mean speed^0.6 on the hot-end shell) 
 CONSTRAINTS (value = amount over the limit, <= 0 feasible; `constraints_norm` divides by a scale so they are comparable): passage_overhang30_mm2 <= PASSAGE30_TOL (150: the truly flat ceilings; see GEOMETRY_SEARCH.md), Q >= 0.6 L/s, clearance >= 3.0 mm, duct >= 0.5 mm above the tip,
 exit area >= 40 mm2; optional: passage_overhang45_mm2 <= PASSAGE_TOL, hotend_wash <= WASH_LIMIT, thick_duct_mm3 <= MAX_THICK_MM3; and result_invalid (unloaded fan or duct missing from the solver grid) = 1."""
 import os, sys, json, re
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT)
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from geom import paths as PA                                                       # design directory duct/out/d/<id>/ (frozen legacy designs fall back to the flat duct/out/<name>_* files)
 PASSAGE30_TOL = float(os.environ.get("PASSAGE30_TOL", 150.0))
 PASSAGE_TOL = float(os.environ["PASSAGE_TOL"]) if os.environ.get("PASSAGE_TOL") else None            # optional hard limit on the 45 degree passage area (R5.2 says 0; the single duct cannot reach it)
 WASH_LIMIT = float(os.environ["WASH_LIMIT"]) if os.environ.get("WASH_LIMIT") else None
@@ -28,18 +29,19 @@ def geometry_constraints(o30, o45, clearance, lowest, exit_area):
 def normalise(con): return {k: v / SCALES.get(k, 1.0) for k, v in con.items()}
 def read_fit(name):
     """clearances and lowest point: the JSON written by check_duct (full precision), else the printed log"""
-    fj = "duct/out/%s_fit.json" % name
+    fj = PA.art(name, "fit.json", "fit.json")
     if os.path.exists(fj): j = jload(fj); return j["clearance_heater_block_mm"], j["lowest_above_tip_mm"]
-    fit = open("duct/out/%s_fit.log" % name).read(); return float(re.search(r"heater block ([\d.]+) mm", fit).group(1)), float(re.search(r"lowest point ([\d.]+) mm", fit).group(1))
+    with open(PA.art(name, "fit.log", "fit.log")) as f: fit = f.read()
+    return float(re.search(r"heater block ([\d.]+) mm", fit).group(1)), float(re.search(r"lowest point ([\d.]+) mm", fit).group(1))
 def exit_area_of(name, P):
-    e = P["exit"]; area = e["w"] * e["h"]; cj = "duct/out/%s_check.json" % name; ck = "duct/out/%s_check.log" % name       # real outline area from duct/check_v2.py (rounded / roofed / aimed exits differ from w x h)
+    e = P["exit"]; area = e["w"] * e["h"]; cj = PA.art(name, "check.json", "check.json"); ck = PA.art(name, "check.log", "check.log")       # real outline area from duct/check_v2.py (rounded / roofed / aimed exits differ from w x h)
     if os.path.exists(cj): return float(jload(cj)["exit_area_mm2"])
     if os.path.exists(ck):
         mm = re.search(r"exit area ([\d.]+) mm2", open(ck).read()); area = float(mm.group(1)) if mm else area
     return area
 def evaluate(name, scen="cone"):
-    P = jload("duct/params/%s.json" % name); M = jload(base_path(name, scen) + ".metrics_v2.json"); O = jload("duct/out/%s_overhang.json" % name)["overhang"]
-    inv0 = jload("duct/out/%s_invariants.json" % name) if os.path.exists("duct/out/%s_invariants.json" % name) else {}
+    P = jload("duct/params/%s.json" % name); M = jload(base_path(name, scen) + ".metrics_v2.json"); O = jload(PA.art(name, "overhang.json", "overhang.json"))["overhang"]
+    ip = PA.art(name, "invariants.json", "invariants.json"); inv0 = jload(ip) if os.path.exists(ip) else {}
     if isinstance(inv0, dict) and inv0.get("design_id") and M.get("design_id") and inv0["design_id"] != M["design_id"]:         # the sim belongs to a different build of this name (for example geometry changed after the run): never mix
         raise ValueError("STALE_RESULT: %s metrics are for design %s but the geometry files are for %s; re-run the sim" % (name, M["design_id"], inv0["design_id"]))
     clr, low = read_fit(name); area = exit_area_of(name, P); Q = M.get("fan", {}).get("Q_L_s", float("nan"))

@@ -14,7 +14,9 @@ they do not yet reduce passage overhang (d0: 345 mm2 at 45 deg flat, 365 gable, 
 Params JSON: see duct/params/v2_*.json. Coordinates: nozzle frame = assembly minus NOZ. Roof side is -u (checked at build time; print-up must lie in the section's u axis within roll).
 usage: python -I duct/base_v2_cq.py duct/params/<name>.json -> duct/out/<name>_parts/{outer,air,fins}.stl (assembly frame) + marker 'assembly_frame' (same layout as pro_like_cq.py, so build_stock_like.py / quick_stock.sh work unchanged)"""
 import sys, os, json, math, hashlib
-import numpy as np, cadquery as cq
+import numpy as np
+try: import cadquery as cq                                                         # optional: only the CadQuery solids / STEP export need it; the direct mesher (duct/geom/mesher.py) and all checks run without it
+except ImportError: cq = None
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pro_like_cq import NOZ, RF, fan_pose as _fan_pose, smooth, bez, dbez, loft
@@ -290,7 +292,9 @@ def report(P):
     return rows
 if __name__ == "__main__":
     from geom import spec as SPEC; P = SPEC.load_spec(sys.argv[1])               # validated: unknown keys, name != file name, invalid mode combinations stop here with a code
-    out = os.path.join(ROOT, "duct/out", P["name"] + "_parts"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "assembly_frame"), "w").write("1")
+    from geom import paths as PA; out = os.path.join(PA.design_dir(P["name"], P=P), "parts"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "assembly_frame"), "w").write("1")        # CadQuery path: STL parts in the design directory (the exact-mesh path is duct/mesh_build.py)
+    for f in ("outer_mesh.npz", "air_mesh.npz", "fins_mesh.npz"):
+        if os.path.exists(os.path.join(out, f)): os.remove(os.path.join(out, f))              # no stale direct meshes next to fresh STLs
     bad = [r for r in report(P) if P.get("section", {}).get("roof", {}).get("style", "flat") != "flat" and (r[4] > 0.05 or abs(r[5]) > 0.3) and r[3] > 0]
     if bad: print("WARNING: print-up is not along -u (+u or sideways component) at t =", [round(r[0], 2) for r in bad], "- roof direction would be wrong; set section.roll_deg")
     if "-v" in sys.argv:

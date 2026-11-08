@@ -11,3 +11,7 @@ def artifact(path): return unittest.skipUnless(os.path.exists(os.path.join(ROOT,
 def params(name):
     with open(os.path.join(ROOT, "duct/params/%s.json" % name)) as f: return json.load(f)
 LBM = os.path.join(ROOT, ".venv-lbm/bin/python"); HERO = "/home/claude/workspace/herome-analysis/.venv/bin/python"; OPT = os.path.join(ROOT, ".venv-opt/bin/python")
+
+def design_dir(name):
+    """duct/out/d/<design id>/ of a named design (geom/paths.py)"""
+    from geom import paths; return paths.design_dir(name, create=False)

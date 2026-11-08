@@ -2,7 +2,9 @@
 Path in the nozzle frame (origin on the nozzle axis at the tip): a cubic Bezier in the y-z plane from the entry centre to the exit centre; x moves smoothly from the entry x to the exit x. Section axes: side = -x, u = the path normal rotated +90 deg about x, n = flow.
 usage: python -I duct/pro_like_cq.py duct/params/<name>.json -> duct/out/<name>_parts/{outer,air,fins}.stl (assembly frame) + marker file 'assembly_frame'"""
 import sys, os, json
-import numpy as np, cadquery as cq
+import numpy as np
+try: import cadquery as cq                                                         # optional: only the CadQuery solids / STEP export need it; the direct mesher (duct/geom/mesher.py) and all checks run without it
+except ImportError: cq = None
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 NOZ = np.array([325.88, -258.65, 458.45])
 cut = json.load(open(os.path.join(ROOT, "data/alt/split/cut.json"))); RF = np.array(cut["R"], float)         # fan-local -> assembly rotation of the cut frame (the stock design's frame adds fan_shift; see FAN_T)
