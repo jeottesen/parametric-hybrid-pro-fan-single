@@ -53,28 +53,31 @@ def worst_full():
 def objective_full(trial):
     import score_v2
     name, P, err = make_design(trial)
-    if P is None: trial.set_user_attr("reject", err); trial.set_user_attr("constraints", [1.0]); log("trial %d SPEC %s" % (trial.number, err)); return worst_full()
+    if P is None: trial.set_user_attr("reject", err); set_cons(trial, {"rejected": 1.0}); log("trial %d SPEC %s" % (trial.number, err)); return worst_full()
     ok, code, info = geometry(name)
     if not ok:                                                                               # infeasible geometry: recorded as infeasible (violation 1 = one full scale), not pruned and not feasible
-        trial.set_user_attr("reject", code); trial.set_user_attr("constraints", [1.0]); trial.set_user_attr("simulated", False); log("trial %d REJECT %s" % (trial.number, code)); clean(name); return worst_full()
+        trial.set_user_attr("reject", code); set_cons(trial, {"rejected": 1.0}); trial.set_user_attr("simulated", False); log("trial %d REJECT %s" % (trial.number, code)); clean(name); return worst_full()
     gc = score_v2.normalise(score_v2.geometry_constraints(info["o30"], info["o45"], info["clearance"], info["lowest"], score_v2.exit_area_of(name, P)))
     if any(v > 0 for v in gc.values()):                                                      # not simulated: worst-case objectives except the outside overhang we know; the violation guides the sampler
-        trial.set_user_attr("constraints", list(gc.values())); trial.set_user_attr("simulated", False); log("trial %d geometry infeasible (%s): not simulated" % (trial.number, ",".join(k for k, v in gc.items() if v > 0)))
+        set_cons(trial, gc); trial.set_user_attr("simulated", False); log("trial %d geometry infeasible (%s): not simulated" % (trial.number, ",".join(k for k, v in gc.items() if v > 0)))
         w = list(worst_full()); w[2] = info["out45"]; clean(name); return tuple(w)
     subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, SCENARIO=SC, PHYS_T=os.environ.get("PHYS_T", "0.036"), REUSE_GEOMETRY="1"), capture_output=True, text=True)
     try: ev = score_v2.evaluate(name, SC)
-    except Exception as ex: trial.set_user_attr("reject", "sim/score failed: %s" % ex); trial.set_user_attr("constraints", [1.0]); clean(name); log("trial %d sim failed: %s" % (trial.number, ex)); return worst_full()
-    trial.set_user_attr("constraints", list(ev["constraints_norm"].values())); trial.set_user_attr("simulated", True); trial.set_user_attr("eval", ev)
+    except Exception as ex: trial.set_user_attr("reject", "sim/score failed: %s" % ex); set_cons(trial, {"rejected": 1.0}); clean(name); log("trial %d sim failed: %s" % (trial.number, ex)); return worst_full()
+    set_cons(trial, ev["constraints_norm"]); trial.set_user_attr("simulated", True); trial.set_user_attr("eval", ev)
     log("trial %d net %.3f unif8 %.3f outside45 %.0f | %s" % (trial.number, ev["net_score"], ev["objectives"]["uniformity8"], ev["objectives"]["support_outside_mm2"], "feasible" if ev["feasible"] else "violates " + ",".join(ev["violated"])))
     clean(name); return score_v2.search_values(ev)
+def set_cons(trial, d):
+    """Optuna 5 constraints: one trial.set_constraint(name, value) per named constraint (feasible when all values are <= 0); the list is also kept as a user attribute for inspection. `constraints_func` is deprecated since Optuna 5.0."""
+    for k, v in d.items(): trial.set_constraint(k, float(v))
+    trial.set_user_attr("constraints", [float(v) for v in d.values()])
 def done(study): return len([t for t in study.trials if t.state.name in ("COMPLETE", "PRUNED", "FAIL")])
 def stopper(study, trial):
     if os.path.exists("duct/out/STOP"): log("STOP file found, ending the chunk"); study.stop()
     if shutil.disk_usage(".").free < 5e9: log("less than 5 GB free disk, ending"); study.stop()
 def make_sampler(n_done, constraints=True):
-    """a new seed per chunk (restarting with a fixed seed replays the same random start-up trials)"""
-    kw = {"constraints_func": (lambda t: t.user_attrs.get("constraints", [0.0]))} if constraints else {}
-    return optuna.samplers.TPESampler(seed=7 + n_done, n_startup_trials=20, multivariate=True, **kw)
+    """a new seed per chunk (restarting with a fixed seed replays the same random start-up trials). Constraints reach the sampler through trial.set_constraint (Optuna 5), so no constraints_func is passed."""
+    return optuna.samplers.TPESampler(seed=7 + n_done, n_startup_trials=20, multivariate=True)
 if __name__ == "__main__":
     import score_v2
     if STAGE == "geometry": dirs, fn, name, cons = ["minimize", "minimize", "maximize"], objective_geometry, "geometry", False
