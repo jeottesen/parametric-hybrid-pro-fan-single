@@ -1,0 +1,28 @@
+"""Fit check of a parametric duct STL against the fixed assembly: overlap volume with the V6 parts, the base, the fan housing and the bed; also compares to the original BB Dual duct.
+usage: python -I duct/check_duct.py duct/out/<name>.stl"""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..")); sys.path.insert(0, os.path.join(ROOT, "sim")); os.chdir(ROOT)
+import numpy as np, trimesh, manifold3d as m3
+from designs import DESIGNS, load_parts
+def man(m):
+    m = m.copy(); m.merge_vertices(); trimesh.repair.fix_normals(m); return m3.Manifold(m3.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32)))
+d = trimesh.load(sys.argv[1]); D = DESIGNS[os.environ.get("DESIGN", "bbdual_owner7_s0")]; P = load_parts(D)
+md = man(d); print("duct volume %.0f mm3 (watertight %s)" % (abs(d.volume), d.is_watertight))
+o = trimesh.load("data/alt/split/duct_bbdual_original.stl"); print("original BB Dual duct volume %.0f mm3" % abs(o.volume))
+base = trimesh.load(os.environ.get("BASE", "data/alt/split/base_bbdual.stl"))
+items = [("v6_%d" % i, m) for i, m in enumerate(P["v6"])] + [("base", base)] + [(n, m) for n, m in P["body"] if "shroud" not in n.lower()]
+for n, m in items:
+    try: v = (md ^ man(m)).volume()
+    except Exception as e: v = float("nan")
+    print("%-50s overlap %.1f mm3" % (n[:50], v))
+print("duct z min %.2f (tip 458.45, bed 458.15)" % d.bounds[0][2])
+
+# clearance to the hot parts (hard limit: never closer than 3 mm to the heater block; the BigBox Pro stock bracket is 0.9 mm, the stock Hybrid duct 4.5 mm)
+from scipy.spatial import cKDTree
+hb = [m for m in P["v6"] if 3000 < abs(m.volume) < 3300]; hb = hb[0] if hb else P["v6"][0]; nz = min(P["v6"], key=lambda m: abs(m.volume))
+S = lambda m, n: trimesh.sample.sample_surface(m, n)[0]; dp = S(d, 150000)
+c_hb = cKDTree(S(hb, 60000)).query(dp)[0].min(); c_nz = cKDTree(S(nz, 20000)).query(dp)[0].min()
+print("clearance duct -> heater block %.1f mm, duct -> nozzle part %.1f mm (limit 3.0 to the heater block; Pro stock 0.9, Hybrid stock 4.5) %s" % (c_hb, c_nz, "OK" if c_hb >= 3.0 else "TOO CLOSE"))
+
+tipz = np.vstack([m.vertices for m in P["v6"]])[:, 2].min(); low = d.bounds[0][2] - tipz
+print("duct lowest point %.2f mm above the nozzle tip (must stay >= 0.5 so it cannot hit a print) %s" % (low, "OK" if low >= 0.5 else "TOO LOW"))

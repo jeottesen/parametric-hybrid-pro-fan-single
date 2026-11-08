@@ -5,7 +5,7 @@ Status and plan: `../HANDOFF.md`. This folder holds the documents of the effort 
 - `results/` - batch write-ups. Current single-duct reference: `REFOLD_BATCH.md`; screening fidelity: `FIDELITY_CHECK.md`; why passage overhang is an objective: `GEOMETRY_SEARCH_V2.md`; flange and plastic: `FLANGE_AUDIT.md`; architecture review and the split-duct readiness list: `DESIGN_REVIEW_opus.md`. Older batches carry a "historical" banner.
 - `PARENT_SUMMARY.md` - copy of the single-exit archive summary (same banner as `../single_exit_v1/SUMMARY.md`).
 
-`duct/` here is an untracked snapshot of the code of 2026-11-04 (pro_like builder, old loops, no checks): kept only because old runs refer to it; use `../../duct`. The symlinks (`data`, `sim`, `orca`, `openlb_case`, `runs`, `.venv-*`) point to the shared repo directories.
+(The old untracked code snapshot that used to be in `duct/` here was removed on 2026-11-08; the live code is `../../duct`.) The symlinks (`data`, `sim`, `orca`, `openlb_case`, `runs`, `.venv-*`) point to the shared repo directories.
 
 ## Hard limits (enforced by the pipeline)
 Heater-block clearance >= 3.0 mm (BigBox Pro stock 0.9 mm), whole duct >= 0.5 mm above the nozzle tip, no clash with any part other than the base, one watertight solid fused to the base with a real bond, no duct vertex under the base plate in the print frame, no folded loft, true 3D wall p1 >= 0.8 mm (bezier3d).

@@ -12,7 +12,7 @@ from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
 out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; DESIGN = sys.argv[3] if len(sys.argv) > 3 else "stock_owner7_s0"; os.makedirs(out, exist_ok=True)      # FAN: solid | hollow | hollow_capped | housing
 D = dict(DESIGNS[DESIGN]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
 P = load_parts(D)
-if os.environ.get("DUCT_STL"):                                                # parametric duct (base + duct fused, duct/build_duct.py *_print.stl, built at slot 0) replaces the shroud; shifted with the design's slot travel
+if os.environ.get("DUCT_STL"):                                                # parametric duct (base + duct fused, the builder's *_print.stl, built at slot 0) replaces the shroud; shifted with the design's slot travel
     DUCT_MESH = None; dm = trimesh.load(os.environ["DUCT_STL"]); comps = dm.split(only_watertight=False)
     if len(comps) > 1: dm = max(comps, key=lambda q: len(q.faces)); print("duct STL: kept the largest of %d components (zero-area fragments dropped)" % len(comps))
     DUCT_MESH = os.environ["DUCT_STL"][:-4] + "_mesh.npz"; DUCT_MESH = DUCT_MESH if os.path.exists(DUCT_MESH) else None            # exact manifold mesh written by duct/build_stock_like.py (preferred over the STL)

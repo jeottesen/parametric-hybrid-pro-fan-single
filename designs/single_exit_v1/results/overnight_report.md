@@ -1,5 +1,3 @@
-> Note 2026-11-06: the support, time and filament columns here come from the old Orca profile and counter and are wrong; corrected numbers are in `designs/split_duct_v0/results/SLICER_FIXES_AND_RESULTS.md`.
-
 # Overnight duct search report
 
 Search: 60 trials started, 56 completed, 4 rejected, Pareto front 14. Objectives: first-layer speed (0-1 mm above the bed, r 3-12 mm), uniformity (weakest/strongest quadrant), heater-block clearance. Hard limits: clearance >= 3.0 mm, duct >= 0.5 mm above the tip, no clash.
@@ -16,11 +14,11 @@ Search: 60 trials started, 56 completed, 4 rejected, Pareto front 14. Objectives
 ## Candidates, settled 0.06 s runs
 | name | why | trial | first-layer | uniformity | clearance mm | Q L/s | dP Pa | ring | tip8 | probe | support / time / g |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| d0 | best first-layer speed | 38 | 1.05 | 0.32 | 3.6 | 0.86 | 59 | 2.57 | 3.96 | 4.21 | - ear axis 2998 | 22.6% | 1h 3m 41s | 13.85 | 163  |
-| d1 | best uniformity | 25 | 0.74 | 0.56 | 4.3 | 0.96 | 54 | 2.24 | 2.92 | 3.72 | - ear axis 3237 | 24.4% | 1h 4m 49s | 14.37 | 164  |
-| d2 | best clearance with >= 60% of the best speed | 59 | 0.75 | 0.54 | 6.1 | 1.00 | 52 | 2.13 | 3.05 | 3.59 | - ear axis 2807 | 21.7% | 1h 2m 25s | 13.70 | 151  |
-| d3 | runner-up on the front | 47 | 0.98 | 0.28 | 3.9 | 0.81 | 62 | 2.27 | 3.61 | 3.74 | - ear axis 3542 | 25.5% | 1h 8m 34s | 14.45 | 174  |
-| d4 | baseline (s1 raised to 0.5 mm above the tip) | 0 | 0.94 | 0.30 | 3.0 | 0.82 | 61 | 2.61 | 3.71 | 4.11 | - ear axis 3207 | 24.0% | 1h 5m 20s | 14.14 | 168  |
+| d0 | best first-layer speed | 38 | 1.05 | 0.32 | 3.6 | 0.86 | 59 | 2.57 | 3.96 | 4.21 | 230 mm3 | 2.4% | 49m 46s | 12.26 g  |
+| d1 | best uniformity | 25 | 0.74 | 0.56 | 4.3 | 0.96 | 54 | 2.24 | 2.92 | 3.72 | 286 mm3 | 3.0% | 52m 1s | 12.58 g  |
+| d2 | best clearance with >= 60% of the best speed | 59 | 0.75 | 0.54 | 6.1 | 1.00 | 52 | 2.13 | 3.05 | 3.59 | 578 mm3 | 6.1% | 52m 11s | 12.69 g  |
+| d3 | runner-up on the front | 47 | 0.98 | 0.28 | 3.9 | 0.81 | 62 | 2.27 | 3.61 | 3.74 | 267 mm3 | 2.8% | 51m 16s | 12.58 g  |
+| d4 | baseline (s1 raised to 0.5 mm above the tip) | 0 | 0.94 | 0.30 | 3.0 | 0.82 | 61 | 2.61 | 3.71 | 4.11 | 297 mm3 | 3.1% | 50m 57s | 12.42 g |
 
 ## Parameters of the candidates
 | name | exit y | exit bottom z | exit w | exit h | exit x | lead in | lead out | shrink start | splitter |
