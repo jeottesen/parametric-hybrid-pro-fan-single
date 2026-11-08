@@ -20,8 +20,10 @@ def evaluate(name, scen="cone"):
     con = {"passage_overhang_mm2": O["passage_mm2"] - PASSAGE_TOL, "flow_Q_L_s": 0.6 - Q, "clearance_mm": 3.0 - clr, "lowest_above_tip_mm": 0.5 - low, "exit_area_mm2": 40.0 - area}
     if WASH_LIMIT is not None: con["hotend_wash"] = obj["hotend_wash"] - WASH_LIMIT
     net = M["cooling_power_0.6"] - WASH_WEIGHT * M["hotend_wash"]["mean_cp06"]
-    return {"name": name, "scenario": scen, "net_score": net, "objectives": obj, "constraints": con, "feasible": all(v <= 0 for v in con.values()), "violated": [k for k, v in con.items() if v > 0],
+    invalid = M.get("invalid", [])                                                          # sim/post_v2.py: unloaded fan or duct missing from the solver grid: the numbers are meaningless
+    if invalid: con["result_invalid"] = 1.0
+    return {"name": name, "scenario": scen, "net_score": net, "invalid": [v["code"] for v in invalid], "objectives": obj, "constraints": con, "feasible": all(v <= 0 for v in con.values()), "violated": [k for k, v in con.items() if v > 0],
             "info": {"aim_low_share": M.get("aim", {}).get("low_share"), "aim_flux_height_mm": M.get("aim", {}).get("flux_height_mm"), "heatsink_wash_speed": M["heatsink_wash"]["mean_speed"], "hotend_cp06": M["hotend_wash"]["mean_cp06"], "band_mean_speed": M["band_mean_speed"], "cooling_power_0.5": M["cooling_power_0.5"], "cooling_power_0.8": M["cooling_power_0.8"], "uniformity8_cp06": M["uniformity8_cp06"], "Q": Q, "dP": M.get("fan", {}).get("dP_Pa"), "passage_overhang_mm2": O["passage_mm2"], "exit_area_mm2": area}}
 if __name__ == "__main__":
     r = evaluate(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "cone"); print(json.dumps(r, indent=1))
-    print("score %s [%s]: net %.3f | " % (r["name"], r["scenario"], r["net_score"]) + " ".join("%s %.3g" % kv for kv in r["objectives"].items()) + " | " + ("FEASIBLE" if r["feasible"] else "INFEASIBLE: " + ", ".join("%s +%.3g" % (k, r["constraints"][k]) for k in r["violated"])))
+    print("score %s [%s]: net %.3f | " % (r["name"], r["scenario"], r["net_score"]) + " ".join("%s %.3g" % kv for kv in r["objectives"].items()) + " | " + ("FEASIBLE" if r["feasible"] else "INFEASIBLE%s: " % (" (INVALID RESULT: %s)" % ",".join(r["invalid"]) if r["invalid"] else "") + ", ".join("%s +%.3g" % (k, r["constraints"][k]) for k in r["violated"])))

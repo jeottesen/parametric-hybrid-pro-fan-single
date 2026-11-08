@@ -16,7 +16,7 @@ import sys, os, json, math, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..")); sys.path.insert(0, HERE); os.chdir(ROOT)
 import numpy as np
 from scipy.spatial import cKDTree
-ap = argparse.ArgumentParser(); ap.add_argument("base"); ap.add_argument("--fan"); ap.add_argument("--design", default="stock_owner7_s0"); ap.add_argument("--print", dest="stl", help="not used; kept for symmetry with quick scripts")
+ap = argparse.ArgumentParser(); ap.add_argument("base"); ap.add_argument("--fan"); ap.add_argument("--design", default="stock_owner7_s0"); ap.add_argument("--duct-mesh", help="duct/out/<name>_print_mesh.npz (exact fused mesh): checks that the duct is solid in the grid the solver used")
 a = ap.parse_args(); B = a.base; M = json.load(open(B + ".json")); R = np.load(B + "_res.npz"); S = 75.0
 BAND_D = (0.2, 1.3); S_RANGE = (3.0, 12.0); WASH_MM = 1.5; WASH_PARTS = (3, 0, 1)             # V6 parts: 3 nozzle, 0 heat break, 1 heater block (2 = heat sink, not counted)
 ux, uy, uz, solid = R["ux"], R["uy"], R["uz"], R["solid"]; dx = M["dx"]; O = np.array(M["origin"]); nx, ny, nz = solid.shape
@@ -57,7 +57,14 @@ bedf = M.get("bed_z_flat", bed); j = int(np.argmin(abs(Y - (nyy + 6.0)))); ii = 
 out["aim"] = {"low_share": float(F[:, zz1 < 2.5].sum() / F.sum()), "flux_height_mm": float((F * zz1[None, :]).sum() / F.sum()), "plane_y_mm": 6.0}
 if a.fan and os.path.exists(a.fan):
     q = [l for l in open(a.fan).read().split("\n") if l.strip()][-1].split(); out["fan"] = {"Q_L_s": float(q[0]), "dP_Pa": float(q[1])}
+sys.path.insert(0, os.path.join(ROOT, "duct")); from geom import invariants as INV
+viol = []
+if a.duct_mesh and os.path.exists(a.duct_mesh):                                              # the geometry the CFD really used: rasterise the duct on the solver grid and require its cells to be solid there
+    z_ = np.load(a.duct_mesh); vi, frac, ncell = INV.duct_cells_in_grid(z_["v"].astype(float), z_["f"].astype(int), solid, O, dx); viol += vi; out["duct_in_grid"] = {"fraction_solid": frac, "cells": ncell}
+if "fan" in out: viol += INV.sim_valid(out["fan"]["Q_L_s"], out["fan"]["dP_Pa"])
+out["invalid"] = [{"code": v.code, "message": v.message} for v in viol]
 json.dump(out, open(B + ".metrics_v2.json", "w"), indent=1)
+for v in viol: print("INVALID RESULT %s: %s" % (v.code, v.message))
 print("%s [%s]: band %d cells | mean speed %.2f m/s | cooling power p0.5 %.3f p0.6 %.3f p0.8 %.3f | uniformity8 %.2f (cp0.6 %.2f) | nozzle wash %.2f m/s (%.2f x band)%s" % (os.path.basename(B), out["scenario"], out["band"]["cells"], out["band_mean_speed"], out["cooling_power_0.5"], out["cooling_power_0.6"], out["cooling_power_0.8"], out["uniformity8"], out["uniformity8_cp06"], out["nozzle_wash"]["mean_speed"], out["nozzle_wash"]["ratio_to_band"], (" | Q %.2f L/s @ %.0f Pa" % (out["fan"]["Q_L_s"], out["fan"]["dP_Pa"])) if "fan" in out else ""))
 print("hotend wash (nozzle+break+block+heat sink): %.2f m/s, cp0.6 %.3f, %.2f x band | heat sink alone %.2f m/s | jet at 6 mm: %.0f %% below 2.5 mm, flux height %.1f mm" % (out["hotend_wash"]["mean_speed"], out["hotend_wash"]["mean_cp06"], out["hotend_wash"]["ratio_to_band"], out["heatsink_wash"]["mean_speed"], 100 * out["aim"]["low_share"], out["aim"]["flux_height_mm"]))
 print("sector speeds (+X, +X+Y, +Y, ... counter-clockwise from +X):", " ".join("%.2f" % s for s in ss))

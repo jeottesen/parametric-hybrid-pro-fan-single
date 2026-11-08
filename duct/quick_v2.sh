@@ -27,6 +27,8 @@ if ! awk -v a="${FV:-0}" -v b="${BV:-1}" 'BEGIN{exit !(a>0.98*b && a<1.02*b)}'; 
 d=openlb_case/stock_fan/duct_$n$SUF; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/stock_fan/stock_fan $d/
 ( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem 2500 --time 3600 --stall 600 --cpus $C --threads $T --status status.txt -- ./stock_fan --GEOM_DIR ../../stock_stl/run_duct_$n$SUF --MAX_PHYS_T ${PHYS_T:-0.036} --PHYS_CHAR_VISCOSITY 3e-4 > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
 step post $G -q --mem 3000 --time 600 --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
-step post3 $G -q --mem 3000 --time 600 --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt
+DM=duct/out/${n}_print_mesh.npz; [ -f $DM ] && DMA="--duct-mesh $DM" || DMA=""
+step post3 $G -q --mem 3000 --time 600 --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt $DMA
+grep -a "INVALID RESULT" duct/out/${n}_post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 duct/out/${n}_post3.log | cut -c1-300)"
 $LP -I duct/score_v2.py $n $SC | tee -a $S

@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 import numpy as np
 from shapely.geometry import Polygon
 import base_v2_cq as b
+from geom import invariants as INV
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; ref = sys.argv[sys.argv.index("--ref") + 1] if "--ref" in sys.argv else None
 if ref: args.remove(ref)
 MIN_WALL, MIN_INNER = 1.2, 3.0      # wall check has 0.05 mm slack for the chord error of filleted outlines
@@ -17,6 +18,8 @@ def check(name, P, ref=None):
     for k, v in parts.items():
         sd = v.val()
         if not sd.isValid() or sd.Volume() <= 0: fails.append("%s solid invalid or non-positive volume (%.0f)" % (k, sd.Volume()))
+    fv, fw, fworst = INV.fold_report(P)                                          # station-advance (fold) predictor on the stations that will be lofted
+    fails += ["%s: %s" % (v.code, v.message) for v in fv[:3]] + (["... and %d more fold violation(s)" % (len(fv) - 3)] if len(fv) > 3 else [])
     minwall, mininner, rises = 1e9, 1e9, []
     for t in np.linspace(0, 1, 41):
         c, n, side, u, _ = b.frame_at(P, t); A = Polygon(to2d(b.section_pts(P, t), c, side, u)); O = Polygon(to2d(b.section_pts(P, t, True), c, side, u)); rises.append(b.rise_at(P, t))
@@ -33,6 +36,8 @@ def check(name, P, ref=None):
         for k in ("outer", "air"):
             d = parts[k].val().Volume() / R[k].val().Volume() - 1; msg += " | %s vs %s %+.2f %%" % (k, ref, 100 * d)
             if abs(d) > 0.005: fails.append("%s volume differs from %s by %.2f %%" % (k, ref, 100 * d))
+    msg += " | fold: worst advance %.2f mm" % fworst[0] + (" (%d spacing warning(s))" % len(fw) if fw else "")
+    if os.environ.get("ALLOW_FOLD"): fails = [f for f in fails if not f.startswith("FOLD")]; msg += " [ALLOW_FOLD]"
     print(msg); [print("   FAIL:", f) for f in fails]; return not fails
 def variants():
     """one in-memory variant per v2 feature, all derived from v2_d0_flat; every one must build and pass the checks"""

@@ -5,6 +5,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 import numpy as np, trimesh, manifold3d as m3
 from pymeshfix import MeshFix
 from designs import DESIGNS, fan_frame
+sys.path.insert(0, os.path.join(HERE)); from geom import invariants as INV
+VIOL = []                                                              # stage invariants (duct/geom/invariants.py): collected, printed, written to duct/out/<name>_invariants.json; a violation stops the run unless ALLOW_INVALID=1
 name = sys.argv[1]; pd = "duct/out/%s_parts" % name; R, t = fan_frame(DESIGNS["stock_owner7_s0"])
 ASSEMBLY = os.path.exists(pd + "/assembly_frame")                  # parts already in the assembly frame (duct/pro_like_cq.py)
 def man(path, pose=False):
@@ -14,19 +16,29 @@ def man(path, pose=False):
     if pose and not ASSEMBLY: m.vertices = m.vertices @ R.T + t
     x = m3.Manifold(m3.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32))); assert x.status() == m3.Error.NoError and not x.is_empty(), path; return x
 def drop_slivers(x, name, min_mm3=1.0):
-    """remove zero-volume sheet components (left by tessellated twisted lofts) so the body count reflects real solids"""
+    """remove zero-volume sheet components (left by tessellated twisted lofts) so the body count reflects real solids. A dropped component with a non-negligible SIGNED volume (for example an inverted body) is a violation, not a sliver."""
     parts = x.decompose(); keep = [c for c in parts if c.volume() >= min_mm3]
     if len(keep) == len(parts): return x
+    for c in parts:
+        if c.volume() < min_mm3: VIOL.extend(INV.dropped_component(c.volume(), name))
     print("%s: dropped %d sliver component(s) under %.0f mm3" % (name, len(parts) - len(keep), min_mm3)); return m3.Manifold.batch_boolean(keep, m3.OpType.Add) if len(keep) > 1 else keep[0]
 def save(x, path):
     me = x.to_mesh(); tm = trimesh.Trimesh(me.vert_properties[:, :3].astype(float), me.tri_verts, process=False)
     comps = tm.split(only_watertight=False)
     if len(comps) > 1: tm = max(comps, key=lambda q: len(q.faces)); print("%s: kept the largest of %d mesh components (%d faces; the rest are zero-area fragments)" % (os.path.basename(path), len(comps), len(tm.faces)))     # the fragments make the later mesh repair keep the wrong piece
     tm.export(path); np.savez_compressed(path[:-4] + "_mesh.npz", v=me.vert_properties[:, :3].astype(np.float32), f=me.tri_verts.astype(np.uint32)); return tm        # exact manifold topology next to the STL (the STL round trip merges coincident vertices and can break it)
+for k in ("outer", "air"):                                                # self-intersection / inversion check on the raw lofted shells (signed volume hides a folded loft)
+    mt = trimesh.load("%s/%s.stl" % (pd, k)); mt.merge_vertices(); v_, vs_, vo_ = INV.occupied_vs_signed(mt.vertices, mt.faces, k); VIOL.extend(v_); print("%s shell: signed %.0f mm3, even-odd occupied %.0f mm3" % (k, vs_, vo_))
 outer, air = man(pd + "/outer.stl", True), man(pd + "/air.stl", True)
 if os.path.exists(pd + "/fins.stl"): air = air - man(pd + "/fins.stl", True)
-duct = drop_slivers(outer - air, "duct")
+duct = drop_slivers(outer - air, "duct"); v_air_in = (outer ^ air).volume()
 td = save(duct, "duct/out/%s.stl" % name); print("duct: watertight %s volume %.0f mm3 triangles %d" % (td.is_watertight, abs(td.volume), len(td.faces)))
-base = man("duct/out/base_stock.stl"); fused = drop_slivers(base + duct, "base+duct"); tp = save(fused, "duct/out/%s_print.stl" % name); ncomp = len(fused.decompose())
+base = man("duct/out/base_stock.stl"); fused = drop_slivers(base + duct, "base+duct"); v_ov = (base ^ duct).volume(); VIOL.extend(INV.balance(outer.volume(), v_air_in, duct.volume(), base.volume(), v_ov, fused.volume())) tp = save(fused, "duct/out/%s_print.stl" % name); ncomp = len(fused.decompose())
 print("base+duct: watertight %s volume %.0f mm3, real bodies (manifold components) %d, overlap volume duct x base %.1f mm3" % (tp.is_watertight, abs(tp.volume), ncomp, (base ^ duct).volume()))
 print("component volumes:", sorted(round(c.volume()) for c in fused.decompose()), "| base alone:", sorted(round(c.volume()) for c in base.decompose()), "| duct alone:", sorted(round(c.volume()) for c in duct.decompose()))
+
+import json as _json
+_json.dump([{"code": v.code, "message": v.message} for v in VIOL], open("duct/out/%s_invariants.json" % name, "w"), indent=1)
+for v in VIOL: print("INVARIANT VIOLATION %s: %s" % (v.code, v.message))
+print("invariants: %s" % ("all hold" if not VIOL else "%d violation(s): %s" % (len(VIOL), ", ".join(sorted(set(v.code for v in VIOL))))))
+if VIOL and not os.environ.get("ALLOW_INVALID"): sys.exit(3)

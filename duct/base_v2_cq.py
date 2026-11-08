@@ -196,18 +196,20 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
 def _blend(O, F, u_): return F + (O - F) * u_
 def wire(pts): return cq.Wire.makePolygon([cq.Vector(*(p + NOZ)) for p in pts], close=True)
 
-def build(P):
-    pr = prm(P); n = P["n_stations"]; ts = np.linspace(0, 1, n); Fl = P.get("flange"); to = sorted(set(ts.tolist()) | (set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist()) if Fl else set())); ov = P.get("overlap", 0.0)
-    sm = pr["smooth"]; ld = lambda ws: cq.Workplane("XY").add(cq.Solid.makeLoft(ws, not sm))
-    outer = ld(([wire(section_pts(P, 0.0, True, -ov))] if ov else []) + [wire(section_pts(P, t, True)) for t in to])
-    # air: start behind the entry plane, run along the path; exit lip = quarter-circle flare of radius lip_r (stations back from the exit face), then an extension past the exit
-    lip = pr["lip"]; has_lip = lip > 0.05
-    air = [wire(section_pts(P, 0.0, False, -(ov + 0.6)))] + ([wire(section_pts(P, 0.0, False, -ov))] if ov else []) + [wire(section_pts(P, t)) for t in (ts[:-1] if has_lip else ts)]
+def station_specs(P):
+    """The stations of the two lofts, in loft order, as (t, section_pts kwargs): (outer, air). build() lofts exactly these; duct/geom/invariants.py checks exactly these (fold predictor)."""
+    pr = prm(P); n = P["n_stations"]; ts = np.linspace(0, 1, n); Fl = P.get("flange"); ov = P.get("overlap", 0.0)
+    to = sorted(set(ts.tolist()) | (set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist()) if Fl else set()))
+    outer = ([(0.0, dict(grow=True, ext=-ov))] if ov else []) + [(t, dict(grow=True)) for t in to]
+    lip = pr["lip"]; has_lip = lip > 0.05                                         # air: starts behind the entry plane; exit lip = quarter-circle flare of radius lip_r (stations back from the exit face), then an extension past the exit
+    air = [(0.0, dict(ext=-(ov + 0.6)))] + ([(0.0, dict(ext=-ov))] if ov else []) + [(t, {}) for t in (ts[:-1] if has_lip else ts)]
     if has_lip:
-        for dback in np.linspace(lip, 0.0, 6):                                  # offset o(d) = r - sqrt(r^2 - (r-d)^2): 0 at d = r, r at the face
-            air.append(wire(section_pts(P, 1.0, False, -dback, air_grow=lip - math.sqrt(max(0.0, lip * lip - (lip - dback) ** 2)))))
-    air.append(wire(section_pts(P, 1.0, False, 1.0, air_grow=lip if has_lip else 0.0)))
-    air = ld(air); parts = {"outer": outer, "air": air}
+        for dback in np.linspace(lip, 0.0, 6): air.append((1.0, dict(ext=-dback, air_grow=lip - math.sqrt(max(0.0, lip * lip - (lip - dback) ** 2)))))   # offset o(d) = r - sqrt(r^2 - (r-d)^2): 0 at d = r, r at the face
+    air.append((1.0, dict(ext=1.0, air_grow=lip if has_lip else 0.0)))
+    return outer, air
+def build(P):
+    pr = prm(P); sm = pr["smooth"]; ld = lambda ws: cq.Workplane("XY").add(cq.Solid.makeLoft(ws, not sm)); so, sa = station_specs(P)
+    outer = ld([wire(section_pts(P, t, **kw)) for t, kw in so]); air = ld([wire(section_pts(P, t, **kw)) for t, kw in sa]); parts = {"outer": outer, "air": air}
     S = P.get("splitter")
     if S and S.get("count", 0) >= 1:
         sts = np.linspace(S["t_start"], S["t_end"], 8); wires = []
