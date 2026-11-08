@@ -1,5 +1,8 @@
 # Aim test batch: tilting the mouth down and thinning it (2026-11-07)
 
+
+> **Erratum (2026-11-08):** the `bezier3d` ducts in this write-up were self-intersecting solids (a fold of about 280 mm3 at the flange, found by the design review and reproduced with `duct/geom/invariants.py`). The fold is now prevented by the new path layer (lift inside the curve, yaw-rate-limited frames) and `check_v2` rejects folded designs. The CFD numbers here were produced on the folded geometry and have not been re-run; the ranking is probably right (the fold is small against about 10,000 mm3) but the absolute numbers, the clearance values and every overhang number are suspect. In particular the low passage overhang under 30 degrees for `bezier3d` (about 16 to 22 mm2) was an artifact: a fold-free c20x has 331 mm2, like d0. Re-run before relying on any of it.
+
 Question (from the side-view pictures): a lot of the air leaves the mouth too high, so aim it more at the part and less at the nozzle and heat sink. Design family: legacy d0 re-expressed in `bezier3d` mode (control), plus three variants (all pass clearance >= 3 mm, which needed the exit moved back when tilting):
 - **a10**: exit aimed 10 degrees below horizontal, exit 1.5 mm further from the axis.
 - **a20**: 20 degrees, exit 3.0 mm further back.

@@ -1,5 +1,8 @@
 # Combined batch: steeper aim with a thinner mouth (2026-11-07)
 
+
+> **Erratum (2026-11-08):** the `bezier3d` ducts in this write-up were self-intersecting solids (a fold of about 280 mm3 at the flange, found by the design review and reproduced with `duct/geom/invariants.py`). The fold is now prevented by the new path layer (lift inside the curve, yaw-rate-limited frames) and `check_v2` rejects folded designs. The CFD numbers here were produced on the folded geometry and have not been re-run; the ranking is probably right (the fold is small against about 10,000 mm3) but the absolute numbers, the clearance values and every overhang number are suspect. In particular the low passage overhang under 30 degrees for `bezier3d` (about 16 to 22 mm2) was an artifact: a fold-free c20x has 331 mm2, like d0. Re-run before relying on any of it.
+
 Follows `AIM_BATCH.md`. All variants are the `bezier3d` d0 base with the mouth bottom kept where it was and the exit moved back so the clearance to the heater block stays well above 3 mm. Settled 0.06 s, flat bed and 45 degree cone; metrics as in `AIM_BATCH.md` (net = cooling power(0.6) - 0.5 x the same measure on the nozzle/heat break/heater block/heat sink shell).
 - **c15**: 15 degrees, exit +2.25 mm, mouth 4.5 mm high (exit area 75 mm2, clearance 4.7 mm).
 - **c20**: 20 degrees, +3.0 mm, 4.5 mm (75 mm2, 5.1 mm).
