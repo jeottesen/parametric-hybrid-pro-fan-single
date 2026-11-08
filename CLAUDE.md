@@ -1,0 +1,37 @@
+# CLAUDE.md: guide for agents working in this repo
+
+Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid printhead, evaluated with OpenLB airflow sims and print-frame overhang checks. Long-term goal: a split (two-arm) duct. **Read `designs/HANDOFF.md` first**: current state, next steps, how to run, lessons that each cost real time, open owner questions. This file is only the map and the rules.
+
+## Rules
+- **Ask before starting sims or searches** (`duct/run_search.sh`, `quick_v2.sh` with a sim, `run_screen_check.sh`): they take hours and cost the owner's credits. Geometry-only runs (`NO_SIM=1`) and the tests are fine.
+- **Run `tests/run_all.sh` after every edit** to code in `duct/` or `sim/` (about 90 s, no sims; `--fast` skips the pipeline file). Never do quick `sed` edits on the long one-line Python in `duct/`: they have broken things twice.
+- **Interpreters:** always `python -I`. `.venv-lbm` (mesh, boolean, score, spec, tests; extra packages `duct/requirements-lbm.txt`), a CadQuery/shapely/matplotlib venv for `base_v2_cq.py` and the renders, `.venv-opt` (Optuna). `tests/run_all.sh` shows which file uses which.
+- **Heavy jobs** (CAD builds, solver runs, anything with unmeasured memory use) go through a memory/time watchdog; the pipeline scripts already do. This machine has 4 cores and 7.9 GB: at most two solver jobs at once, on separate core pairs. Start long jobs as background tasks, never `( cmd & )`.
+- **Do not commit outputs.** `duct/out/` (per-design working directories), `runs/*.npz`, solver dumps and G-code are ignored. Commit code, specs (`duct/params/*.json`), tests, write-ups and small result JSON.
+- **Do not mix results from different builds.** A design is identified by `design_id` (sha1 of its validated spec). Results carry it and `score_v2` refuses a mismatch (`STALE_RESULT`). Never copy metrics between designs.
+- **Deleting files:** only through `duct/artifacts.py` (`gc`, `prune`; dry run by default). It acts on file classes (keep / regenerable / scratch), never on filename patterns. A pattern-based clean-up once deleted the reference designs' grids.
+- **Write-ups:** every file in `designs/split_duct_v0/reports/` starts with front-matter (status, date, designs, data, supersedes). After adding or editing one: `python -I duct/docs_index.py write` (rebuilds `designs/INDEX.md`) and `verify`. Report outcomes as they are: a failed check, a skipped step and a known mistake are stated, not smoothed over.
+- Keep `designs/HANDOFF.md` current when state changes, and the test count in `tests/README.md`.
+
+## Map
+| path | what |
+|---|---|
+| `duct/` | live code. `base_v2_cq.py` builder, `geom/` (spec, paths, invariants, mesher), `quick_v2.sh` one-design loop, `score_v2.py`, `search_v2.py` + `search_space.py`, `artifacts.py`, `docs_index.py`. `duct/LEGACY.md` says what is live, frozen or retired |
+| `duct/params/<name>.json` | design specs (validated by `geom/spec.py`; parameter reference `designs/split_duct_v0/BASE_V2_PARAMS.md`) |
+| `duct/out/d/<design id>/` | everything of one design: meshes, checks, `sim/<scenario>_<fidelity>/` runs, `slice/` OrcaSlicer results (layout in `geom/paths.py`) |
+| `sim/` | metrics (`post_v2.py`) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
+| `orca/` | headless OrcaSlicer printability check (`orca/README.md`) |
+| `tests/` | unit and pipeline tests (`tests/README.md`) |
+| `designs/` | `HANDOFF.md`, `INDEX.md`, `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen archive of the first family) |
+| `data/`, `runs/`, `freecad/`, `scripts/`, `stock_duct/`, `lbmpy_test/` | earlier phases: model files, the first numba solver runs, stock-duct and solver experiments. Valid for their time, not part of the current loop |
+
+## Common commands (repo root)
+```
+tests/run_all.sh [--fast]
+NO_SIM=1 SCENARIO=cone duct/quick_v2.sh <name> 0,1 2     # geometry stages for duct/params/<name>.json
+SCENARIO=cone PHYS_T=0.036 duct/quick_v2.sh <name> 0,1 2  # plus a simulation (ask first); flat or cone, PHYS_T 0.06 = settled
+python -I duct/score_v2.py <name> cone                    # score a finished run
+python -I duct/artifacts.py list | verify | gc            # artifacts (gc is a dry run unless --apply)
+python -I duct/docs_index.py verify
+duct/run_search.sh <total_trials> [chunk_minutes]         # the Optuna search, two workers (ask first)
+```
