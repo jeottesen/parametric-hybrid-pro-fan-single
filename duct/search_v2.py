@@ -3,7 +3,8 @@
             values, so the sampler learns where the feasible region is (rejects are never silently dropped or counted as feasible).
   full      (sim, about 15 min per trial at 0.036 s on the cone): the 3 search objectives of score_v2 (net_score max, uniformity8 max, support_outside_mm2 min); the 30 deg passage area, flow, clearance, tip height and exit area are Optuna constraints
             (normalised, <= 0 feasible). Designs with an infeasible geometry are not simulated.
-usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), PHYS_T, PASSAGE30_TOL; create duct/out/STOP to end a chunk.
+usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), PHYS_T, PASSAGE30_TOL, SEARCH_WORKER (0, 1, ...: parallel workers share the same study and must have different ids; start worker 0 first so only it enqueues the baseline); create duct/out/STOP to end a chunk.
+Two workers on the 4 cores (cores 0,1 and 2,3): <total_trials> counts ALL trials of the study, running ones included, so the workers stop together (an overshoot of at most workers - 1 trials).
 Chunked (background tasks die after 2 h): each call continues the same study (duct/out/search_v2.db); the sampler seed changes per chunk so a restart does not replay the same random start-up trials. A trial's spec is kept in duct/out/search/<study>/<name>.json
 (a copy is in duct/params/ only while the pipeline runs); a design is identified by spec.design_id. Nothing here runs by itself; the first call is the owner's decision."""
 import os, sys, json, subprocess, shutil, glob, time
@@ -12,7 +13,7 @@ import optuna
 import search_space as SS
 from geom import spec as SPEC, paths as PA
 STAGE = sys.argv[1] if len(sys.argv) > 1 else "geometry"; TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 40; CHUNK = float(sys.argv[3]) if len(sys.argv) > 3 else 100; CORES = sys.argv[4] if len(sys.argv) > 4 else "0,1"; THREADS = sys.argv[5] if len(sys.argv) > 5 else "2"
-SC = os.environ.get("SCENARIO", "cone"); LOG = "duct/out/search_v2.log"; SPEC_DIR = "duct/out/search/%s" % ("geometry" if STAGE == "geometry" else "full_" + SC)
+WORKER = int(os.environ.get("SEARCH_WORKER", 0)); SC = os.environ.get("SCENARIO", "cone"); LOG = "duct/out/search_v2.log"; SPEC_DIR = "duct/out/search/%s" % ("geometry" if STAGE == "geometry" else "full_" + SC)
 def log(msg):
     with open(LOG, "a") as f: f.write("%s  %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
 def clean(name):
@@ -76,11 +77,12 @@ def set_cons(trial, d):
     trial.set_user_attr("constraints", [float(v) for v in d.values()])
 def done(study): return len([t for t in study.trials if t.state.name in ("COMPLETE", "PRUNED", "FAIL")])
 def stopper(study, trial):
+    if len(study.get_trials(deepcopy=False)) >= TOTAL: log("total of %d trials reached (running ones included): worker %s stops" % (TOTAL, WORKER)); study.stop()      # shared across parallel workers
     if os.path.exists("duct/out/STOP"): log("STOP file found, ending the chunk"); study.stop()
     if shutil.disk_usage(".").free < 5e9: log("less than 5 GB free disk, ending"); study.stop()
 def make_sampler(n_done, constraints=True):
-    """a new seed per chunk (restarting with a fixed seed replays the same random start-up trials). Constraints reach the sampler through trial.set_constraint (Optuna 5), so no constraints_func is passed."""
-    return optuna.samplers.TPESampler(seed=7 + n_done, n_startup_trials=20, multivariate=True)
+    """a new seed per chunk and per worker (restarting with a fixed seed replays the same random start-up trials, and two parallel workers with the same seed would draw the same ones). Constraints reach the sampler through trial.set_constraint (Optuna 5), so no constraints_func is passed."""
+    return optuna.samplers.TPESampler(seed=7 + n_done + 1000 * WORKER, n_startup_trials=20, multivariate=True)
 if __name__ == "__main__":
     import score_v2
     if STAGE == "geometry": dirs, fn, name, cons = ["minimize", "minimize", "maximize"], objective_geometry, "geometry", False
@@ -88,6 +90,6 @@ if __name__ == "__main__":
     st = optuna.create_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", directions=dirs, load_if_exists=True)
     study = optuna.load_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", sampler=make_sampler(len(st.trials), cons))
     if len(study.trials) == 0: study.enqueue_trial(SS.baseline_trial()); log("study %s created: %s baseline enqueued" % (name, SS.BASE_NAME))
-    remaining = TOTAL - done(study); log("chunk start (%s): %d done, %d remaining, chunk %.0f min, seed %d" % (name, done(study), max(0, remaining), CHUNK, 7 + len(study.trials)))
-    if remaining > 0: study.optimize(fn, n_trials=remaining, timeout=CHUNK * 60, callbacks=[stopper], catch=(Exception,))
+    remaining = TOTAL - len(study.get_trials(deepcopy=False)); log("chunk start (%s, worker %d): %d trials so far, %d remaining, chunk %.0f min, seed %d" % (name, WORKER, len(study.trials), max(0, remaining), CHUNK, 7 + len(study.trials) + 1000 * WORKER))
+    if remaining > 0: study.optimize(fn, n_trials=None, timeout=CHUNK * 60, callbacks=[stopper], catch=(Exception,))
     print("DONE %d/%d trials" % (done(study), TOTAL)); log("chunk end: %d/%d done" % (done(study), TOTAL))

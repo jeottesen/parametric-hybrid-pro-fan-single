@@ -11,6 +11,17 @@ class TestSearch(unittest.TestCase):
     def test_sampler_seed_changes_per_chunk(self):
         self.assertNotEqual(self.first_params(0), self.first_params(25), "a restarted chunk must not replay the random start-up trials of the previous chunk")
         self.assertEqual(self.first_params(7), self.first_params(7), "same chunk position, same seed: reproducible")
+    def test_parallel_workers_draw_different_random_trials(self):
+        a = self.first_params(0); self.SV.WORKER = 1
+        try: b = self.first_params(0)
+        finally: self.SV.WORKER = 0
+        self.assertNotEqual(a, b, "two workers with the same chunk position must not draw the same random start-up trials")
+    def test_total_is_shared_between_workers(self):
+        import inspect; src = inspect.getsource(self.SV.stopper)
+        self.assertIn("get_trials", src, "the stop rule counts every trial of the study, running ones included"); self.assertIn("TOTAL", src)
+        study = self.toy_study(); T = type("S", (), {"stopped": False, "get_trials": lambda self, deepcopy=False: [0] * 7, "stop": lambda self: setattr(self, "stopped", True)})(); old = self.SV.TOTAL; self.SV.TOTAL = 7
+        try: self.SV.stopper(T, None); self.assertTrue(T.stopped)
+        finally: self.SV.TOTAL = old
     def test_no_deprecated_constraints_func(self):
         import inspect; self.assertNotIn("constraints_func=", inspect.getsource(self.SV.make_sampler), "constraints go through trial.set_constraint (Optuna 5); constraints_func is deprecated")
         self.assertTrue(hasattr(self.optuna.trial.Trial, "set_constraint"))
