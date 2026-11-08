@@ -265,7 +265,8 @@ def report(P):
         rows.append((t, np.linalg.norm(up), math.degrees(roof_gamma(P, t, side, u)), rise_at(P, t), UP @ u, UP @ side))
     return rows
 if __name__ == "__main__":
-    P = json.load(open(sys.argv[1])); out = os.path.join(ROOT, "duct/out", P["name"] + "_parts"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "assembly_frame"), "w").write("1")
+    from geom import spec as SPEC; P = SPEC.load_spec(sys.argv[1])               # validated: unknown keys, name != file name, invalid mode combinations stop here with a code
+    out = os.path.join(ROOT, "duct/out", P["name"] + "_parts"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "assembly_frame"), "w").write("1")
     bad = [r for r in report(P) if P.get("section", {}).get("roof", {}).get("style", "flat") != "flat" and (r[4] > 0.05 or abs(r[5]) > 0.3) and r[3] > 0]
     if bad: print("WARNING: print-up is not along -u (+u or sideways component) at t =", [round(r[0], 2) for r in bad], "- roof direction would be wrong; set section.roll_deg")
     if "-v" in sys.argv:

@@ -1,0 +1,38 @@
+"""End-to-end geometry pipeline (stdlib only; runs the real scripts under their own venvs; about 1.5 minutes, no sims). Would have caught: the duct silently missing from the CFD geometry (twice), a builder that wrote nothing,
+invariant violations not stopping a run, outputs that disagree with the golden numbers."""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import *
+import re
+def run_geometry(name, scenario="cone"):
+    r = subprocess.run([os.path.join(ROOT, "duct/quick_v2.sh"), name, "0,1", "2"], env=dict(os.environ, NO_SIM="1", SCENARIO=scenario), capture_output=True, text=True, cwd=ROOT); return r
+def jload(p):
+    with open(os.path.join(ROOT, p)) as f: return json.load(f)
+@unittest.skipUnless(os.path.exists(LBM) and os.path.exists(HERO), "needs the .venv-lbm and herome venvs")
+class TestPipeline(unittest.TestCase):
+    def test_d0_geometry_pipeline_golden(self):
+        r = run_geometry("v2_d0_flat"); self.assertEqual(r.returncode, 0, r.stdout[-400:] + r.stderr[-400:])
+        inv = jload("duct/out/v2_d0_flat_invariants.json"); self.assertEqual(inv["violations"], []); self.assertTrue(inv["design_id"]); self.assertGreater(inv["metrics"]["overlap_mm3"], 5.0, "bond to the base")
+        self.assertAlmostEqual(inv["metrics"]["print_mm3"], 10526.0, delta=0.005 * 10526)
+        oh = jload("duct/out/v2_d0_flat_overhang.json")["overhang"]; self.assertAlmostEqual(oh["45"]["passage_mm2"], 345.3, delta=0.01 * 345.3); self.assertAlmostEqual(oh["45"]["outside_mm2"], 375.7, delta=0.01 * 375.7)
+        fit = jload("duct/out/v2_d0_flat_fit.json"); self.assertAlmostEqual(fit["clearance_heater_block_mm"], 3.6, delta=0.15); self.assertAlmostEqual(fit["lowest_above_tip_mm"], 0.6, delta=0.05)
+    def test_folded_design_is_stopped_before_the_boolean_step(self):
+        r = run_geometry("v2_cmb_c30"); self.assertNotEqual(r.returncode, 0, "a folded design must stop the run"); text = r.stdout + r.stderr
+        self.assertTrue("FOLD" in text or "FAILED at check" in text, text[-400:])
+    def test_fold_free_bezier3d_design_passes_all_invariants(self):
+        r = run_geometry("v2_cmb_c20x"); self.assertEqual(r.returncode, 0, r.stdout[-400:] + r.stderr[-400:]); inv = jload("duct/out/v2_cmb_c20x_invariants.json")
+        self.assertEqual(inv["violations"], []); self.assertGreater(inv["metrics"]["overlap_mm3"], 5.0, "the fold used to give a negative overlap here"); self.assertLess(inv["metrics"]["duct_mm3"], 5000)
+    def test_fluid_domain_contains_the_whole_duct(self):
+        # build the fluid-domain STL for c20x and require the duct volume in it to equal the fused part (the lost-duct incidents showed 101 / 731 / 4,826 mm3 of about 10,000)
+        if not os.path.exists(os.path.join(ROOT, "duct/out/v2_cmb_c20x_print_mesh.npz")): self.skipTest("run test_fold_free_bezier3d_design_passes_all_invariants first")
+        out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "t_fluid_c20x"); env = dict(os.environ, SCENARIO="cone", DUCT_STL=os.path.join(ROOT, "duct/out/v2_cmb_c20x_print.stl"))
+        r = subprocess.run([LBM, "-I", os.path.join(ROOT, "openlb_case/stock_stl/build_fluid_stl.py"), out, "housing", "stock_owner7_s0"], env=env, capture_output=True, text=True, cwd=ROOT); self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        m = re.search(r"param_duct\s+.*volume (\d+) mm3", r.stdout); self.assertTrue(m, r.stdout[-300:]); fused = jload("duct/out/v2_cmb_c20x_invariants.json")["metrics"]["print_mm3"]
+        self.assertAlmostEqual(float(m.group(1)), fused, delta=0.01 * fused, msg="the duct in the fluid-domain build must be the whole fused part")
+        # independent check on the FINAL fluid geometry (not on the loader's own number): the fluid domain and the duct must not overlap. Run in the lbm venv, which has manifold3d.
+        code = ("import sys, numpy as np, trimesh, manifold3d as m3\n"
+                "f = trimesh.load(sys.argv[1]); z = np.load(sys.argv[2]); F = m3.Manifold(m3.Mesh(vert_properties=np.asarray(f.vertices, np.float32), tri_verts=np.asarray(f.faces, np.uint32)))\n"
+                "D = m3.Manifold(m3.Mesh(vert_properties=z['v'].astype(np.float32), tri_verts=z['f'].astype(np.uint32)))\n"
+                "print('FLUIDSTATUS', F.status().name, 'FLUIDVOL %.0f' % F.volume(), 'DUCTVOL %.0f' % D.volume(), 'OVERLAP %.0f' % (F ^ D).volume())\n")
+        r2 = subprocess.run([LBM, "-I", "-c", code, os.path.join(out, "fluid.stl"), os.path.join(ROOT, "duct/out/v2_cmb_c20x_print_mesh.npz")], capture_output=True, text=True, cwd=ROOT); m2 = re.search(r"FLUIDSTATUS (\w+) FLUIDVOL (\d+) DUCTVOL (\d+) OVERLAP (-?\d+)", r2.stdout)
+        self.assertTrue(m2, r2.stdout[-300:] + r2.stderr[-300:]); self.assertEqual(m2.group(1), "NoError"); self.assertLess(abs(int(m2.group(4))), 0.01 * int(m2.group(3)), "the fluid domain still contains %s mm3 of the duct: the duct is not solid in the geometry the solver would see" % m2.group(4))
+if __name__ == "__main__": unittest.main(verbosity=2)

@@ -39,7 +39,9 @@ print("component volumes:", sorted(round(c.volume()) for c in fused.decompose())
 
 import json as _json
 mz = fused.to_mesh(); bz = base.to_mesh(); MET = INV.thick_material(mz.vert_properties[:, :3], mz.tri_verts, bz.vert_properties[:, :3], bz.tri_verts); MET["overlap_mm3"] = v_ov; MET["print_mm3"] = fused.volume(); print("material audit: duct %.0f mm3, thick (>= 3 mm regions) %.0f mm3" % (MET["duct_mm3"], MET["thick_mm3"]))
-_json.dump({"violations": [{"code": v.code, "message": v.message} for v in VIOL], "metrics": MET}, open("duct/out/%s_invariants.json" % name, "w"), indent=1)
+from geom import spec as _SPEC
+_ID = _SPEC.design_id(_json.load(open("duct/params/%s.json" % name)))                   # identity of the geometry that was built (sha1 of the canonical spec without name/note)
+_json.dump({"design_id": _ID, "violations": [{"code": v.code, "message": v.message} for v in VIOL], "metrics": MET}, open("duct/out/%s_invariants.json" % name, "w"), indent=1)
 for v in VIOL: print("INVARIANT VIOLATION %s: %s" % (v.code, v.message))
 print("invariants: %s" % ("all hold" if not VIOL else "%d violation(s): %s" % (len(VIOL), ", ".join(sorted(set(v.code for v in VIOL))))))
 if VIOL and not os.environ.get("ALLOW_INVALID"): sys.exit(3)

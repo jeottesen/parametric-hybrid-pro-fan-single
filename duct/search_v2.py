@@ -1,77 +1,87 @@
-"""Optuna search over base v2 single-duct parameters with the v2 scoring (duct/score_v2.py). Two stages, one study each:
-  geometry  (no sim, about 20 s per trial): minimise passage overhang and outside overhang, maximise heater-block clearance; clash / clearance / self-check failures are infeasible. Use it first to find out whether
-            support-free passages exist at all (roof style, taper, ramp, contraction) before spending any solver time.
-  full      (sim, about 15 min per trial at 0.036 s on the cone): the 5 objectives of score_v2 with the hard constraints as Optuna constraints (infeasible-by-overhang trials are NOT simulated: they complete
-            with worst-case objectives and their violation, so the sampler still learns where the passages stop needing support).
-usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), PHYS_T; create duct/out/STOP to end a chunk.
-Chunked like the old search (background tasks die after 2 h): each call continues the same study (duct/out/search_v2.db). Nothing here runs by itself; the first call is the owner's decision."""
-import os, sys, json, subprocess, shutil, glob, copy, time
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT)
-import optuna, numpy as np
+"""Optuna search over base v2 bezier3d duct designs with the v2 scoring (duct/score_v2.py, duct/search_space.py). Two stages, one study each:
+  geometry  (no sim, about 15 s per trial): objectives passage overhang under 30 deg (min), outside overhang under 45 deg (min), heater-block clearance (max, capped 8). Infeasible geometry (fold, clash, clearance) COMPLETES the trial with worst-case
+            values, so the sampler learns where the feasible region is (rejects are never silently dropped or counted as feasible).
+  full      (sim, about 15 min per trial at 0.036 s on the cone): the 3 search objectives of score_v2 (net_score max, uniformity8 max, support_outside_mm2 min); the 30 deg passage area, flow, clearance, tip height and exit area are Optuna constraints
+            (normalised, <= 0 feasible). Designs with an infeasible geometry are not simulated.
+usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), PHYS_T, PASSAGE30_TOL; create duct/out/STOP to end a chunk.
+Chunked (background tasks die after 2 h): each call continues the same study (duct/out/search_v2.db); the sampler seed changes per chunk so a restart does not replay the same random start-up trials. A trial's spec is kept in duct/out/search/<study>/<name>.json
+(a copy is in duct/params/ only while the pipeline runs); a design is identified by spec.design_id. Nothing here runs by itself; the first call is the owner's decision."""
+import os, sys, json, subprocess, shutil, glob, time
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")); os.chdir(ROOT); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import optuna
+import search_space as SS
+from geom import spec as SPEC
 STAGE = sys.argv[1] if len(sys.argv) > 1 else "geometry"; TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 40; CHUNK = float(sys.argv[3]) if len(sys.argv) > 3 else 100; CORES = sys.argv[4] if len(sys.argv) > 4 else "0,1"; THREADS = sys.argv[5] if len(sys.argv) > 5 else "2"
-SC = os.environ.get("SCENARIO", "cone"); BASE = json.load(open("duct/params/v2_d0_flat.json")); LOG = "duct/out/search_v2.log"
-SPACE = {"exit_y": (10.0, 15.0), "exit_z_bottom": (1.7, 3.2), "exit_w": (14.0, 28.0), "exit_h": (3.5, 8.0), "exit_x_center": (-4.0, 4.0), "lead_in": (8.0, 16.0), "lead_out": (5.0, 16.0), "shrink_start": (0.0, 0.5),
-         "shrink_exp": (0.7, 2.0), "wall": (1.6, 2.4), "floor_wall": (1.2, 2.0), "lip_r": (0.0, 1.0), "r_floor": (0.0, 2.0), "taper": (0.15, 0.6), "ramp_end": (0.25, 0.5), "flat_top": (1.0, 6.0), "min_slope": (40.0, 50.0)}
+SC = os.environ.get("SCENARIO", "cone"); LOG = "duct/out/search_v2.log"; SPEC_DIR = "duct/out/search/%s" % ("geometry" if STAGE == "geometry" else "full_" + SC)
 def log(msg):
     with open(LOG, "a") as f: f.write("%s  %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
-def make_params(name, v, roof, shape_n, flange_smooth):
-    P = copy.deepcopy(BASE); P["name"] = name; e = P["exit"]
-    e["y"], e["z_center"], e["w"], e["h"], e["x_center"] = v["exit_y"], v["exit_z_bottom"] + v["exit_h"] / 2, v["exit_w"], v["exit_h"], v["exit_x_center"]; e["floor_wall"] = min(v["floor_wall"], v["wall"]); e["lip_r"] = v["lip_r"]
-    P["path"].update(lead_in=v["lead_in"], lead_out=v["lead_out"], shrink_start=v["shrink_start"], shrink_exp=v["shrink_exp"]); P["wall"] = v["wall"]; P["flange"]["smooth"] = flange_smooth
-    P["section"] = {"r_floor": v["r_floor"], "roof": {"style": roof, "taper": v["taper"], "ramp": [0.18, v["ramp_end"]], "flat_top": v["flat_top"], "min_slope_deg": v["min_slope"]}}
-    if shape_n and roof == "flat": P["section"]["n"] = shape_n
-    return P
 def clean(name):
-    for d in ("openlb_case/stock_fan/duct_%s", "openlb_case/stock_fan/duct_%s_cone", "openlb_case/stock_stl/run_duct_%s", "openlb_case/stock_stl/run_duct_%s_cone"): shutil.rmtree(d % name, ignore_errors=True)
-    for f in glob.glob("runs/duct_%s_*_res.npz" % name) + glob.glob("runs/duct_%s_*.npz" % name): os.remove(f)
-def suggest(trial):
-    v = {k: trial.suggest_float(k, *r) for k, r in SPACE.items()}; roof = trial.suggest_categorical("roof", ["flat", "gable", "teardrop"]); n = trial.suggest_categorical("shape_n", [0.0, 3.0, 4.0, 6.0]); fs = trial.suggest_categorical("flange_smooth", [False, True])
-    return v, roof, n, fs
-def run(trial, env):
-    v, roof, n, fs = suggest(trial); name = "w%d" % trial.number; P = make_params(name, v, roof, n, fs); json.dump(P, open("duct/params/%s.json" % name, "w"), indent=1)
-    r = subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, **env), capture_output=True, text=True); summ = open("duct/out/%s_%s_summary.txt" % (name, SC)).read() if os.path.exists("duct/out/%s_%s_summary.txt" % (name, SC)) else r.stdout + r.stderr
-    trial.set_user_attr("summary", summ[-1500:]); return name, r, summ
-def num(summ, pat):
-    import re; m = re.search(pat, summ); return float(m.group(1)) if m else float("nan")
+    for d in ("openlb_case/stock_fan/duct_%s", "openlb_case/stock_fan/duct_%s_cone12", "openlb_case/stock_stl/run_duct_%s", "openlb_case/stock_stl/run_duct_%s_cone12"): shutil.rmtree(d % name, ignore_errors=True)
+    for f in glob.glob("runs/duct_%s_*_res.npz" % name) + glob.glob("runs/duct_%s_*.npz" % name) + glob.glob("duct/out/%s.stl" % name) + glob.glob("duct/out/%s_print.stl" % name): os.remove(f)
+    shutil.rmtree("duct/out/%s_parts" % name, ignore_errors=True)
+    if os.path.exists("duct/params/%s.json" % name): os.remove("duct/params/%s.json" % name)
+def make_design(trial):
+    """spec for this trial, validated; written to duct/params/<name>.json for the pipeline (removed by clean) and kept under SPEC_DIR"""
+    name = "w%d" % trial.number; v, c = SS.suggest(trial); P = SS.build_spec(name, v, c)
+    try: SPEC.validate(P, expect_name=name)
+    except SPEC.SpecError as e: return name, None, e.code
+    json.dump(P, open("duct/params/%s.json" % name, "w"), indent=1); os.makedirs(SPEC_DIR, exist_ok=True); json.dump(P, open("%s/%s.json" % (SPEC_DIR, name), "w"), indent=1); return name, P, None
+def reason_code(text):
+    """machine reason for a failed geometry run, from the stage that stopped it"""
+    for pat, c in (("FOLD", "FOLD"), ("TOO CLOSE", "CLEARANCE"), ("below the 3.0 mm limit", "CLEARANCE"), ("clash", "CLASH"), ("under 0.5 mm above the tip", "LOW"), ("INVARIANT", "BOOLEAN"), ("FAILED at bool", "BOOLEAN")):
+        if pat in text: return c
+    return "PIPELINE"
+def geometry(name, extra_env=None):
+    """run the geometry stages of the loop; returns (ok, reason_code, info)"""
+    r = subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, NO_SIM="1", SCENARIO=SC, **(extra_env or {})), capture_output=True, text=True)
+    texts = [r.stdout + r.stderr] + [open(f).read() for f in ("duct/out/%s_%s_summary.txt" % (name, SC), "duct/out/%s_check.log" % name, "duct/out/%s_bool.log" % name) if os.path.exists(f)]
+    if r.returncode == 0 and os.path.exists("duct/out/%s_overhang.json" % name) and os.path.exists("duct/out/%s_fit.json" % name):
+        import score_v2; clr, low = score_v2.read_fit(name); O = json.load(open("duct/out/%s_overhang.json" % name))["overhang"]
+        return True, None, {"clearance": clr, "lowest": low, "o30": O["30"]["passage_mm2"], "o45": O["45"]["passage_mm2"], "out45": O["45"]["outside_mm2"]}
+    return False, reason_code("\n".join(texts)), {}
+WORST_GEOM = (2000.0, 2000.0, 0.0)
 def objective_geometry(trial):
-    name, r, summ = run(trial, {"NO_SIM": "1"})
-    oh = os.path.exists("duct/out/%s_overhang.json" % name)
-    if r.returncode != 0 or not oh:
-        reason = [l for l in summ.splitlines() if "STOPPED" in l or "FAILED" in l]; reason = reason[-1][:240] if reason else "pipeline failed"; trial.set_user_attr("reject", reason); log("geometry trial %d REJECT %s" % (trial.number, reason)); raise optuna.TrialPruned()
-    O = json.load(open("duct/out/%s_overhang.json" % name))["overhang"]["45"]; clr = num(summ, r"heater block ([\d.]+) mm"); trial.set_user_attr("passage45", O["passage_mm2"]); trial.set_user_attr("outside45", O["outside_mm2"]); trial.set_user_attr("clearance", clr)
-    log("geometry trial %d passage45 %.1f outside45 %.1f clearance %.1f" % (trial.number, O["passage_mm2"], O["outside_mm2"], clr))
-    for f in glob.glob("duct/out/%s.stl" % name) + glob.glob("duct/out/%s_print.stl" % name): os.remove(f)                      # keep params, logs and the overhang json; the big meshes are rebuilt from the params
-    shutil.rmtree("duct/out/%s_parts" % name, ignore_errors=True); return O["passage_mm2"], O["outside_mm2"], min(clr, 8.0)
-WORST = {"cooling_power": 0.0, "uniformity8": 0.0, "hotend_wash": 2.0, "clearance_mm": 0.0, "support_outside_mm2": 2000.0}
+    name, P, err = make_design(trial)
+    if P is None: trial.set_user_attr("reject", err); log("geometry trial %d SPEC %s" % (trial.number, err)); return WORST_GEOM
+    ok, code, info = geometry(name)
+    if not ok: trial.set_user_attr("reject", code); log("geometry trial %d REJECT %s" % (trial.number, code)); clean(name); return WORST_GEOM
+    for k, val in info.items(): trial.set_user_attr(k, val)
+    log("geometry trial %d passage30 %.1f outside45 %.1f clearance %.2f" % (trial.number, info["o30"], info["out45"], info["clearance"])); clean(name)
+    return info["o30"], info["out45"], min(info["clearance"], 8.0)
+def worst_full():
+    import score_v2; return tuple(0.0 if d == "max" else 2000.0 for d in score_v2.SEARCH_OBJECTIVES.values())
 def objective_full(trial):
     import score_v2
-    v, roof, n, fs = suggest(trial); name = "w%d" % trial.number; P = make_params(name, v, roof, n, fs); json.dump(P, open("duct/params/%s.json" % name, "w"), indent=1)
-    pre = subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, NO_SIM="1", SCENARIO=SC), capture_output=True, text=True); pf = "duct/out/%s_overhang.json" % name
-    if pre.returncode != 0 or not os.path.exists(pf):
-        summ = open("duct/out/%s_%s_summary.txt" % (name, SC)).read() if os.path.exists("duct/out/%s_%s_summary.txt" % (name, SC)) else ""; reason = [l for l in summ.splitlines() if "STOPPED" in l or "FAILED" in l]; trial.set_user_attr("reject", reason[-1][:240] if reason else "pipeline failed"); log("trial %d REJECT %s" % (trial.number, trial.user_attrs["reject"])); raise optuna.TrialPruned()
-    O = json.load(open(pf))["overhang"]["45"]; trial.set_user_attr("passage45", O["passage_mm2"])
-    if O["passage_mm2"] > score_v2.PASSAGE_TOL:                                            # not simulated: worst-case objectives, violation recorded for the sampler
-        con = [O["passage_mm2"] - score_v2.PASSAGE_TOL]; trial.set_user_attr("constraints", con); trial.set_user_attr("simulated", False); log("trial %d passage overhang %.1f mm2 > tol: not simulated" % (trial.number, O["passage_mm2"]))
-        return tuple(WORST[k] if k != "support_outside_mm2" else O["outside_mm2"] for k in score_v2.DIRECTIONS)
-    sim = subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, SCENARIO=SC, PHYS_T=os.environ.get("PHYS_T", "0.036")), capture_output=True, text=True)
+    name, P, err = make_design(trial)
+    if P is None: trial.set_user_attr("reject", err); trial.set_user_attr("constraints", [1.0]); log("trial %d SPEC %s" % (trial.number, err)); return worst_full()
+    ok, code, info = geometry(name)
+    if not ok:                                                                               # infeasible geometry: recorded as infeasible (violation 1 = one full scale), not pruned and not feasible
+        trial.set_user_attr("reject", code); trial.set_user_attr("constraints", [1.0]); trial.set_user_attr("simulated", False); log("trial %d REJECT %s" % (trial.number, code)); clean(name); return worst_full()
+    gc = score_v2.normalise(score_v2.geometry_constraints(info["o30"], info["o45"], info["clearance"], info["lowest"], score_v2.exit_area_of(name, P)))
+    if any(v > 0 for v in gc.values()):                                                      # not simulated: worst-case objectives except the outside overhang we know; the violation guides the sampler
+        trial.set_user_attr("constraints", list(gc.values())); trial.set_user_attr("simulated", False); log("trial %d geometry infeasible (%s): not simulated" % (trial.number, ",".join(k for k, v in gc.items() if v > 0)))
+        w = list(worst_full()); w[2] = info["out45"]; clean(name); return tuple(w)
+    subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, SCENARIO=SC, PHYS_T=os.environ.get("PHYS_T", "0.036"), REUSE_GEOMETRY="1"), capture_output=True, text=True)
     try: ev = score_v2.evaluate(name, SC)
-    except Exception as ex: trial.set_user_attr("reject", "sim/score failed: %s" % ex); clean(name); log("trial %d sim failed: %s" % (trial.number, ex)); raise optuna.TrialPruned()
-    trial.set_user_attr("constraints", list(ev["constraints"].values())); trial.set_user_attr("simulated", True); trial.set_user_attr("eval", ev); clean(name); log("trial %d %s | %s" % (trial.number, " ".join("%s %.3g" % kv for kv in ev["objectives"].items()), "feasible" if ev["feasible"] else "violates " + ",".join(ev["violated"])))
-    return tuple(ev["objectives"][k] for k in score_v2.DIRECTIONS)
+    except Exception as ex: trial.set_user_attr("reject", "sim/score failed: %s" % ex); trial.set_user_attr("constraints", [1.0]); clean(name); log("trial %d sim failed: %s" % (trial.number, ex)); return worst_full()
+    trial.set_user_attr("constraints", list(ev["constraints_norm"].values())); trial.set_user_attr("simulated", True); trial.set_user_attr("eval", ev)
+    log("trial %d net %.3f unif8 %.3f outside45 %.0f | %s" % (trial.number, ev["net_score"], ev["objectives"]["uniformity8"], ev["objectives"]["support_outside_mm2"], "feasible" if ev["feasible"] else "violates " + ",".join(ev["violated"])))
+    clean(name); return score_v2.search_values(ev)
 def done(study): return len([t for t in study.trials if t.state.name in ("COMPLETE", "PRUNED", "FAIL")])
 def stopper(study, trial):
     if os.path.exists("duct/out/STOP"): log("STOP file found, ending the chunk"); study.stop()
     if shutil.disk_usage(".").free < 5e9: log("less than 5 GB free disk, ending"); study.stop()
+def make_sampler(n_done, constraints=True):
+    """a new seed per chunk (restarting with a fixed seed replays the same random start-up trials)"""
+    kw = {"constraints_func": (lambda t: t.user_attrs.get("constraints", [0.0]))} if constraints else {}
+    return optuna.samplers.TPESampler(seed=7 + n_done, n_startup_trials=20, multivariate=True, **kw)
 if __name__ == "__main__":
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import score_v2
-    if STAGE == "geometry": dirs, fn, name = ["minimize", "minimize", "maximize"], objective_geometry, "geometry"; cf = None
-    else: dirs = [d.replace("max", "maximize").replace("min", "minimize") for d in score_v2.DIRECTIONS.values()]; fn, name = objective_full, "full_" + SC; cf = lambda t: t.user_attrs.get("constraints", [0.0])
-    sampler = optuna.samplers.TPESampler(seed=7, n_startup_trials=20, multivariate=True, **({"constraints_func": cf} if cf else {}))
-    study = optuna.create_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", directions=dirs, load_if_exists=True, sampler=sampler)
-    if len(study.trials) == 0:
-        b = {"exit_y": BASE["exit"]["y"], "exit_z_bottom": 1.7, "exit_w": BASE["exit"]["w"], "exit_h": BASE["exit"]["h"], "exit_x_center": BASE["exit"]["x_center"], "lead_in": BASE["path"]["lead_in"], "lead_out": BASE["path"]["lead_out"], "shrink_start": BASE["path"]["shrink_start"],
-             "shrink_exp": 1.0, "wall": BASE["wall"], "floor_wall": 1.2, "lip_r": 0.0, "r_floor": 0.0, "taper": 0.35, "ramp_end": 0.4, "flat_top": 1.0, "min_slope": 45.0, "roof": "flat", "shape_n": 0.0, "flange_smooth": False}
-        b["exit_z_bottom"] = BASE["exit"]["z_center"] - BASE["exit"]["h"] / 2; study.enqueue_trial(b); log("study %s created: d0 baseline enqueued" % name)
-    remaining = TOTAL - done(study); log("chunk start (%s): %d done, %d remaining, chunk %.0f min" % (name, done(study), max(0, remaining), CHUNK))
+    import score_v2
+    if STAGE == "geometry": dirs, fn, name, cons = ["minimize", "minimize", "maximize"], objective_geometry, "geometry", False
+    else: dirs = ["maximize" if d == "max" else "minimize" for d in score_v2.SEARCH_OBJECTIVES.values()]; fn, name, cons = objective_full, "full_" + SC, True
+    st = optuna.create_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", directions=dirs, load_if_exists=True)
+    study = optuna.load_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", sampler=make_sampler(len(st.trials), cons))
+    if len(study.trials) == 0: study.enqueue_trial(SS.baseline_trial()); log("study %s created: %s baseline enqueued" % (name, SS.BASE_NAME))
+    remaining = TOTAL - done(study); log("chunk start (%s): %d done, %d remaining, chunk %.0f min, seed %d" % (name, done(study), max(0, remaining), CHUNK, 7 + len(study.trials)))
     if remaining > 0: study.optimize(fn, n_trials=remaining, timeout=CHUNK * 60, callbacks=[stopper], catch=(Exception,))
     print("DONE %d/%d trials" % (done(study), TOTAL)); log("chunk end: %d/%d done" % (done(study), TOTAL))

@@ -61,5 +61,6 @@ if "--variants" in sys.argv:
         res[k] = check(k, P); os.environ["ALLOW_FOLD"] = ""
         if fv: print("   REJECTED by the fold check (worst advance %.2f mm): aggressive setting, not a builder failure" % fworst[0])
     bad = [k for k, ok in res.items() if not ok]; print("VARIANTS: %d/%d ok, %d rejected by the fold check (%s)%s" % (len(res) - len(bad), len(res), len(rejected), ", ".join(rejected), (" FAILED: " + ", ".join(bad)) if bad else "")); sys.exit(1 if bad else 0)
-ok_all = all([check(nm, json.load(open("duct/params/%s.json" % nm)), ref) for nm in args])
+from geom import spec as SPEC
+ok_all = all([check(nm, SPEC.load_spec("duct/params/%s.json" % nm), ref) for nm in args])
 print("ALL OK" if ok_all else "FAILED"); sys.exit(0 if ok_all else 1)

@@ -1,0 +1,60 @@
+"""Spec validation, identity and the search space (stdlib only). Would have caught: the stale `name` field (NAME_MISMATCH), typo'd / inert / mode-invalid keys, knife-edge exit lips, search specs that cannot be built."""
+import copy, os, glob, json, unittest
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import *
+from geom import spec as S
+import search_space as SS
+class TestSpec(unittest.TestCase):
+    def test_every_shipped_param_file_is_valid(self):
+        n = 0
+        for f in sorted(glob.glob(os.path.join(ROOT, "duct/params/*.json"))):
+            with open(f) as fh: b = json.load(fh).get("builder")
+            if b in ("base_v2", "pro_like"): S.load_spec(f); n += 1
+        self.assertGreater(n, 20)
+    def test_name_must_match_file_name(self):
+        P = params("v2_d0_flat"); P["name"] = "stale_copy"
+        with self.assertRaises(S.SpecError) as c: S.validate(P, expect_name="v2_d0_flat")
+        self.assertEqual(c.exception.code, "NAME_MISMATCH")
+    def test_unknown_key_rejected(self):
+        P = params("v2_d0_flat"); P["path"]["lead_inn"] = 3.0
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "UNKNOWN_KEY")
+    def test_mode_invalid_combinations(self):
+        P = params("v2_d0_flat"); P["path"]["aim"] = {"elev": 10, "az": 0}                       # legacy path ignores aim
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "MODE_INVALID")
+        P = params("v2_cmb_c20x"); P["section"]["n"] = 4; P["flange"]["ears"] = {"height": 7.6, "side_lo": -25, "side_hi": 18}
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "MODE_INVALID")
+        P = params("v2_cmb_c20x"); P["section"]["roof"] = {"style": "flat", "taper": 0.3}        # inert parameter
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "MODE_INVALID")
+    def test_knife_edge_lip_rejected(self):
+        P = params("v2_cmb_c20x"); P["exit"]["floor_wall"] = 1.2; P["exit"]["lip_r"] = 0.8
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "RANGE")
+    def test_design_id_identity(self):
+        P = params("v2_cmb_c20x"); a = S.design_id(P); Q = copy.deepcopy(P); Q["name"] = "other"; Q["note"] = "x"
+        self.assertEqual(a, S.design_id(Q), "name and note must not change the identity")
+        Q["wall"] += 1e-9; self.assertEqual(a, S.design_id(Q), "float noise below 1e-6 must not change the identity")
+        Q["wall"] += 0.1; self.assertNotEqual(a, S.design_id(Q), "a geometry change must change the identity")
+class TestSearchSpace(unittest.TestCase):
+    def test_random_samples_validate_or_raise_a_known_code(self):
+        for i in range(300):
+            name = "t%d" % i
+            try: S.validate(SS.build_spec(name, *SS.suggest(SS.RandomSampler(i))), expect_name=name)
+            except S.SpecError as e: self.assertIn(e.code, S.SPEC_CODES)
+    def test_conditional_parameters_only_when_they_act(self):
+        for i in range(300):
+            v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c)
+            if c["roof"] == "flat": self.assertEqual(P["section"]["roof"], {"style": "flat"}); 
+            else: self.assertNotIn("n", P["section"], "superellipse with a roof")
+            if "n" in P["section"]: self.assertEqual(c["flange"], "slab")
+    def test_lip_never_a_knife_edge(self):
+        for i in range(500):
+            v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c); e = P["exit"]; self.assertGreaterEqual(e["floor_wall"] - e["lip_r"], 1.0 - 1e-9)
+    def test_baseline_trial_inside_the_space(self):
+        b = SS.baseline_trial()
+        for k, (lo, hi) in SS.SPACE.items(): self.assertTrue(lo - 1e-9 <= b[k] <= hi + 1e-9, "baseline %s = %s outside %s" % (k, b[k], (lo, hi)))
+        for k, ch in SS.CATEGORIES.items(): self.assertIn(b[k], ch)
+if __name__ == "__main__": unittest.main(verbosity=2)
