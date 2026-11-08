@@ -1,9 +1,10 @@
 """Headless OrcaSlicer: slice an STL (optionally rotated to a print orientation) with the BigBox profiles and report support/time/filament from the G-code.
-usage: python3 orca/slice.py <label> <stl> [<stl> ...] [--up x,y,z] [--no-support] [--out orca/out]
+usage: python3 orca/slice.py <label> <stl> [<stl> ...] [--up x,y,z] [--no-support] [--out orca/out | --design <name>]
 --up: the direction that should point up on the build plate (default: as modelled). Several STLs are unioned into one object file first (base + duct)."""
 import os, sys, json, re, subprocess, argparse, math
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = "/home/claude/workspace/third_party/orca-2.4.2"; APP = ROOT + "/squashfs-root"
-ap = argparse.ArgumentParser(); ap.add_argument("label"); ap.add_argument("stl", nargs="+"); ap.add_argument("--up", default=None); ap.add_argument("--no-support", action="store_true"); ap.add_argument("--air", default=None, help="air-passage solid STL (same frame as the part STL): reports support inside vs outside the passages"); ap.add_argument("--support-angle", default=None, help="override support_threshold_angle (deg)"); ap.add_argument("--out", default=os.path.join(HERE, "out")); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("label"); ap.add_argument("stl", nargs="+"); ap.add_argument("--up", default=None); ap.add_argument("--no-support", action="store_true"); ap.add_argument("--air", default=None, help="air-passage solid STL (same frame as the part STL): reports support inside vs outside the passages"); ap.add_argument("--support-angle", default=None, help="override support_threshold_angle (deg)"); ap.add_argument("--out", default=os.path.join(HERE, "out")); ap.add_argument("--design", default=None, help="name of a design in duct/params: the slice goes to its design directory duct/out/d/<id>/slice/<label>/ (managed with the rest of the design, see duct/artifacts.py) instead of orca/out/<label>/"); a = ap.parse_args()
+if a.design: sys.path.insert(0, os.path.join(HERE, "..", "duct")); from geom import paths as PA; a.out = PA.slice_dir(a.design, create=True)
 import numpy as np, trimesh
 os.makedirs(a.out, exist_ok=True); work = os.path.join(a.out, a.label); os.makedirs(work, exist_ok=True)
 m = trimesh.util.concatenate([trimesh.load(f) for f in a.stl]); air = trimesh.load(a.air) if a.air else None; Rm = np.eye(3)

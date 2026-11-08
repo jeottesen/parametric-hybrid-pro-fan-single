@@ -33,6 +33,15 @@ class TestArtifacts(unittest.TestCase):
     def test_dry_run_deletes_nothing_and_counts_the_bytes(self):
         n = AR._delete(self.t, ("scratch", "regenerable"), False); self.assertGreater(n, 0)
         self.assertTrue(os.path.exists(os.path.join(self.R, "res_res.npz")) and os.path.exists(os.path.join(self.R, "fluid/fluid.stl")))
+    def test_slice_results_are_kept_and_gcode_is_regenerable(self):
+        S = os.path.join(self.t, "slice/ear_axis")
+        for f in ("result.json", "orca.log", "process.json", "plate_1.gcode", "part.stl"): touch(os.path.join(S, f))
+        self.assertEqual({f: AR.classify(f, AR.SLICE_RULES) for f in ("result.json", "orca.log", "process.json", "plate_1.gcode", "part.stl")}, {"result.json": "keep", "orca.log": "keep", "process.json": "keep", "plate_1.gcode": "regenerable", "part.stl": "regenerable"})
+        AR._delete(self.t, ("scratch", "regenerable"), True)
+        self.assertTrue(os.path.exists(S + "/result.json") and os.path.exists(S + "/orca.log")); self.assertFalse(os.path.exists(S + "/plate_1.gcode")); self.assertFalse(os.path.exists(S + "/part.stl"))
+        self.assertTrue(os.path.exists(os.path.join(self.R, "res.metrics_v2.json")), "a slice clean-up must not reach into the run directories' results")
+    def test_slice_directory_is_inside_the_design_directory(self):
+        self.assertEqual(PA.slice_dir("v2_cmb_c20x"), os.path.join(PA.design_dir("v2_cmb_c20x", create=False), "slice"))
     def test_fidelity_and_run_directory_names(self):
         self.assertEqual(PA.fidelity(0.036), "t036"); self.assertEqual(PA.fidelity(0.06), "t060"); self.assertEqual(PA.scen_key("flat", "cone12"), "flat"); self.assertEqual(PA.scen_key("cone", "spire12"), "spire12")
         a = PA.run_dir("v2_cmb_c20x", "cone", 0.036); b = PA.run_dir("v2_cmb_c20x", "cone", 0.06); self.assertNotEqual(a, b, "two fidelities of one design must not share a directory (the old layout overwrote the 0.06 s run)")

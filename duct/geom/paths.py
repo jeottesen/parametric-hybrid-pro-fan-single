@@ -7,6 +7,7 @@ Layout of a design directory:
   *.log, summary_<scenario>.txt
   sim/<scenario>_<fidelity>/   one directory per simulation run (scenario = flat | the cone tag, fidelity = t036 for PHYS_T 0.036): res.json res.npz res_res.npz (grid), res.metrics_v2.json, pictures, run.json (what each file is: keep | regenerable | scratch),
                                fluid/ solver/ (scratch: the fluid-domain STLs and the OpenLB VTK dumps, deleted after post-processing), logs.  Classes and clean-up: duct/artifacts.py
+  slice/<label>/               OrcaSlicer results for this design (orca/slice.py --design <name>): result.json orca.log process.json (keep), plate_1.gcode part.stl (regenerable)
 Frozen legacy designs (d0 to d4 ...) keep the old flat files duct/out/<name>_*; art() finds either.
 usage: python -I duct/geom/paths.py <name>   -> prints the design directory (creates it)"""
 import os, sys, json, time, hashlib, glob
@@ -27,6 +28,11 @@ def art(name, new, legacy, P=None):
     """path of an artifact: in the design directory when it is there, else the frozen flat legacy file duct/out/<name>_<legacy>"""
     d = design_dir(name, create=False, P=P); p = os.path.join(d, new)
     return p if os.path.exists(p) or not os.path.exists(os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))) else os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))
+def slice_dir(name, P=None, create=False):
+    """duct/out/d/<id>/slice/ : where orca/slice.py puts the slices of this design (one <label> subdirectory per orientation)"""
+    d = os.path.join(design_dir(name, create=create, P=P), "slice")
+    if create: os.makedirs(d, exist_ok=True)
+    return d
 def fidelity(phys_t=None):
     """'t036' for a simulated time of 0.036 s (PHYS_T env, default 0.036)"""
     return "t%03d" % round(float(phys_t if phys_t is not None else os.environ.get("PHYS_T", "0.036")) * 1000)

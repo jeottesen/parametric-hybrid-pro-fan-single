@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 sys.path.insert(0, HERE)
 from geom import paths as PA, spec as SPEC
 RUN_RULES = [("fluid/*", "scratch"), ("fluid", "scratch"), ("solver/tmp*", "scratch"), ("solver/stock_fan", "scratch"), ("res.npz", "regenerable"), ("res_res.npz", "regenerable")]               # everything else in a run directory is keep
+SLICE_RULES = [("*.gcode", "regenerable"), ("part.stl", "regenerable")]                                                                                                          # an OrcaSlicer result directory: result.json, orca.log, process.json are the record
 DESIGN_RULES = [("parts/*", "regenerable"), ("*.stl", "regenerable"), ("*_mesh.npz", "regenerable")]                                                                                   # everything else (spec, stage JSON, logs) is keep
 def classify(rel, rules):
     for pat, cls in rules:
@@ -26,7 +27,7 @@ def entries(root, rules):
     out = []
     for dp, dn, fn in os.walk(root):
         rel_d = os.path.relpath(dp, root)
-        if rel_d.startswith("sim") and rules is DESIGN_RULES: dn[:] = []; continue                                                                                                  # runs are classified by RUN_RULES
+        if rules is DESIGN_RULES and rel_d == ".": dn[:] = [x for x in dn if x not in ("sim", "slice")]                                                                             # runs and slices are classified by their own rules
         for n in list(dn) + fn:
             rel = os.path.normpath(os.path.join(rel_d, n)); cls = classify(rel, rules)
             if cls != "keep": out.append((rel, cls, _size(os.path.join(root, rel))))
@@ -34,6 +35,9 @@ def entries(root, rules):
     return out
 def designs(): return sorted(d for d in glob.glob(os.path.join(ROOT, "duct/out/d/*")) if os.path.isdir(d))
 def runs_of(d): return sorted(r for r in glob.glob(os.path.join(d, "sim/*")) if os.path.isdir(r))
+def slices_of(d): return sorted(r for r in glob.glob(os.path.join(d, "slice/*")) if os.path.isdir(r))
+def refs(): return sorted(r for r in glob.glob(os.path.join(ROOT, "orca/out/*")) if os.path.isdir(r))                                                                                       # slices of reference and frozen parts (no design id)
+def parts_of(d): return [(d, DESIGN_RULES)] + [(r, RUN_RULES) for r in runs_of(d)] + [(r, SLICE_RULES) for r in slices_of(d)]
 def stamp(name, scenario):
     """run.json: which design, scenario and fidelity this run is, what its files are and how to recreate the regenerable ones"""
     R = PA.run_dir(name, scenario, create=True); did = os.path.basename(os.path.dirname(os.path.dirname(R))); tag, fid = os.path.basename(R).rsplit("_", 1)
@@ -51,30 +55,44 @@ def prune(name, scratch_only=False, P=None):
     d = PA.design_dir(name, create=False, P=P); return _delete(d, ("scratch",) if scratch_only else ("scratch", "regenerable"), True)
 def _delete(d, classes, apply):
     freed = 0
-    for root, rules in [(d, DESIGN_RULES)] + [(r, RUN_RULES) for r in runs_of(d)]:
+    for root, rules in parts_of(d):
         for rel, cls, n in entries(root, rules):
             if cls in classes:
                 freed += n
                 if apply:
                     p = os.path.join(root, rel); shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
     return freed
+def _delete_dir(root, rules, classes, apply):
+    freed = 0
+    for rel, cls, n in entries(root, rules):
+        if cls in classes:
+            freed += n
+            if apply: p = os.path.join(root, rel); shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
+    return freed
 def cmd_list(name=None):
     tot = {"keep": 0, "regenerable": 0, "scratch": 0}
     for d in designs():
         rs = runs_of(d); keep = _size(d)
         reg = sum(n for _, c, n in entries(d, DESIGN_RULES) if c == "regenerable"); scr = 0
-        for r in rs:
-            e = entries(r, RUN_RULES); reg += sum(n for _, c, n in e if c == "regenerable"); scr += sum(n for _, c, n in e if c == "scratch")
+        for r, rl in parts_of(d)[1:]:
+            e = entries(r, rl); reg += sum(n for _, c, n in e if c == "regenerable"); scr += sum(n for _, c, n in e if c == "scratch")
         nm = ""
         try: nm = json.load(open(os.path.join(d, "spec.json"))).get("name", "")
         except Exception: pass
         if name and name != nm: continue
-        print("%-14s %-24s runs %-2d  total %6.1f MB  regenerable %6.1f MB  scratch %5.1f MB  %s" % (os.path.basename(d), nm, len(rs), keep / 1e6, reg / 1e6, scr / 1e6, " ".join(os.path.basename(r) for r in rs)))
+        print("%-14s %-24s runs %-2d  total %6.1f MB  regenerable %6.1f MB  scratch %5.1f MB  %s" % (os.path.basename(d), nm, len(rs), keep / 1e6, reg / 1e6, scr / 1e6, " ".join(os.path.basename(r) for r in rs) + ("  slices: " + " ".join(os.path.basename(r) for r in slices_of(d)) if slices_of(d) else "")))
         tot["regenerable"] += reg; tot["scratch"] += scr; tot["keep"] += keep
+    if not name:
+        rr = refs(); reg = sum(n for r in rr for _, c, n in entries(r, SLICE_RULES) if c == "regenerable"); tot["regenerable"] += reg; tot["keep"] += sum(_size(r) for r in rr)
+        print("%-14s %-24s slices %-2d  total %6.1f MB  regenerable %6.1f MB   (reference and frozen parts, orca/out)" % ("orca/out", "", len(rr), sum(_size(r) for r in rr) / 1e6, reg / 1e6))
     print("TOTAL %.1f MB (of which regenerable %.1f MB, scratch %.1f MB)" % (tot["keep"] / 1e6, tot["regenerable"] / 1e6, tot["scratch"] / 1e6))
 def _newest(d): return max([os.path.getmtime(os.path.join(a, f)) for a, _, fs in os.walk(d) for f in fs] or [0])
 def cmd_gc(apply, regen, keep_days):
     freed = 0; now = time.time()
+    if regen:                                                                                                                                                                             # reference slices: G-code and part.stl only (the results stay)
+        n = sum(_delete_dir(r, SLICE_RULES, ("regenerable",), apply) for r in refs())
+        if n: print("%s orca/out: %.1f MB" % ("freed" if apply else "would free", n / 1e6))
+        freed += n
     for d in designs():
         if keep_days and _newest(d) > now - keep_days * 86400: continue
         n = _delete(d, ("scratch", "regenerable") if regen else ("scratch",), apply)

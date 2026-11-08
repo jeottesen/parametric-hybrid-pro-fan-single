@@ -1,5 +1,5 @@
 {
- "_note": "Source of truth for the Orca profiles. Printer facts: repos/bigbox-hybrid-pro-klipper (printer.cfg, docs/printer-spec-sheet.md). Slicing habits: the old BigBox Hybrid-Pro Simplify3D profiles (BigBox3D/Simplify3D and Alex9779/BigBox-Settings), adapted from the 0.4 mm nozzle to the 0.6 mm nozzle now fitted. Filament is an assumption (generic PETG) - change it here. 2026-11-06 review fixes: base presets resolved from one vendor folder (Custom / OrcaFilamentLibrary); recommended print settings from designs/split_duct_v0/results/SLICER_REVIEW_opus.md; support = normal(auto), build plate only, critical off, threshold 45.",
+ "_note": "Source of truth for the Orca profiles. Printer facts: repos/bigbox-hybrid-pro-klipper (printer.cfg, docs/printer-spec-sheet.md). Slicing habits: the old BigBox Hybrid-Pro Simplify3D profiles (BigBox3D/Simplify3D and Alex9779/BigBox-Settings), adapted from the 0.4 mm nozzle to the 0.6 mm nozzle now fitted. Filament is an assumption (generic PETG) - change it here. Base presets and their inherits chain come from one vendor folder (Custom / OrcaFilamentLibrary). Settings and reasons: designs/split_duct_v0/reports/SLICER_PROFILE.md.",
  "machine": {
   "printable_area": [
    "0x0",

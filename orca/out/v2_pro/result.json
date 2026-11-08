@@ -1,0 +1,19 @@
+{
+ "label": "v2_pro",
+ "layers": "93",
+ "est_time": "35m 52s",
+ "filament_g": "10.54",
+ "extruded_mm3": 8297,
+ "support_mm3": 0,
+ "part_mm3": 8297,
+ "support_pct_of_part": 0.0,
+ "by_feature": {
+  "Outer wall": 3852,
+  "Inner wall": 2303,
+  "Internal solid infill": 1022,
+  "Sparse infill": 411,
+  "Internal Bridge": 298,
+  "Bottom surface": 229,
+  "Top surface": 182
+ }
+}

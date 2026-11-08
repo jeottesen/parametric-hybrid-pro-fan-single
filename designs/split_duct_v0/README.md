@@ -14,6 +14,6 @@ Heater-block clearance >= 3.0 mm (BigBox Pro stock 0.9 mm), whole duct >= 0.5 mm
 ```
 cd ../..                                              # repo root
 NO_SIM=1 SCENARIO=cone duct/quick_v2.sh <name> 0,1 2   # geometry stages for duct/params/<name>.json
-tests/run_all.sh                                       # 86 tests, about 70-90 s
+tests/run_all.sh                                       # 88 tests, about 70-90 s
 ```
 Heavy jobs run under `/home/claude/workspace/bin/guard`; long jobs with the Bash tool's `run_in_background`.

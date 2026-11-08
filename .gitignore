@@ -5,3 +5,7 @@ __pycache__/
 .venv-lbm/
 freecad/*.step
 freecad/*.stl
+
+# OrcaSlicer: G-code and the part copy are regenerable (orca/slice.py); result.json and logs are tracked
+orca/out/**/*.gcode
+orca/out/**/part.stl
