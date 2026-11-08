@@ -9,3 +9,8 @@ freecad/*.stl
 # OrcaSlicer: G-code and the part copy are regenerable (orca/slice.py); result.json and logs are tracked
 orca/out/**/*.gcode
 orca/out/**/part.stl
+
+# solver scratch (VTK dumps, fluid-domain STLs, solver binary copies): scratch class of duct/artifacts.py
+openlb_case/stock_fan/*/tmp/
+openlb_case/stock_fan/*/stock_fan
+openlb_case/stock_stl/run_*/
