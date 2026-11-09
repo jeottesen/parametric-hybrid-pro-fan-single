@@ -26,30 +26,38 @@ step overhang $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/
 log "overhang: $(tail -n2 $D/overhang.log | head -n1)"
 fi
 [ -n "${NO_SIM:-}" ] && { log "sim: skipped (NO_SIM)"; exit 0; }
-TAG=${CONE_TAG:-cone12}; PT=${PHYS_T:-0.036}; SLOT=${SLOT_MM:-0}; DES=stock_owner7_s$SLOT; SHIFT=$(awk -v s=$SLOT 'BEGIN{printf "0,%.5f,%.5f", s*0.42262, s*0.90631}')   # SLOT_MM: mount height, travel along the clamp slots (0 = lowest = stock); mount, fan and duct move together
-if [ $SC = cone ]; then BASE=runs/${DES}_${TAG}_0.5; [ -f $BASE.npz ] || $LP -I openlb_case/stock_stl/make_cone_base.py $DES ${BED_DROP:-12} ${CONE_SLOPE:-45} ${CONE_TOP_R:-2.5} $TAG > /dev/null
-else BASE=runs/${DES}_0.5_g0.3; fi
-R=$($LP -I duct/geom/paths.py $n run $SC) || exit 1; L=$R; OUTB=$R/res; mkdir -p $R   # the run directory duct/out/d/<id>/sim/<scenario>_<fidelity>/ (absolute path): grid, metrics, logs; fluid/ and solver/ in it are scratch
+TAG=${CONE_TAG:-cone12}; PT=${PHYS_T:-0.036}; DXT=${DX:-0.5}; export DX=$DXT;   # DX: grid spacing in mm (default 0.5; a finer one needs its base grid from sim/build_scene.py <design> <DX> 0.3 and, for the memory, SOLVER_MEM / POST_MEM / SOLVER_TIME / NU)
+ SLOT=${SLOT_MM:-0}; DES=stock_owner7_s$SLOT; SHIFT=$(awk -v s=$SLOT 'BEGIN{printf "0,%.5f,%.5f", s*0.42262, s*0.90631}')   # SLOT_MM: mount height, travel along the clamp slots (0 = lowest = stock); mount, fan and duct move together
+if [ $SC = cone ]; then BASE=runs/${DES}_${TAG}_${DXT}; [ -f $BASE.npz ] || $LP -I openlb_case/stock_stl/make_cone_base.py $DES ${BED_DROP:-12} ${CONE_SLOPE:-45} ${CONE_TOP_R:-2.5} $TAG > /dev/null
+else BASE=runs/${DES}_${DXT}_g0.3; fi
+R=$($LP -I duct/geom/paths.py $n run $SC) || exit 1; L=$R; OUTB=$R/res; mkdir -p $R
+BIN=stock_fan
+if [ -n "${CROP:-}" ]; then   # CROP=x0,x1,y0,y1,z0,z1 (nozzle frame mm) + CROP_TAG + CROP_FROM (the res prefix of a full run of the same design and scenario): simulate only the window, inlet profile from that run (duct/geom/crop.py, openlb_case/stock_crop)
+  BIN=stock_crop; $LP -I duct/crop_base.py $BASE "$CROP" $R/base_crop > $R/crop_base.log 2>&1 || { log "FAILED at crop_base (see $R/crop_base.log)"; exit 1; }; BASE=$R/base_crop
+fi   # the run directory duct/out/d/<id>/sim/<scenario>_<fidelity>/ (absolute path): grid, metrics, logs; fluid/ and solver/ in it are scratch
 if [ "$SLOT" != "0" ]; then   # fit and clearance at this mount height (the geometry stages above checked slot 0)
 step fitslot env FIT_JSON=$R/fit.json STAGE_DIR=$R DESIGN=$DES BASE=duct/out/base_stock.stl $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/check_duct.py $D/duct.stl
 log "fit at slot $SLOT mm: $(grep -a clearance $R/fitslot.log)"
 grep -aq "TOO LOW" $R/fitslot.log && { log "STOPPED: at slot $SLOT mm the duct's lowest point is under 0.5 mm above the tip"; exit 1; }
 grep -aq "TOO CLOSE" $R/fitslot.log && { log "STOPPED: at slot $SLOT mm the clearance to the heater block is below the 3.0 mm limit"; exit 1; }
 fi
-step fluid env SCENARIO=$SC DUCT_STL=$D/print.stl $G -q --mem 3000 --time 900 --cpus $C --threads $T -- $LP -I openlb_case/stock_stl/build_fluid_stl.py $R/fluid housing $DES
+step fluid env SCENARIO=$SC DUCT_STL=$D/print.stl $G -q --mem ${BUILD_MEM:-3000} --time 900 --cpus $C --threads $T -- $LP -I openlb_case/stock_stl/build_fluid_stl.py $R/fluid housing $DES
 FV=$(grep -a "param_duct" $R/fluid.log | grep -o "volume [0-9]*" | grep -o "[0-9]*"); BV=$(grep -a "base+duct" $D/bool.log | grep -o "volume [0-9]*" | grep -o "[0-9]*")
 if ! awk -v a="${FV:-0}" -v b="${BV:-1}" 'BEGIN{exit !(a>0.98*b && a<1.02*b)}'; then log "FAILED at fluid: the duct lost volume in the fluid-domain build (param_duct ${FV:-?} mm3 vs fused ${BV:-?} mm3)"; exit 1; fi
+if [ -n "${CROP:-}" ]; then
+  $LP -I duct/crop_profile.py ${CROP_FROM:?CROP_FROM: res prefix of a full run of this design} $(dirname ${CROP_FROM})/solver/fan_state.txt $R/fluid/inlet_profile.txt > $R/profile.log 2>&1 || { log "FAILED at the inlet profile (see $R/profile.log)"; exit 1; }; log "crop $CROP: $(tail -n1 $R/profile.log)"
+fi
 [ -n "${STOP_BEFORE_SOLVER:-}" ] && { log "solver: skipped (STOP_BEFORE_SOLVER); fluid domain built, duct volume in it matches ($FV vs $BV mm3)"; exit 0; }
-d=$R/solver; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/stock_fan/stock_fan $d/
-( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem 2500 --time 3600 --stall 600 --cpus $C --threads $T --status status.txt -- ./stock_fan --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY 3e-4 > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
-step post $G -q --mem 3000 --time 600 --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
+d=$R/solver; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/$BIN/$BIN $d/
+( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem ${SOLVER_MEM:-2500} --time ${SOLVER_TIME:-3600} --stall ${SOLVER_STALL:-600} --cpus $C --threads $T --status status.txt -- ./$BIN --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
+step post $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
 DID=$(basename $D)
-step post3 $G -q --mem 3000 --time 600 --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/print_mesh.npz --shift $SHIFT
+step post3 $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/print_mesh.npz --shift $SHIFT
 grep -a "INVALID RESULT" $R/post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 $R/post3.log | cut -c1-300)"
 $LP -I duct/score_v2.py $n $SC | tee -a $S
 $LP -I duct/manifest.py $n $SC | tee -a $S
 # scratch (fluid-domain STLs, solver VTK dumps) is deleted once the metrics exist; KEEP_SCRATCH=1 keeps it. The grid (res_res.npz) stays: pictures are drawn from it.
 $LP -I duct/artifacts.py stamp $n $SC > /dev/null
-[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan && $LP -I duct/artifacts.py stamp $n $SC > /dev/null
+[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan $R/solver/stock_crop && $LP -I duct/artifacts.py stamp $n $SC > /dev/null
 exit 0

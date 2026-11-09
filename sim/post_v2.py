@@ -18,7 +18,7 @@ import sys, os, json, math, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..")); sys.path.insert(0, HERE); os.chdir(ROOT)
 import numpy as np
 from scipy.spatial import cKDTree
-ap = argparse.ArgumentParser(); ap.add_argument("base"); ap.add_argument("--fan"); ap.add_argument("--design", default="stock_owner7_s0"); ap.add_argument("--shift", default="0,0,0", help="mount slot shift (x,y,z mm) of the duct mesh, for the duct-in-grid check"); ap.add_argument("--design-id", help="geometry identity from duct/geom/spec.py, stored in the metrics so the score can refuse a result that belongs to another build"); ap.add_argument("--duct-mesh", help="duct/out/<name>_print_mesh.npz (exact fused mesh): checks that the duct is solid in the grid the solver used")
+ap = argparse.ArgumentParser(); ap.add_argument("base"); ap.add_argument("--fan"); ap.add_argument("--design", default="stock_owner7_s0"); ap.add_argument("--shift", default="0,0,0", help="mount slot shift (x,y,z mm) of the duct mesh, for the duct-in-grid check"); ap.add_argument("--shell-zmax", type=float, default=None, help="evaluate the hot-end shells only below this height above the tip (mm), written to <base>.metrics_v2_zmax<h>.json: comparable between a full and a cropped run (a window clips the heat-sink shell)"); ap.add_argument("--design-id", help="geometry identity from duct/geom/spec.py, stored in the metrics so the score can refuse a result that belongs to another build"); ap.add_argument("--duct-mesh", help="duct/out/<name>_print_mesh.npz (exact fused mesh): checks that the duct is solid in the grid the solver used")
 a = ap.parse_args(); B = a.base; M = json.load(open(B + ".json")); R = np.load(B + "_res.npz"); S = 75.0
 BAND_D = (0.2, 1.3); S_RANGE = (3.0, 12.0); WASH_MM = 1.5; WASH_PARTS = (3, 0, 1)             # V6 parts: 3 nozzle, 0 heat break, 1 heater block (2 = heat sink, not counted)
 ux, uy, uz, solid = R["ux"], R["uy"], R["uz"], R["solid"]; dx = M["dx"]; O = np.array(M["origin"]); nx, ny, nz = solid.shape
@@ -48,6 +48,7 @@ out["uniformity8"] = float(np.nanmin(ss) / np.nanmax(ss)) if np.nanmax(ss) > 0 e
 from designs import DESIGNS, load_parts
 import trimesh
 P = load_parts(dict(DESIGNS[a.design])); surf = {i: trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in (0, 1, 2, 3)}; pts = np.vstack([surf[i] for i in WASH_PARTS])
+if a.shell_zmax is not None: surf = {i: q[q[:, 2] <= 458.45 + a.shell_zmax] for i, q in surf.items()}; pts = np.vstack([surf[i] for i in WASH_PARTS])      # the nozzle tip is at assembly z 458.45
 cx, cy, cz = [X[ix], Y[iy], Z]; XXf = np.stack([XX.ravel(), YY.ravel(), ZZ.ravel()], 1); sel = np.isfinite(spw.ravel()); d_v6 = np.full(len(XXf), np.inf); d_v6[sel] = cKDTree(pts).query(XXf[sel])[0]
 shell = (d_v6 <= WASH_MM).reshape(spw.shape); sw = spw[shell]; out["nozzle_wash"] = {"cells": int(shell.sum()), "mean_speed": float(sw.mean()), "mean_cp06": float((sw ** 0.6).mean()), "ratio_to_band": float(sw.mean() / v.mean())}
 def shell_of(parts):
@@ -71,7 +72,7 @@ if a.duct_mesh and os.path.exists(a.duct_mesh):                                 
     z_ = np.load(a.duct_mesh); vi, frac, ncell = INV.duct_cells_in_grid(z_["v"].astype(float) + np.array([float(x) for x in a.shift.split(",")]), z_["f"].astype(int), solid, O, dx); viol += vi; out["duct_in_grid"] = {"fraction_solid": frac, "cells": ncell}
 if "fan" in out: viol += INV.sim_valid(out["fan"]["Q_L_s"], out["fan"]["dP_Pa"])
 out["design_id"] = a.design_id; out["invalid"] = [{"code": v.code, "message": v.message} for v in viol]
-json.dump(out, open(B + ".metrics_v2.json", "w"), indent=1)
+json.dump(out, open(B + (".metrics_v2.json" if a.shell_zmax is None else ".metrics_v2_zmax%g.json" % a.shell_zmax), "w"), indent=1)
 for v in viol: print("INVALID RESULT %s: %s" % (v.code, v.message))
 if os.environ.get("STAGE_DIR"): from geom import paths as _PA; _PA.write_stage(os.environ["STAGE_DIR"], "sim_post", "invalid" if viol else "ok", reason=",".join(sorted(set(v.code for v in viol))) or None, band_mean_speed=out["band_mean_speed"], cooling_power_06=out["cooling_power_0.6"], uniformity8=out["uniformity8"])
 print("%s [%s]: band %d cells | mean speed %.2f m/s | cooling power p0.5 %.3f p0.6 %.3f p0.8 %.3f | uniformity8 %.2f (cp0.6 %.2f) | nozzle wash %.2f m/s (%.2f x band)%s" % (os.path.basename(B), out["scenario"], out["band"]["cells"], out["band_mean_speed"], out["cooling_power_0.5"], out["cooling_power_0.6"], out["cooling_power_0.8"], out["uniformity8"], out["uniformity8_cp06"], out["nozzle_wash"]["mean_speed"], out["nozzle_wash"]["ratio_to_band"], (" | Q %.2f L/s @ %.0f Pa" % (out["fan"]["Q_L_s"], out["fan"]["dP_Pa"])) if "fan" in out else ""))

@@ -29,3 +29,5 @@ openlb_case/stock*/test/
 openlb_case/stock*/run_*/
 openlb_case/stock*/tmp/
 openlb_case/stock_fan/duct_*/
+openlb_case/stock_crop/stock_crop
+openlb_case/stock_crop/make*.log

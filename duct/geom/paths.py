@@ -39,9 +39,11 @@ def fidelity(phys_t=None):
 def slot_mm(slot=None):
     """mount height setting: travel along the clamp slots in mm (SLOT_MM env, default 0 = the lowest, stock position); the mount, fan and duct move together, hot end and bed stay"""
     return float(slot if slot is not None else os.environ.get("SLOT_MM", 0) or 0)
-def scen_key(scenario, cone_tag=None, slot=None):
-    k = "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12")); s = slot_mm(slot)
-    return k + ("_s%g" % s if s else "")
+def scen_key(scenario, cone_tag=None, slot=None, dx=None):
+    """flat | cone tag, then _s<k> for a mount height other than 0 and _d<dx> for a grid spacing other than 0.5 mm (DX env)"""
+    k = "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12")); s = slot_mm(slot); d = float(dx if dx is not None else os.environ.get("DX", 0.5) or 0.5)
+    c = os.environ.get("CROP_TAG", "")                                                        # a cropped simulation (duct/geom/crop.py) has its own run directory
+    return k + ("_s%g" % s if s else "") + ("_d%g" % d if abs(d - 0.5) > 1e-9 else "") + ("_c%s" % c if c else "")
 def run_dir(name, scenario, phys_t=None, cone_tag=None, P=None, create=False):
     """duct/out/d/<id>/sim/<scenario>_<fidelity>/ of one simulation run of this design"""
     d = os.path.join(design_dir(name, create=create, P=P), "sim", "%s_%s" % (scen_key(scenario, cone_tag), fidelity(phys_t)))

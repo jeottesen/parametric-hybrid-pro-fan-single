@@ -46,11 +46,16 @@ for n, m in parts:
     ok = man.status() == m3.Error.NoError and not man.is_empty()
     print("%-45s watertight %s (%s) manifold %s volume %.0f mm3" % (n[:45], mm.is_watertight, how, ok, abs(mm.volume))); assert ok, "could not make %s manifold" % n
     sol.append(man)
-dxm = 0.5; B = json.load(open("runs/%s_0.5_g0.3.json" % DESIGN)); org = np.array(B["origin"], float); nx, ny, nz = B["shape"]; bed = float(B["bed_z"])
+DXT = os.environ.get("DX", "0.5")                                                      # DX: grid spacing in mm (default 0.5; the base grid runs/<design>_<DX>_g0.3 comes from sim/build_scene.py)
+dxm = float(DXT); B = json.load(open("runs/%s_%s_g0.3.json" % (DESIGN, DXT))); org = np.array(B["origin"], float); nx, ny, nz = B["shape"]; bed = float(B["bed_z"])
 CONE = os.environ.get("SCENARIO", "flat") == "cone"; bed_flat = bed
 if CONE:
     DROP = float(os.environ.get("BED_DROP", 12.0)); SLOPE = float(os.environ.get("CONE_SLOPE", 45.0)); R0 = float(os.environ.get("CONE_TOP_R", 2.5)); assert abs(DROP / dxm - round(DROP / dxm)) < 1e-9, "BED_DROP must be a multiple of dx"
     org[2] -= DROP; nz += int(round(DROP / dxm)); bed -= DROP; print("scenario B: bed lowered %.1f mm, domain nz %d, cone top r %.1f, slope %.0f deg" % (DROP, nz, R0, SLOPE))
+CROP = os.environ.get("CROP", "")                                                  # CROP='x0,x1,y0,y1,z0,z1' (nozzle frame mm): simulate only this window and cut the domain at the blower's outlet (see duct/geom/crop.py, openlb_case/stock_crop)
+if CROP:
+    sys.path.insert(0, os.path.join(ROOT, "duct")); from geom import crop as CR
+    i0, i1 = CR.window(org, (nx, ny, nz), dxm, CROP); org = org + i0 * dxm; nx, ny, nz = [int(v) for v in (i1 - i0)]; print("crop window %s: grid %d x %d x %d, origin %s" % (CROP, nx, ny, nz, org.round(2).tolist()))
 big = 6.0
 bedbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, bed - 0.001 - 8.0])             # bed top just below the first fluid layer
 lidbox = m3.Manifold.cube([nx * dxm + 2 * big, ny * dxm + 2 * big, 8.0], center=False).translate([org[0] - big, org[1] - big, org[2] + (nz - 1.5) * dxm])      # lid: top node layer is solid
@@ -62,11 +67,15 @@ if FAN == "hollow_capped":                                                   # p
     cap = m3.Manifold.cylinder(1.5, 13.9, 13.9, 96); Mx = np.hstack([Rf, (tf_ + Rf @ np.array([0.0, 0.0, 18.5]))[:, None]]); extra.append(cap.transform(Mx.tolist())); print("intake bore capped")
 solid = m3.Manifold.batch_boolean(sol + extra + [bedbox, lidbox], m3.OpType.Add)
 domain = m3.Manifold.cube([(nx + 1) * dxm + 2.0, (ny + 1) * dxm + 2.0, (nz + 1) * dxm + 2.0], center=False).translate([org[0] - dxm - 1.0, org[1] - dxm - 1.0, org[2] - dxm - 1.0])
-fluid = domain - solid; me = fluid.to_mesh(); V = me.vert_properties[:, :3].astype(float); F = me.tri_verts
+fluid = domain - solid
+if CROP:                                                                                    # the blower is not simulated: everything upstream of the actuator slab (fan-local y > outlet face - 0.3 mm) is wall
+    Rc, tc = fan_frame(D); inYc = OUT_FACE_Y - 0.3 + float(os.environ.get("INLET_SHIFT", 0.0)) + float(os.environ.get("CUT_OFFSET", 0.0)); cutter = m3.Manifold.cube([400.0, 400.0, 400.0], center=True).translate([0.0, inYc + 200.0, 0.0])
+    fluid = fluid - cutter.transform(np.hstack([np.asarray(Rc, float), np.asarray(tc, float)[:, None]]).tolist()); print("cut: everything beyond fan-local y = %.2f mm is wall" % inYc)
+me = fluid.to_mesh(); V = me.vert_properties[:, :3].astype(float); F = me.tri_verts
 t = trimesh.Trimesh(V, F, process=False); t.export(out + "/fluid.stl"); print("fluid STL: %d triangles, watertight %s, volume %.0f mm3 (domain %.0f)" % (len(F), t.is_watertight, abs(t.volume), (nx + 1) * (ny + 1) * (nz + 1) * dxm ** 3))
 R, tf = fan_frame(D); n0 = R @ np.array([0.0, -1.0, 0.0]); area = (OUT_X[1] - OUT_X[0]) * (OUT_Z[1] - OUT_Z[0]); u = 1.428e-3 / (area * 1e-6)
 with open(out + "/inlet.txt", "w") as f:
     f.write(" ".join("%.9g" % v for v in R.flatten()) + "\n" + " ".join("%.9g" % (v * 1e-3) for v in tf) + "\n")
-    f.write("%.9g %.9g %.9g %.9g %.9g %.9g\n" % ((OUT_FACE_Y - 0.3) * 1e-3, dxm * 1e-3, OUT_X[0] * 1e-3, OUT_X[1] * 1e-3, OUT_Z[0] * 1e-3, OUT_Z[1] * 1e-3))
+    f.write("%.9g %.9g %.9g %.9g %.9g %.9g\n" % ((OUT_FACE_Y - 0.3 + float(os.environ.get("INLET_SHIFT", 0.0))) * 1e-3, dxm * 1e-3, OUT_X[0] * 1e-3, OUT_X[1] * 1e-3, OUT_Z[0] * 1e-3, OUT_Z[1] * 1e-3))
 open(out + "/geom_stl.txt", "w").write("%d %d %d\n%.9g\n%.9g %.9g %.9g\n%.9g %.9g %.9g\n%d\n" % (nx, ny, nz, dxm * 1e-3, org[0] * 1e-3, org[1] * 1e-3, org[2] * 1e-3, u * n0[0], u * n0[1], u * n0[2], int(round((bed - org[2]) / dxm))))
 print("inlet speed %.3f m/s along %s" % (u, n0.round(3).tolist()))

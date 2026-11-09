@@ -4,7 +4,7 @@ import os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..")); os.chdir(ROOT)
 import numpy as np
 design = sys.argv[1] if len(sys.argv) > 1 else "stock_owner7_s0"; drop = float(sys.argv[2]) if len(sys.argv) > 2 else 12.0; slope = float(sys.argv[3]) if len(sys.argv) > 3 else 45.0; r0 = float(sys.argv[4]) if len(sys.argv) > 4 else 2.5; tag = sys.argv[5] if len(sys.argv) > 5 else "cone%d" % round(drop)
-src = "runs/%s_0.5_g0.3" % design; dst = "runs/%s_%s_0.5" % (design, tag); M = json.load(open(src + ".json")); G = np.load(src + ".npz"); k = int(round(drop / M["dx"]))
+DXT = os.environ.get("DX", "0.5"); src = "runs/%s_%s_g0.3" % (design, DXT); dst = "runs/%s_%s_%s" % (design, tag, DXT); M = json.load(open(src + ".json")); G = np.load(src + ".npz"); k = int(round(drop / M["dx"]))
 pad = lambda a: np.concatenate([np.zeros(a.shape[:2] + (k,), a.dtype), a], axis=2)
 out = {n: G[n] for n in G.files}; out["solid"] = pad(G["solid"]); out["inlet"] = pad(G["inlet"]); out["origin"] = np.array(G["origin"], float) - [0, 0, drop]; np.savez_compressed(dst + ".npz", **out)
 M["origin"] = [M["origin"][0], M["origin"][1], M["origin"][2] - drop]; M["shape"] = [M["shape"][0], M["shape"][1], M["shape"][2] + k]; M["bed_z_flat"] = M["bed_z"]; M["bed_z"] = M["bed_z"] - drop

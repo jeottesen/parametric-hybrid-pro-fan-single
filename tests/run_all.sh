@@ -8,6 +8,7 @@ run "direct mesher" $LBM tests/test_mesher.py
 run "score" $LBM tests/test_score.py
 run "artifacts" $LBM tests/test_artifacts.py
 run "docs index" $LBM tests/test_docs.py
+run "crop" $LBM tests/test_crop.py
 run "builder (cadquery)" $HERO tests/test_builder.py
 run "search driver" $OPT tests/test_search.py
 [ "${1:-}" != "--fast" ] && run "pipeline (geometry)" $LBM tests/test_pipeline.py

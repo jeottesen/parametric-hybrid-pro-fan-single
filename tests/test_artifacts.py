@@ -52,6 +52,11 @@ class TestArtifacts(unittest.TestCase):
         old = os.environ.get("SLOT_MM"); os.environ["SLOT_MM"] = "4"
         try: self.assertTrue(PA.run_dir("v2_cmb_c20x", "cone", 0.036).endswith("cone12_s4_t036"), "a run at another mount height must never overwrite the slot 0 run")
         finally: os.environ.pop("SLOT_MM") if old is None else os.environ.__setitem__("SLOT_MM", old)
+    def test_grid_spacing_has_its_own_run_directory(self):
+        self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.5), "cone12", "0.5 mm keeps the old names"); self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.3), "cone12_d0.3"); self.assertEqual(PA.scen_key("flat", None, 2, 0.3), "flat_s2_d0.3")
+        old = os.environ.get("DX"); os.environ["DX"] = "0.3"
+        try: self.assertTrue(PA.run_dir("v2_cmb_c20x", "cone", 0.06).endswith("cone12_d0.3_t060"), "a fine-grid run must never overwrite the 0.5 mm run of the same design")
+        finally: os.environ.pop("DX") if old is None else os.environ.__setitem__("DX", old)
     def test_run_base_falls_back_to_the_old_layout_for_frozen_designs(self):
         self.assertTrue(PA.run_base("d0", "flat").endswith("runs/duct_d0_0.5_g0.3"), "frozen pro_like designs have no design id: old flat files")
     def test_reference_designs_have_their_results_in_run_directories(self):
