@@ -247,6 +247,17 @@ def _level_floor(P, t, O, c, side, u, idx=(1, 2)):
         down = max(-u[2], 1e-6); cap = max(0.0, (pv[2] + NOZ[2] - zlim) / down) if u[2] < 0 else want                 # +u moves the vertex down in the world when u[2] < 0
         O[i][1] += min(want, cap)
     return O
+_PLATE = []
+def _plate_min():
+    """lowest print-frame coordinate (v . UP, assembly frame) of the fixed base: the plate the part rests on"""
+    if not _PLATE:
+        import trimesh; m = trimesh.load(os.path.join(ROOT, "duct/out/base_stock.stl")); _PLATE.append(float((m.vertices @ UP).min()))
+    return _PLATE[0]
+def _plate_clip(P, pts):
+    """flange.plate_clip: a section whose outline would reach below the base plate in the print frame is moved up along print-up by the overrun, as a whole (rigid: the section and the flange face stay planar). The flange edge of trial 35 overruns the plate by 0.13 mm; its whole-path
+    tip-clearance lift (1.5 mm) used to hide that. Off by default (earlier designs keep their geometry)."""
+    if not (P.get("flange") or {}).get("plate_clip"): return pts
+    Q = np.asarray(pts, float); d = max(0.0, _plate_min() - float(((Q + NOZ) @ UP).min())); return pts if d <= 0 else [q + UP * d for q in Q]
 def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     """closed outline of the section at t as 3D points (nozzle frame + NOZ applied by the caller)"""
     pr = prm(P); c, n, side, u, (w0, h0) = frame_at(P, t); w, h = size_at(P, t, w0, h0); c = c + n * ext; a, b = w / 2, h / 2; with_roof = pr["style"] != "flat"; nse = P.get("section", {}).get("n")
@@ -260,7 +271,7 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
         if with_roof: raise ValueError("section.n (superellipse) cannot be combined with a roof style; use style 'flat'")
         O = superellipse(-a - air_grow, a + air_grow, -b - air_grow, b + air_grow, nse) if not grow else superellipse(-a - ts, a + ts, -b - tm, b + tp, nse)
         if grow and u_ < 1.0: O = _blend(O, superellipse(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 40), u_)
-        return [c + side * p[0] + u * p[1] for p in O]
+        return _plate_clip(P, [c + side * p[0] + u * p[1] for p in O])
     rise = rise_at(P, t) if with_roof else None
     ft = min(pr["flat_top"], 2 * a)
     V = hexagon(-a, a, -b, b, rise, ft)                                          # air outline
@@ -282,7 +293,7 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
             F = hexagon(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 0.0 if with_roof else None, ft, (Fl["side_lo"] + Fl["side_hi"]) / 2)
             if len(F) == len(O): O = _blend(O, F, u_)                            # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
     O = round_poly(O, Rr, pr["nf"]) if any(r >= .05 for r in Rr) else O
-    return [c + side * p[0] + u * p[1] for p in O]
+    return _plate_clip(P, [c + side * p[0] + u * p[1] for p in O])
 def _blend(O, F, u_): return F + (O - F) * u_
 def _ears(O0, Rr, E, with_roof, stub=0.05):
     """Ear topology from the tight outline O0 (WL, FL, FR, WR [, TR, TL]): the floor-side corners grow an ear each, E1..E6 between WL and WR:

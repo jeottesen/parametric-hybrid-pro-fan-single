@@ -13,7 +13,7 @@ SCHEMA = {
     "exit": {"x_center": None, "y": None, "z_center": None, "w": None, "h": None, "floor_wall": None, "lip_r": None, "place": {"clearance_mm": None, "y_lo": None, "y_hi": None}},
     "path": {"mode": None, "lead_in": None, "lead_out": None, "shrink_start": None, "shrink_exp": None, "yaw_rate_k": None, "floor_blend": None,
              "aim": {"elev": None, "az": None}, "waypoint": {"on": None, "pos": None, "tangent": None}},
-    "flange": {"hold": None, "end": None, "side_lo": None, "side_hi": None, "u_lo": None, "u_hi": None, "smooth": None, "stations": None, "ears": {"height": None, "side_lo": None, "side_hi": None}, "gusset": {"slope_deg": None}},
+    "flange": {"plate_clip": None, "hold": None, "end": None, "side_lo": None, "side_hi": None, "u_lo": None, "u_hi": None, "smooth": None, "stations": None, "ears": {"height": None, "side_lo": None, "side_hi": None}, "gusset": {"slope_deg": None}},
     "section": {"n": None, "r_floor": None, "nf": None, "roll_deg": None,
                 "roof": {"style": None, "min_slope_deg": None, "margin_deg": None, "flat_top": None, "ramp": None, "max_rise": None, "shoulder_r": None, "apex_r": None, "rise": None, "taper": None}},
     "splitter": {"count": None, "thickness": None, "t_start": None, "t_end": None},

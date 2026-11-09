@@ -3,7 +3,7 @@
             values, so the sampler learns where the feasible region is (rejects are never silently dropped or counted as feasible).
   full      (sim, about 15 min per trial at 0.036 s on the cone): the 3 search objectives of score_v2 (net_score max, uniformity8 max, passage30_mm2 min); the 30 deg passage area cap (350), flow, clearance, tip height and exit area are Optuna constraints
             (normalised, <= 0 feasible). Designs with an infeasible geometry are not simulated.
-usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), PHYS_T, PASSAGE30_CAP, SEARCH_WORKER (0, 1, ...: parallel workers share the same study and must have different ids; start worker 0 first so only it enqueues the baseline); create duct/out/STOP to end a chunk.
+usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), STUDY_TAG (study name suffix: a new search space needs a new study, e.g. v2), PHYS_T, PASSAGE30_CAP, SEARCH_WORKER (0, 1, ...: parallel workers share the same study and must have different ids; start worker 0 first so only it enqueues the baseline); create duct/out/STOP to end a chunk.
 Two workers on the 4 cores (cores 0,1 and 2,3): <total_trials> counts ALL trials of the study, running ones included, so the workers stop together (an overshoot of at most workers - 1 trials).
 Chunked (background tasks die after 2 h): each call continues the same study (duct/out/search_v2.db); the sampler seed changes per chunk so a restart does not replay the same random start-up trials. A trial's spec is kept in duct/out/search/<study>/<name>.json
 (a copy is in duct/params/ only while the pipeline runs); a design is identified by spec.design_id. Nothing here runs by itself; the first call is the owner's decision."""
@@ -13,7 +13,7 @@ import optuna
 import search_space as SS
 from geom import spec as SPEC, paths as PA
 STAGE = sys.argv[1] if len(sys.argv) > 1 else "geometry"; TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 40; CHUNK = float(sys.argv[3]) if len(sys.argv) > 3 else 100; CORES = sys.argv[4] if len(sys.argv) > 4 else "0,1"; THREADS = sys.argv[5] if len(sys.argv) > 5 else "2"
-WORKER = int(os.environ.get("SEARCH_WORKER", 0)); SC = os.environ.get("SCENARIO", "cone"); LOG = "duct/out/search_v2.log"; SPEC_DIR = "duct/out/search/%s" % ("geometry" if STAGE == "geometry" else "full_" + SC)
+WORKER = int(os.environ.get("SEARCH_WORKER", 0)); SC = os.environ.get("SCENARIO", "cone"); LOG = "duct/out/search_v2.log"; TAG = os.environ.get("STUDY_TAG", ""); STUDY = "full_" + SC + ("_" + TAG if TAG else ""); SPEC_DIR = "duct/out/search/%s" % ("geometry" if STAGE == "geometry" else STUDY)
 def log(msg):
     with open(LOG, "a") as f: f.write("%s  %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
 def clean(name):
@@ -88,7 +88,7 @@ def make_sampler(n_done, constraints=True):
 if __name__ == "__main__":
     import score_v2
     if STAGE == "geometry": dirs, fn, name, cons = ["minimize", "minimize", "maximize"], objective_geometry, "geometry", False
-    else: dirs = ["maximize" if d == "max" else "minimize" for d in score_v2.SEARCH_OBJECTIVES.values()]; fn, name, cons = objective_full, "full_" + SC, True
+    else: dirs = ["maximize" if d == "max" else "minimize" for d in score_v2.SEARCH_OBJECTIVES.values()]; fn, name, cons = objective_full, STUDY, True
     st = optuna.create_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", directions=dirs, load_if_exists=True)
     study = optuna.load_study(study_name=name, storage="sqlite:///duct/out/search_v2.db", sampler=make_sampler(len(st.trials), cons))
     if len(study.get_trials(deepcopy=False)) == 0:

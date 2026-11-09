@@ -39,6 +39,12 @@ class TestBuilder(unittest.TestCase):
         self.assertGreater(dev(A), 4.0, "the old floor bows down from the straight line between its end points (6 mm for c20x)"); self.assertLess(dev(B1), 2.0, "floor_blend 1 must bring the floor close to the straight line")
         self.assertAlmostEqual(B1[-1][2], P0["exit"]["h"], places=3, msg="the mouth height is exactly the specified one"); self.assertEqual(self.I.fold_report(F)[0], [], "a straight floor must not fold the loft")
         for x, y in zip(A[2:-2], B1[2:-2]): self.assertLessEqual(y[2], x[2] + 1e-9, "the cut only raises the floor: the passage never gets taller")
+    def test_plate_clip_keeps_the_flange_above_the_base_plate_and_is_off_by_default(self):
+        P = self.b.resolve_placement(params("v2_fs_t35_fl10")); P["flange"]["u_hi"] = 10.6; P["flange"].pop("plate_clip", None)              # the untrimmed flange of trial 35 without its whole-path lift
+        low = lambda Q: min(float(((np.asarray(self.b.section_pts(Q, t, grow=True)) + self.b.NOZ) @ self.b.UP).min()) for t in np.linspace(0, 1, 41)); plate = self.b._plate_min()
+        self.assertLess(low(P), plate - 0.06, "without the clip this design overruns the plate by about 0.13 mm (BELOW_PLATE)")
+        Q = copy.deepcopy(P); Q["flange"]["plate_clip"] = True; self.assertGreaterEqual(low(Q), plate - 1e-9, "plate_clip must keep every outline vertex on or above the plate")
+        self.assertEqual(self.b.build(Q)["outer"].val().isValid(), True, "the shifted sections must still loft into a valid solid")
     def test_fold_predictor_is_sensitive_to_the_yaw_limit(self):
         P = params("v2_cmb_c20x"); P["path"]["yaw_rate_k"] = 1.0                                       # no effective limit: the original bezier3d behaviour that folded the flange
         self.assertTrue(self.I.fold_report(P)[0], "removing the yaw-rate limit must bring the fold back (regression guard for the path layer)")

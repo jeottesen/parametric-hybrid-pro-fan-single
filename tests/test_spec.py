@@ -87,7 +87,7 @@ class TestSearchSpace(unittest.TestCase):
         for i in range(50):
             v, c = SS.suggest(SS.RandomSampler(i)); P = SS.build_spec("t", v, c); self.assertNotIn("y", P["exit"], "the exit distance is solved from the clearance target, not searched"); self.assertEqual(P["exit"]["place"]["clearance_mm"], round(v["clearance_mm"], 4))
     def test_warm_start_trials_are_inside_the_space_and_build(self):
-        tr = SS.warm_start_trials(); self.assertEqual(len(tr), 4)
+        tr = SS.warm_start_trials(); self.assertEqual(len(tr), len(SS.WARM))
         for t in tr:
             for k, (lo, hi) in SS.SPACE.items(): self.assertTrue(lo - 1e-9 <= t[k] <= hi + 1e-9, "warm start %s outside the range of %s" % (t[k], k))
             class Fixed:                                                                     # the sampler interface answering with the warm-start values

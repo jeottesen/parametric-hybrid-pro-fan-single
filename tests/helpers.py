@@ -16,6 +16,6 @@ def design_dir(name):
     """duct/out/d/<design id>/ of a named design (geom/paths.py)"""
     from geom import paths; return paths.design_dir(name, create=False)
 
-# Search-space samples with known outcomes (SS.RandomSampler(seed), placement solved): census 2026-11-08 over seeds 1000-1039 gave 5 fold-free (12 %), so the tests pin seeds instead of hoping to draw one.
-# If a change to the path layer, the section or the search space flips any of these, the tests fail and the census (see the commit that added this) must be re-run.
-FOLD_FREE_SEEDS = (1012, 1025, 1035, 1036, 1038); FOLDED_SEEDS = (1000, 1001, 1002)
+# Search-space samples with known outcomes (SS.RandomSampler(seed), placement solved): census 2026-11-09 (`duct/fold_census.py 1000 60`, after floor_blend and the wider exit height joined the space) gave 4 fold-free of 60 (7 %), so the tests pin seeds instead of hoping to draw one.
+# If a change to the path layer, the section or the search space flips any of these, the tests fail and `duct/fold_census.py` must be re-run and the seeds below replaced.
+FOLD_FREE_SEEDS = (1006, 1011, 1021, 1033); FOLDED_SEEDS = (1000, 1001, 1002)
