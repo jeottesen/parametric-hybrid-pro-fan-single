@@ -14,6 +14,7 @@ status: **current** = describes the code and results as they are | **reference**
 | [FULL_SEARCH_V1](split_duct_v0/reports/FULL_SEARCH_V1.md) | current | 2026-11-08 | first full search (option B objectives) on real sims, 0.036 s, 45 degree cone: results and what they mean | v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x |  |
 | [GEOMETRY_SEARCH_V2](split_duct_v0/reports/GEOMETRY_SEARCH_V2.md) | current | 2026-11-08 | geometry-only search in the bezier3d space; why passage overhang is an objective (option B) | v2_cmb_c20x |  |
 | [REFOLD_BATCH](split_duct_v0/reports/REFOLD_BATCH.md) | current | 2026-11-08 | single-duct reference results on fold-free geometry, 0.06 s settled, flat and cone | v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x |  |
+| [MOUNT_HEIGHT_AND_RERUNS](split_duct_v0/reports/MOUNT_HEIGHT_AND_RERUNS.md) | current | 2026-11-09 | 0.06 s reruns of full-search trials 32 and 35 against c20x, and c20x at four mount heights (slot travel) | v2_cmb_c20x, v2_fs_t32, v2_fs_t35 |  |
 | [CONE_VS_FLAT](split_duct_v0/reports/CONE_VS_FLAT.md) | reference | 2026-11-07 | scenario B (cone under the nozzle) vs flat bed on the legacy d0 duct | d0 |  |
 | [CANDIDATE_SIMS](split_duct_v0/reports/CANDIDATE_SIMS.md) | historical | 2026-11-07 | sims of the three legacy-path geometry-search candidates | d0 | REFOLD_BATCH |
 | [GEOMETRY_SEARCH](split_duct_v0/reports/GEOMETRY_SEARCH.md) | historical | 2026-11-07 | geometry-only search in the legacy path space (150 mm2 target) |  | GEOMETRY_SEARCH_V2 |

@@ -32,6 +32,7 @@ tests/run_all.sh [--fast]
 NO_SIM=1 SCENARIO=cone duct/quick_v2.sh <name> 0,1 2     # geometry stages for duct/params/<name>.json
 SCENARIO=cone PHYS_T=0.036 duct/quick_v2.sh <name> 0,1 2  # plus a simulation (ask first); flat or cone, PHYS_T 0.06 = settled
 python -I duct/score_v2.py <name> cone                    # score a finished run
+SLOT_MM=<0|2|4|6> ...                                      # mount height for quick_v2.sh / score_v2.py (default 0 = lowest); duct/run_slot_check.sh, duct/run_shortlist.sh run several designs or slots (ask first)
 python -I duct/artifacts.py list | verify | gc            # artifacts (gc is a dry run unless --apply)
 python -I duct/docs_index.py verify
 duct/run_search.sh <total_trials> [chunk_minutes]         # the Optuna search, two workers (ask first)
