@@ -45,8 +45,25 @@ def walls_at(P, t):
         e, m, x = wp; tw = e * 2 * (t - .5) * (t - 1) - m * 4 * t * (t - 1) + x * 2 * t * (t - .5)         # Lagrange through (0,e) (.5,m) (1,x)
     if f is None: return tw, tw, tw
     return tw + (f - tw) * smooth(t), tw, tw
-def size_at(P, t, w0, h0):
+def size_raw(P, t, w0, h0):
     ex = P["exit"]; s = smooth(min(1, max(0, (t - P["path"]["shrink_start"]) / (1 - P["path"]["shrink_start"])))) ** prm(P)["shrink_exp"]; return w0 + (ex["w"] - w0) * s, h0 + (ex["h"] - h0) * s
+def size_at(P, t, w0, h0):
+    """(width, height) of the air passage at t. With path.floor_blend the height is reduced by cut_at(P, t): the floor is raised, the roof stays where it was (frame_at moves the centre by half of it)."""
+    w, h = size_raw(P, t, w0, h0); return w, h - cut_at(P, t)
+def cut_at(P, t):
+    """path.floor_blend (bezier3d): how far (mm, along u) the passage floor is raised above the floor the centre-line sweep gives, so that the floor follows a straight line from the first to the last floor point instead of bowing down while the section is still tall.
+    0 = unchanged (d0 and every earlier design); the roof is never touched. The cut is smoothed and zero at both ends."""
+    if P["path"].get("mode", "legacy") != "bezier3d" or not P["path"].get("floor_blend"): return 0.0
+    ts_, H, Nf, Sd, Us = _frames3d(P); return float(np.interp(t, ts_, _cache[_key(P, "cut")]))
+def _floor_cut(P, Hl, Us, sz, ts):
+    fb = P["path"].get("floor_blend", 0.0)
+    if not fb: return np.zeros(len(Hl))
+    from scipy.ndimage import gaussian_filter1d
+    hh = np.array([q[1] for q in sz]); Fb = Hl + Us * hh[:, None] / 2; ds = np.linalg.norm(np.diff(Hl, axis=0), axis=1); i0 = 0       # u points down: the passage floor is centre + u h/2
+    sg = np.zeros(len(Hl)); sg[i0:] = np.r_[0.0, np.cumsum(ds[i0:])]; sg = sg / sg[-1]; L = Fb[i0] + (Fb[-1] - Fb[i0]) * sg[:, None]                                                         # the straight floor runs from the first floor point (the flange's lower edge) to the mouth
+    rise = np.einsum("ij,ij->i", Fb - L, Us); rise[:i0] = 0.0                                                                                                                                    # > 0: the old floor lies below the straight line
+    cut = np.minimum(fb * np.maximum(rise, 0.0), 0.6 * hh); cut = gaussian_filter1d(cut, 3.0 / ds.mean(), mode="nearest")
+    e = np.clip(np.minimum(ts, 1 - ts) / 0.1, 0, 1); e = e * e * (3 - 2 * e); return np.minimum(cut, 0.6 * hh) * e                       # zero at both ends: the mouth and the flange section are exactly as specified
 
 # ---------------------------------------------------------------- path
 def _entry(P):
@@ -70,7 +87,7 @@ def _curve(P):
     return f, n0
 def _half_width(P, t, w0):
     """half width of the widest outline at t: the flange rectangle near the entry, blending to the passage plus walls (same blend as section_pts)"""
-    Fl = P.get("flange"); w, h = size_at(P, t, w0, 0.0); tp, tm, ts = walls_at(P, t); tight = w / 2 + ts
+    Fl = P.get("flange"); w, h = size_raw(P, t, w0, 0.0); tp, tm, ts = walls_at(P, t); tight = w / 2 + ts
     if not Fl: return tight
     u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
     return (1 - u_) * max(abs(Fl["side_lo"]), abs(Fl["side_hi"])) + u_ * tight
@@ -89,19 +106,20 @@ def _frames3d(P, N=800):
     k = _key(P, "frames")
     if k in _cache: return _cache[k]
     f, n0 = _curve(P); ts = np.linspace(0, 1, N); H, T = zip(*[f(t) for t in ts]); H = np.array(H); c0, _, w0, h0 = _entry(P); kappa = P["path"].get("yaw_rate_k", 0.08)
-    sz = [size_at(P, t, w0, h0) for t in ts]; wl = [walls_at(P, t) for t in ts]; wh = np.array([_half_width(P, t, w0) for t in ts]); zmin = P.get("z_min_above_tip"); fr = P.get("floor_ramp"); lift = np.zeros(N)
+    sz = [size_raw(P, t, w0, h0) for t in ts]; wl = [walls_at(P, t) for t in ts]; wh = np.array([_half_width(P, t, w0) for t in ts]); zmin = P.get("z_min_above_tip"); fr = P.get("floor_ramp"); lift = np.zeros(N)
     if zmin is not None:
         ye = P["exit"]["y"]; zreq = zmin + (math.tan(math.radians(fr.get("deg", 0.0))) * np.maximum(0.0, H[:, 1] - ye - fr.get("hold", 0.0)) if fr else 0.0)
         from scipy.ndimage import maximum_filter1d, gaussian_filter1d
         sig = 3.0; ds0 = np.linalg.norm(np.diff(H, axis=0), axis=1).mean(); win = int(3 * sig / ds0) | 1
         for it in range(5):
             Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]; Tl = np.gradient(Hl, axis=0); Tl /= np.linalg.norm(Tl, axis=1)[:, None]; dsl = np.linalg.norm(np.diff(Hl, axis=0), axis=1)
-            Nf, Sd, Us = _frames_from(Tl, dsl, wh, kappa); minz = np.empty(N)
+            Nf, Sd, Us = _frames_from(Tl, dsl, wh, kappa); minz = np.empty(N); cut = _floor_cut(P, Hl, Us, sz, ts)
             for i in range(N):
-                w, h = sz[i]; tp, tm, tsd = wl[i]; a = w / 2 + tsd; bb = (h / 2 + tp, h / 2 + tm); minz[i] = min((Hl[i] + Sd[i] * sa + Us[i] * ub)[2] for sa in (-a, a) for ub in (-bb[1], bb[0]))
+                w, h = sz[i]; tp, tm, tsd = wl[i]; a = w / 2 + tsd; bb = (h / 2 + tp - cut[i], h / 2 + tm); minz[i] = min((Hl[i] + Sd[i] * sa + Us[i] * ub)[2] for sa in (-a, a) for ub in (-bb[1], bb[0]))
             need = lift + np.maximum(0.0, zreq - minz)
             lift = gaussian_filter1d(maximum_filter1d(need, win), sig / ds0, mode="nearest")                 # smooth upper envelope of the required lift (window >= 3 sigma keeps it above the need)
     Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]; Tl = np.gradient(Hl, axis=0); Tl /= np.linalg.norm(Tl, axis=1)[:, None]; Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), wh, kappa)
+    _cache[_key(P, "cut")] = _floor_cut(P, Hl, Us, sz, ts)
     _cache[k] = (ts, Hl, Nf, Sd, Us); return _cache[k]
 def frame_at(P, t):
     """centre (nozzle frame), flow n, side, u at t (lifted so every section stays z_min_above_tip above the tip), (w0, h0)"""
@@ -116,6 +134,7 @@ def frame_at(P, t):
         c = itp(H); n = itp(Nf); n /= np.linalg.norm(n); u = itp(Us); u = u - n * (u @ n); u /= np.linalg.norm(u); side = np.cross(u, n)
     if pr["roll"]:
         r = pr["roll"]; side, u = side * math.cos(r) + u * math.sin(r), u * math.cos(r) - side * math.sin(r)
+    if pr["mode"] != "legacy": c = c - u * cut_at(P, t) / 2                      # path.floor_blend: the floor rises by the cut, the roof stays (size_at gives the smaller height)
     zmin = P.get("z_min_above_tip") if pr["mode"] == "legacy" else None; fr = P.get("floor_ramp")          # bezier3d: the lift lives inside the curve (_frames3d); legacy keeps its per-station lift (frozen, reproduces d0)
     if zmin is not None and fr:                                                  # floor ramp: the minimum height rises with the distance (in y) upstream of the exit, tan(deg) per mm, so the underside tapers away from the bed and the path can slope down into the mouth instead of running flat on the tip-clearance limit
         ye = P["exit"]["y"]; zmin = zmin + math.tan(math.radians(fr.get("deg", 0.0))) * max(0.0, c[1] - ye - fr.get("hold", 0.0))

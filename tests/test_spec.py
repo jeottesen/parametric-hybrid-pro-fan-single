@@ -29,6 +29,14 @@ class TestSpec(unittest.TestCase):
         P = params("v2_cmb_c20x"); P["section"]["roof"] = {"style": "flat", "taper": 0.3}        # inert parameter
         with self.assertRaises(S.SpecError) as c: S.validate(P)
         self.assertEqual(c.exception.code, "MODE_INVALID")
+    def test_floor_blend_rules(self):
+        P = params("v2_cmb_c20x"); P["path"]["floor_blend"] = 0.7; S.validate(P)                  # valid on the bezier3d path
+        P = params("v2_cmb_c20x"); P["path"]["floor_blend"] = 1.5
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "RANGE")
+        P = params("v2_d0_flat"); P["path"]["floor_blend"] = 0.5                                  # the legacy path is frozen and ignores it
+        with self.assertRaises(S.SpecError) as c: S.validate(P)
+        self.assertEqual(c.exception.code, "MODE_INVALID")
     def test_knife_edge_lip_rejected(self):
         P = params("v2_cmb_c20x"); P["exit"]["floor_wall"] = 1.2; P["exit"]["lip_r"] = 0.8
         with self.assertRaises(S.SpecError) as c: S.validate(P)

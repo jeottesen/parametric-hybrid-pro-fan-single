@@ -25,6 +25,20 @@ class TestBuilder(unittest.TestCase):
     def test_known_folded_designs_are_flagged(self):
         for n in ("v2_cmb_c30", "v2_geo_w55"):
             fv, fw, wo = self.I.fold_report(params(n)); self.assertTrue(fv, "%s is a known fold and must be flagged" % n)
+    def floor_and_roof(self, P):
+        out = []
+        for tt in np.linspace(0, 1, 21):
+            c, n, side, u, (a, b) = self.b.frame_at(P, tt); w, h = self.b.size_at(P, tt, a, b); out.append((c + u * h / 2, c - u * h / 2, h))       # u points down: floor = centre + u h/2
+        return out
+    def test_floor_blend_zero_is_the_old_geometry_and_one_straightens_the_floor_without_touching_the_roof(self):
+        P0 = self.b.resolve_placement(params("v2_cmb_c20x")); A = self.floor_and_roof(P0); Z = copy.deepcopy(P0); Z["path"]["floor_blend"] = 0.0
+        self.assertEqual(max(float(np.abs(x[0] - y[0]).max()) for x, y in zip(A, self.floor_and_roof(Z))), 0.0, "floor_blend 0 must reproduce every earlier design exactly")
+        F = copy.deepcopy(P0); F["path"]["floor_blend"] = 1.0; B1 = self.floor_and_roof(F)
+        def dev(R):
+            fl = np.array([x[0][1:] for x in R]); d = fl[-1] - fl[0]; nr = np.array([-d[1], d[0]]) / np.linalg.norm(d); return float(np.abs((fl - fl[0]) @ nr).max())
+        self.assertGreater(dev(A), 4.0, "the old floor bows down from the straight line between its end points (6 mm for c20x)"); self.assertLess(dev(B1), 2.0, "floor_blend 1 must bring the floor close to the straight line")
+        self.assertAlmostEqual(B1[-1][2], P0["exit"]["h"], places=3, msg="the mouth height is exactly the specified one"); self.assertEqual(self.I.fold_report(F)[0], [], "a straight floor must not fold the loft")
+        for x, y in zip(A[2:-2], B1[2:-2]): self.assertLessEqual(y[2], x[2] + 1e-9, "the cut only raises the floor: the passage never gets taller")
     def test_fold_predictor_is_sensitive_to_the_yaw_limit(self):
         P = params("v2_cmb_c20x"); P["path"]["yaw_rate_k"] = 1.0                                       # no effective limit: the original bezier3d behaviour that folded the flange
         self.assertTrue(self.I.fold_report(P)[0], "removing the yaw-rate limit must bring the fold back (regression guard for the path layer)")

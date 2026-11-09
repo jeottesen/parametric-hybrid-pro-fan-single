@@ -9,6 +9,7 @@ Check a file: `duct/check_v2.py <name>`; all features at once: `duct/check_v2.py
 | `exit.y` | exit distance from the nozzle axis (mm); mutually exclusive with `exit.place` | required unless `exit.place` |
 | `path.lead_in`, `lead_out`, `shrink_start` | tangent lengths at entry / exit, where the contraction starts (t) | as d0 |
 | `path.yaw_rate_k` | bezier3d: limit on the section's yaw rate, k x ds / half-width (0.08: keeps the wide flange from folding) | 0.08 |
+| `path.floor_blend` | bezier3d only, 0 to 1 (default 0 = unchanged, reproduces every earlier design). The passage floor is raised, never lowered, toward the straight line from the flange's lower edge to the mouth: the section is shortened from below by the cut, the roof stays where it was. 1 = straight floor. The cut is smoothed and zero at both ends, so the flange section and the mouth are exactly as specified. Without it the floor bows down (6 mm below the line for trial 35) because the narrowing is centred on a path that sags | 0 |
 | `path.shrink_exp` | contraction shape exponent (smoothstep^exp; >1 = later, steeper) | 1 |
 | `path.aim` | `{elev, az}` exit direction in deg: elevation below horizontal, azimuth from -Y toward +X (bezier3d, also legacy exit tangent only in bezier3d) | -Y, 0 |
 | `path.waypoint` | `{on, pos:[x,y,z] nozzle frame, tangent}` bezier3d: two cubics joined at pos (C1) | off |
