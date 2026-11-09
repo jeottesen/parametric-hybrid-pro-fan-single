@@ -36,7 +36,12 @@ def slice_dir(name, P=None, create=False):
 def fidelity(phys_t=None):
     """'t036' for a simulated time of 0.036 s (PHYS_T env, default 0.036)"""
     return "t%03d" % round(float(phys_t if phys_t is not None else os.environ.get("PHYS_T", "0.036")) * 1000)
-def scen_key(scenario, cone_tag=None): return "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12"))
+def slot_mm(slot=None):
+    """mount height setting: travel along the clamp slots in mm (SLOT_MM env, default 0 = the lowest, stock position); the mount, fan and duct move together, hot end and bed stay"""
+    return float(slot if slot is not None else os.environ.get("SLOT_MM", 0) or 0)
+def scen_key(scenario, cone_tag=None, slot=None):
+    k = "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12")); s = slot_mm(slot)
+    return k + ("_s%g" % s if s else "")
 def run_dir(name, scenario, phys_t=None, cone_tag=None, P=None, create=False):
     """duct/out/d/<id>/sim/<scenario>_<fidelity>/ of one simulation run of this design"""
     d = os.path.join(design_dir(name, create=create, P=P), "sim", "%s_%s" % (scen_key(scenario, cone_tag), fidelity(phys_t)))

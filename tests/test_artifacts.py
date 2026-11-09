@@ -46,6 +46,12 @@ class TestArtifacts(unittest.TestCase):
         self.assertEqual(PA.fidelity(0.036), "t036"); self.assertEqual(PA.fidelity(0.06), "t060"); self.assertEqual(PA.scen_key("flat", "cone12"), "flat"); self.assertEqual(PA.scen_key("cone", "spire12"), "spire12")
         a = PA.run_dir("v2_cmb_c20x", "cone", 0.036); b = PA.run_dir("v2_cmb_c20x", "cone", 0.06); self.assertNotEqual(a, b, "two fidelities of one design must not share a directory (the old layout overwrote the 0.06 s run)")
         self.assertEqual(os.path.dirname(os.path.dirname(a)), PA.design_dir("v2_cmb_c20x", create=False))
+    def test_slot_travel_has_its_own_run_directory(self):
+        base = PA.run_dir("v2_cmb_c20x", "cone", 0.036); self.assertTrue(base.endswith("cone12_t036"), "slot 0 keeps the old names")
+        self.assertEqual(PA.scen_key("cone", "cone12", 4), "cone12_s4"); self.assertEqual(PA.scen_key("flat", None, 2.5), "flat_s2.5"); self.assertEqual(PA.scen_key("flat", None, 0), "flat")
+        old = os.environ.get("SLOT_MM"); os.environ["SLOT_MM"] = "4"
+        try: self.assertTrue(PA.run_dir("v2_cmb_c20x", "cone", 0.036).endswith("cone12_s4_t036"), "a run at another mount height must never overwrite the slot 0 run")
+        finally: os.environ.pop("SLOT_MM") if old is None else os.environ.__setitem__("SLOT_MM", old)
     def test_run_base_falls_back_to_the_old_layout_for_frozen_designs(self):
         self.assertTrue(PA.run_base("d0", "flat").endswith("runs/duct_d0_0.5_g0.3"), "frozen pro_like designs have no design id: old flat files")
     def test_reference_designs_have_their_results_in_run_directories(self):

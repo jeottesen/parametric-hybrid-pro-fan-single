@@ -27,9 +27,12 @@ def geometry_constraints(o30, o45, clearance, lowest, exit_area):
     if PASSAGE_TOL is not None: con["passage_overhang45_mm2"] = o45 - PASSAGE_TOL
     return con
 def normalise(con): return {k: v / SCALES.get(k, 1.0) for k, v in con.items()}
-def read_fit(name):
+def read_fit(name, scen=None):
     """clearances and lowest point: the JSON written by check_duct (full precision), else the printed log"""
     fj = PA.art(name, "fit.json", "fit.json")
+    if scen:                                                                                         # a run at another mount height has its own fit (clearance moves with the slot)
+        try: rj = os.path.join(PA.run_dir(name, scen), "fit.json"); fj = rj if os.path.exists(rj) else fj
+        except Exception: pass
     if os.path.exists(fj): j = jload(fj); return j["clearance_heater_block_mm"], j["lowest_above_tip_mm"]
     with open(PA.art(name, "fit.log", "fit.log")) as f: fit = f.read()
     return float(re.search(r"heater block ([\d.]+) mm", fit).group(1)), float(re.search(r"lowest point ([\d.]+) mm", fit).group(1))
@@ -44,7 +47,7 @@ def evaluate(name, scen="cone"):
     ip = PA.art(name, "invariants.json", "invariants.json"); inv0 = jload(ip) if os.path.exists(ip) else {}
     if isinstance(inv0, dict) and inv0.get("design_id") and M.get("design_id") and inv0["design_id"] != M["design_id"]:         # the sim belongs to a different build of this name (for example geometry changed after the run): never mix
         raise ValueError("STALE_RESULT: %s metrics are for design %s but the geometry files are for %s; re-run the sim" % (name, M["design_id"], inv0["design_id"]))
-    clr, low = read_fit(name); area = exit_area_of(name, P); Q = M.get("fan", {}).get("Q_L_s", float("nan"))
+    clr, low = read_fit(name, scen); area = exit_area_of(name, P); Q = M.get("fan", {}).get("Q_L_s", float("nan"))
     obj = {"cooling_power": M["cooling_power_0.6"], "uniformity8": M["uniformity8"], "hotend_wash": M["hotend_wash"]["ratio_to_band"], "clearance_mm": min(clr, 8.0), "support_outside_mm2": O["45"]["outside_mm2"]}
     con = geometry_constraints(O["30"]["passage_mm2"], O["45"]["passage_mm2"], clr, low, area); con["flow_Q_L_s"] = 0.6 - Q
     if WASH_LIMIT is not None: con["hotend_wash"] = obj["hotend_wash"] - WASH_LIMIT

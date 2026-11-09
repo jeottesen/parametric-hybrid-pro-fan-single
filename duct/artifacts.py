@@ -47,7 +47,7 @@ def stamp(name, scenario):
             rel = os.path.relpath(os.path.join(dp, n), R)
             if rel != "run.json": files[rel] = classify(rel, RUN_RULES)
     J = {"design_id": did, "name": name, "scenario": scenario, "scenario_key": tag, "fidelity": fid, "phys_t": int(fid[1:]) / 1000.0, "code_hash": PA.code_hash(), "time": time.strftime("%Y-%m-%d %H:%M:%S"), "files": files,
-         "regenerate": "SCENARIO=%s PHYS_T=%s CONE_TAG=%s duct/quick_v2.sh %s" % (scenario, int(fid[1:]) / 1000.0, tag, name)}
+         "regenerate": "SCENARIO=%s PHYS_T=%s CONE_TAG=%s SLOT_MM=%s duct/quick_v2.sh %s" % (scenario, int(fid[1:]) / 1000.0, tag.split("_s")[0], tag.split("_s")[1] if "_s" in tag else 0, name)}
     with open(os.path.join(R, "run.json"), "w") as f: json.dump(J, f, indent=1)
     return R
 def prune(name, scratch_only=False, P=None):

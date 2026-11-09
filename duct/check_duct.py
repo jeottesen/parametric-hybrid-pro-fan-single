@@ -7,9 +7,12 @@ from designs import DESIGNS, load_parts
 def man(m):
     m = m.copy(); m.merge_vertices(); trimesh.repair.fix_normals(m); return m3.Manifold(m3.Mesh(vert_properties=np.asarray(m.vertices, np.float32), tri_verts=np.asarray(m.faces, np.uint32)))
 d = trimesh.load(sys.argv[1]); D = DESIGNS[os.environ.get("DESIGN", "bbdual_owner7_s0")]; P = load_parts(D)
+sh = D.get("mount_shift")
+if sh: d = d.copy(); d.apply_translation(sh)                                           # the duct is fused to the mount: it moves with the slot travel (hot end, nozzle and bed stay)
 md = man(d); print("duct volume %.0f mm3 (watertight %s)" % (abs(d.volume), d.is_watertight))
 o = trimesh.load("data/alt/split/duct_bbdual_original.stl"); print("original BB Dual duct volume %.0f mm3" % abs(o.volume))
 base = trimesh.load(os.environ.get("BASE", "data/alt/split/base_bbdual.stl"))
+if sh: base = base.copy(); base.apply_translation(sh)
 items = [("v6_%d" % i, m) for i, m in enumerate(P["v6"])] + [("base", base)] + [(n, m) for n, m in P["body"] if "shroud" not in n.lower()]
 OVL = {}
 for n, m in items:
