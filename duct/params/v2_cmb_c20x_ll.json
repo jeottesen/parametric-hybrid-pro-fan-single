@@ -1,7 +1,7 @@
 {
  "name": "v2_cmb_c20x_ll",
  "builder": "base_v2",
- "note": "v2_cmb_c20x with path.lift floor_cut: the same spec built as written (the frozen whole-path lift raised c20x's entry and mouth by 1.3 mm and pushed it into the blower's spout; external review 2026-11-10). Not simulated; flange.plate_clip on, as in every searched design (without the whole-path lift the flange edge overruns the base plate)",
+ "note": "v2_cmb_c20x with path.lift floor_cut: the same spec built as written (the frozen whole-path lift raised c20x's entry and mouth by 1.3 mm and pushed it into the blower's spout; external review 2026-11-10). Not simulated; flange.plate_clip on, as in every searched design (without the whole-path lift the flange edge overruns the base plate); tip limit 0.9 mm (2026-11-10): z_min_above_tip 0.95 and the mouth floor raised 0.46 mm (exit.z_center) so the mouth is built where the spec puts it",
  "wall": 2.0,
  "n_stations": 12,
  "overlap": 0.3,
@@ -19,7 +19,7 @@
  "exit": {
   "x_center": -3.3116585389887114,
   "y": 14.542407355787734,
-  "z_center": 3.459088867019288,
+  "z_center": 3.92,
   "w": 16.61746949637312,
   "h": 3.5,
   "floor_wall": 1.2
@@ -50,7 +50,7 @@
   "t_start": 0.3,
   "t_end": 0.85
  },
- "z_min_above_tip": 0.6,
+ "z_min_above_tip": 0.95,
  "section": {
   "roof": {
    "style": "flat"

@@ -39,20 +39,22 @@ def fidelity(phys_t=None):
 def slot_mm(slot=None):
     """mount height setting: travel along the clamp slots in mm (SLOT_MM env, default 0 = the lowest, stock position); the mount, fan and duct move together, hot end and bed stay"""
     return float(slot if slot is not None else os.environ.get("SLOT_MM", 0) or 0)
-def scen_key(scenario, cone_tag=None, slot=None, dx=None, inlet_dx=None):
+def scen_key(scenario, cone_tag=None, slot=None, dx=None, inlet_dx=None, fan=None):
     """flat | cone tag, then _s<k> for a mount height other than 0, _d<dx> for a grid spacing other than 0.5 mm (DX env), _c<tag> for a cropped run (CROP_TAG env) and, for a cropped run only, _i<dx> when its inlet profile comes from a full run
-    of a grid other than 0.5 mm (FULL_DX env): two crops of one design that differ only in the inlet used to share a directory, and the second would have replaced the first (external review 2026-11-10)"""
+    of a grid other than 0.5 mm (FULL_DX env), then _f<n> for a fan model other than 1 (FAN_MODEL env, default 2): two crops of one design that differ only in the inlet used to share a directory, and the second would have replaced the first (external review 2026-11-10)"""
     k = "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12")); s = slot_mm(slot); d = float(dx if dx is not None else os.environ.get("DX", 0.5) or 0.5)
     c = os.environ.get("CROP_TAG", "")                                                        # a cropped simulation (duct/geom/crop.py) has its own run directory
     i = float(inlet_dx if inlet_dx is not None else os.environ.get("FULL_DX", 0.5) or 0.5) if c else 0.5
-    return k + ("_s%g" % s if s else "") + ("_d%g" % d if abs(d - 0.5) > 1e-9 else "") + ("_c%s" % c if c else "") + ("_i%g" % i if abs(i - 0.5) > 1e-9 else "")
-def same_run(run_dir, nu, inlet_dx=None):
+    f = int(fan if fan is not None else os.environ.get("FAN_MODEL") or 2)                    # fan model (sim/designs.py): 1 = the old names (every result before 2026-11-10), 2 and later carry _f<n>
+    return k + ("_s%g" % s if s else "") + ("_d%g" % d if abs(d - 0.5) > 1e-9 else "") + ("_c%s" % c if c else "") + ("_i%g" % i if abs(i - 0.5) > 1e-9 else "") + ("_f%d" % f if f != 1 else "")
+def same_run(run_dir, nu, inlet_dx=None, fan_model=None):
     """None when a new simulation may write into run_dir, else the reason it may not: the result already there records another viscosity or another inlet grid (sim/post_v2.py writes both into the metrics), and the directory name does not carry the viscosity.
     A result from before these were recorded cannot be compared and is let through."""
     for f in ("res.metrics_v2.json", "prev.res.metrics_v2.json"):
         m = os.path.join(run_dir, f)
         if not os.path.exists(m): continue
         with open(m) as fh: r = json.load(fh).get("run") or {}
+        if int(r.get("fan_model") or 1) != int(fan_model if fan_model is not None else os.environ.get("FAN_MODEL") or 2): return "the result in %s was made with fan model %d, this run asks for %d" % (run_dir, int(r.get("fan_model") or 1), int(fan_model if fan_model is not None else os.environ.get("FAN_MODEL") or 2))
         if r.get("nu") is not None and abs(float(r["nu"]) - float(nu)) > 1e-9 * max(abs(float(nu)), 1e-12) + 1e-12: return "the result in %s was made with viscosity %g, this run asks for %g" % (run_dir, r["nu"], float(nu))
         if r.get("inlet_dx") is not None and inlet_dx is not None and abs(float(r["inlet_dx"]) - float(inlet_dx)) > 1e-9: return "the result in %s took its inlet from a %g mm run, this run asks for %g" % (run_dir, r["inlet_dx"], float(inlet_dx))
         return None
@@ -67,7 +69,7 @@ def run_base(name, scenario, phys_t=None, cone_tag=None, P=None):
     try: new = os.path.join(run_dir(name, scenario, phys_t, cone_tag, P=P), "res")
     except Exception: new = None                                                                  # a frozen pro_like design: no base_v2 spec, no design id
     if new and os.path.exists(new + ".json"): return new
-    old = os.path.join(ROOT, "runs/duct_%s_%s_0.5" % (name, scen_key(scenario, cone_tag))) if scenario != "flat" else os.path.join(ROOT, "runs/duct_%s_0.5_g0.3" % name)
+    old = os.path.join(ROOT, "runs/duct_%s_%s_0.5" % (name, scen_key(scenario, cone_tag, fan=1))) if scenario != "flat" else os.path.join(ROOT, "runs/duct_%s_0.5_g0.3" % name)
     return old if (os.path.exists(old + ".json") or not new) else new
 def code_hash():
     h = hashlib.sha1()

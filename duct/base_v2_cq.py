@@ -233,7 +233,7 @@ def radii_for(P, with_roof):
 def _bed_s():
     """lowest print coordinate (v . UP) of the fixed base: the plane the ring plate rests on in the print frame (assembly frame, mm)"""
     if "bed_s" not in _cache:
-        import trimesh; m = trimesh.load(os.path.join(ROOT, "duct/out/base_stock.stl")); _cache["bed_s"] = float((np.asarray(m.vertices) @ UP).min())
+        import trimesh; m = trimesh.load(os.path.join(ROOT, "data/alt/split/base_stock.stl")); _cache["bed_s"] = float((np.asarray(m.vertices) @ UP).min())
     return _cache["bed_s"]
 def gusset_profile(P, N=300):
     """flange.gusset = {slope_deg}: the underside of the bend gets a support-free ramp in the print frame. Side view in the print frame: the floor underside z(x) leaves the plate and curves up; where its slope is under the gusset slope it would hang unsupported.
@@ -270,7 +270,7 @@ _PLATE = []
 def _plate_min():
     """lowest print-frame coordinate (v . UP, assembly frame) of the fixed base: the plate the part rests on"""
     if not _PLATE:
-        import trimesh; m = trimesh.load(os.path.join(ROOT, "duct/out/base_stock.stl")); _PLATE.append(float((m.vertices @ UP).min()))
+        import trimesh; m = trimesh.load(os.path.join(ROOT, "data/alt/split/base_stock.stl")); _PLATE.append(float((m.vertices @ UP).min()))
     return _PLATE[0]
 def _plate_clip(P, pts):
     """flange.plate_clip: a section whose outline would reach below the base plate in the print frame is moved up along print-up by the overrun, as a whole (rigid: the section and the flange face stay planar). The flange edge of trial 35 overruns the plate by 0.13 mm; its whole-path

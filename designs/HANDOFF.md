@@ -42,6 +42,14 @@ Other small changes: `SHELL_ZMAX=22` makes `score_v2.py` read the below-22 mm sh
 
 Not done, each needs a decision or a simulation: the slab bypass; tip-clearance limit (0.5 now, the review suggests 0.9; t33 is at 0.66, t33_ll at 0.62); `front_coverage` as the search objective in place of uniformity8; below-22 mm shell as the score default; replacing the 0.6 L/s floor; `entry` / `OUT_X` / `OUT_Z` taken from one measured constant; `base_stock.stl` out of the ignored `duct/out/`; the builder split into a small module for the split duct. The study `full_cone_v2` was made with the frozen lift: a new search needs a new `STUDY_TAG`.
 
+## 1d. Work in progress 2026-11-10 (second pass, owner's decisions after the review; branch `review-fixes`)
+Owner decided: tip limit 0.9 mm; `front_coverage` replaces uniformity8 as search objective; hot-end shell below 22 mm is the score default; duct-flow floor stays optional (`DUCT_Q_MIN`); then the refactors, then the fan-slab bypass, so that no simulation has to be repeated afterwards. Status list (keep it current):
+- [x] `duct/geom/limits.py` holds the fit limits (`TIP_MIN_MM` 0.9, env override for frozen designs; `BUILD_TIP_MM` 0.95 is what the search builds to). At 0.9 only fl05 (0.91) of the simulated designs passes; t33 0.66, t38 0.70.
+- [x] t33 cannot simply be rebuilt as written at 0.9: with the mouth raised 0.39 mm it folds by 0.06 mm, with only the mouth floor raised by 0.02 mm (and the mouth is 2.98 mm high). `v2_s1_t33_ll` was dropped; `v2_s1_t56_ll` and `v2_cmb_c20x_ll` build (floor_cut, 0.95, mouth floor raised 0.47 / 0.46 mm). A new reference needs a new search with the corrected builder.
+- [x] searched mouth floor clamped to `BUILD_TIP_MM + floor_wall` so the spec's mouth is the built mouth; `check_v2` fails `ENTRY_MOVED` / `MOUTH_MOVED` and records `tip_clearance` in `check.json`.
+- [x] score: `SEARCH_OBJECTIVES` = net, front_coverage, passage30; `SHELL_ZMAX` 22 by default (`hotend_wash_z22` in new metrics, the zmax22 file for old runs, error if neither; `SHELL_ZMAX=0` = whole shell).
+- [ ] blower opening as one measured constant in `sim/designs.py`; fan model 2 (slab over the whole spout section); `base_stock.stl` into `data/`; `duct/geom/duct3d.py`; search space restricted to what has been simulated. See the next commits and section 1e when written.
+
 ## 2. Reference results (single duct, settled 0.06 s; `designs/split_duct_v0/reports/REFOLD_BATCH.md`)
 | design | net flat / cone | cooling power flat / cone | hot-end wash | uniformity8 | Q L/s | passage30 mm2 |
 |---|---|---|---|---|---|---|

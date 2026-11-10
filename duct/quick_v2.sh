@@ -9,10 +9,10 @@ grep -q '"builder": "base_v2"' duct/params/$n.json || { echo "quick_v2.sh handle
 D=$($LP -I duct/geom/paths.py $n) || { echo "spec error for $n: $($LP -I -c "import sys; sys.path.insert(0,'duct'); from geom import spec; spec.load_spec('duct/params/$n.json')" 2>&1 | tail -n1)"; exit 1; }
 S=$D/summary_${SC}.txt; REUSE=""; [ -n "${REUSE_GEOMETRY:-}" ] && [ -f $D/overhang.json ] && [ -f $S ] && REUSE=1; [ -z "$REUSE" ] && : > $S; log() { echo "$*" | tee -a $S; }
 L=$D; step() { local what=$1; shift; "$@" > $L/${what}.log 2>&1 || { log "FAILED at $what (see $L/${what}.log): $(tail -n1 $L/${what}.log)"; exit 1; }; }
-export STAGE_DIR=$D
+export STAGE_DIR=$D FAN_MODEL=${FAN_MODEL:-2}   # fan model (sim/designs.py): 2 = the slab over the whole spout section; 1 = the 27 x 18 mm rectangle of every result before 2026-11-10
 # the fit verdict is the "violations" list duct/check_duct.py writes into fit.json (limits live there), not a search of its printed text
 fitstop() { local v; v=$($LP -I -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))['violations']))" $1) || { log "FAILED at fit: no verdict in $1"; return 1; }
-  case " $v " in *" LOW "*) log "STOPPED: $2duct lowest point is under 0.5 mm above the tip"; return 1;; esac
+  case " $v " in *" LOW "*) log "STOPPED: $2duct lowest point is under the tip-clearance limit (duct/geom/limits.py)"; return 1;; esac
   case " $v " in *" CLASH"*) log "STOPPED: $2clash with another part ($v)"; return 1;; esac
   case " $v " in *" CLEARANCE "*) log "STOPPED: $2clearance to the heater block is below the 3.0 mm limit"; return 1;; esac; return 0; }
 if [ -z "$REUSE" ]; then
@@ -22,7 +22,7 @@ if [ -n "${USE_CQ:-}" ] || grep -q '"smooth_loft": true' duct/params/$n.json; th
 else step mesh $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/mesh_build.py $n; fi
 step bool $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/build_stock_like.py $n --dir $D
 log "build: $(grep -a 'duct:\|base+duct' $D/bool.log | tr '\n' ' ')"
-step fit  env FIT_JSON=$D/fit.json DESIGN=stock_owner7_s0 BASE=duct/out/base_stock.stl $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/check_duct.py $D/duct.stl
+step fit  env FIT_JSON=$D/fit.json DESIGN=stock_owner7_s0 BASE=data/alt/split/base_stock.stl $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/check_duct.py $D/duct.stl
 log "fit: $(grep -a 'overlap' $D/fit.log | awk '$NF=="mm3" && $(NF-1)>0.5 {print $1, $(NF-1)}' | tr '\n' ';') | $(grep -a clearance $D/fit.log)"
 fitstop $D/fit.json "" || exit 1
 step overhang $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/overhang_check.py $n --print $D/print.stl --air $D/parts/air.stl --json $D/overhang.json
@@ -39,7 +39,7 @@ if [ -n "${CROP:-}" ]; then   # CROP=x0,x1,y0,y1,z0,z1 (nozzle frame mm) + CROP_
   BIN=stock_crop; $LP -I duct/crop_base.py $BASE "$CROP" $R/base_crop > $R/crop_base.log 2>&1 || { log "FAILED at crop_base (see $R/crop_base.log)"; exit 1; }; BASE=$R/base_crop
 fi   # the run directory duct/out/d/<id>/sim/<scenario>_<fidelity>/ (absolute path): grid, metrics, logs; fluid/ and solver/ in it are scratch
 if [ "$SLOT" != "0" ]; then   # fit and clearance at this mount height (the geometry stages above checked slot 0)
-step fitslot env FIT_JSON=$R/fit.json STAGE_DIR=$R DESIGN=$DES BASE=duct/out/base_stock.stl $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/check_duct.py $D/duct.stl
+step fitslot env FIT_JSON=$R/fit.json STAGE_DIR=$R DESIGN=$DES BASE=data/alt/split/base_stock.stl $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/check_duct.py $D/duct.stl
 log "fit at slot $SLOT mm: $(grep -a clearance $R/fitslot.log)"
 fitstop $R/fit.json "at slot $SLOT mm: " || exit 1
 fi
@@ -50,13 +50,13 @@ if [ -n "${CROP:-}" ]; then
   $LP -I duct/crop_profile.py ${CROP_FROM:?CROP_FROM: res prefix of a full run of this design} $(dirname ${CROP_FROM})/solver/fan_state.txt $R/fluid/inlet_profile.txt > $R/profile.log 2>&1 || { log "FAILED at the inlet profile (see $R/profile.log)"; exit 1; }; log "crop $CROP: $(tail -n1 $R/profile.log)"
 fi
 [ -n "${STOP_BEFORE_SOLVER:-}" ] && { log "solver: skipped (STOP_BEFORE_SOLVER); fluid domain built, duct volume in it matches ($FV vs $BV mm3)"; exit 0; }
-why=$($LP -I duct/geom/paths.py same-run $R ${NU:-3e-4} ${CROP:+${FULL_DX:-0.5}}) || { log "FAILED at sim: $why (a different viscosity or inlet needs its own run directory; FORCE_RERUN=1 replaces the stored result)"; [ -n "${FORCE_RERUN:-}" ] || exit 1; }
+why=$($LP -I duct/geom/paths.py same-run $R ${NU:-3e-4} "${CROP:+${FULL_DX:-0.5}}") || { log "FAILED at sim: $why (a different viscosity or inlet needs its own run directory; FORCE_RERUN=1 replaces the stored result)"; [ -n "${FORCE_RERUN:-}" ] || exit 1; }
 for f in $R/res.metrics_v2*.json; do [ -f "$f" ] && mv "$f" "$R/prev.$(basename $f)"; done   # a failed re-run must not leave the previous run's metrics where the score reads them (they are kept, renamed)
 d=$R/solver; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/$BIN/$BIN $d/
 ( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem ${SOLVER_MEM:-2500} --time ${SOLVER_TIME:-3600} --stall ${SOLVER_STALL:-600} --cpus $C --threads $T --status status.txt -- ./$BIN --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
 step post $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
 DID=$(basename $D)
-step post3 $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/duct_mesh.npz --air-mesh $D/parts/air_mesh.npz --spec $D/spec.json --nu ${NU:-3e-4} ${FULL_DX:+--inlet-dx $FULL_DX} --shift $SHIFT
+step post3 $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/duct_mesh.npz --air-mesh $D/parts/air_mesh.npz --spec $D/spec.json --nu ${NU:-3e-4} --fan-model $FAN_MODEL ${FULL_DX:+--inlet-dx $FULL_DX} --shift $SHIFT
 grep -a "INVALID RESULT" $R/post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 $R/post3.log | cut -c1-300)"
 $LP -I duct/score_v2.py $n $SC | tee -a $S

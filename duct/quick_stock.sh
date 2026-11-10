@@ -10,7 +10,7 @@ CQ=duct/stock_like_cq.py; grep -q '"builder": "pro_like"' duct/params/$n.json &&
 step cq   $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $HP -I $CQ duct/params/$n.json
 step bool $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/build_stock_like.py $n
 log "build: $(grep -a 'duct:\|base+duct' duct/out/${n}_bool.log | tr '\n' ' ')"
-step fit  env DESIGN=stock_owner7_s0 BASE=duct/out/base_stock.stl $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/check_duct.py duct/out/$n.stl
+step fit  env DESIGN=stock_owner7_s0 BASE=data/alt/split/base_stock.stl $G -q --mem 2500 --time 300 --cpus $C --threads $T -- $LP -I duct/check_duct.py duct/out/$n.stl
 log "fit: $(grep -a 'overlap' duct/out/${n}_fit.log | awk '$NF=="mm3" && $(NF-1)>0.5 {print $1, $(NF-1)}' | tr '\n' ';') (overlaps >0.5 mm3 listed; base overlap is the intended fuse) | $(grep -a clearance duct/out/${n}_fit.log)"
 grep -aq "TOO LOW" duct/out/${n}_fit.log && { log "STOPPED: duct lowest point is under 0.5 mm above the tip (would hit prints): $(grep -a 'lowest point' duct/out/${n}_fit.log)"; exit 1; }
 if awk '/overlap/ && $NF=="mm3" && $(NF-1)>0.5 && $1!="base"' duct/out/${n}_fit.log | grep -q .; then log "STOPPED: clash with another part: $(awk '/overlap/ && $NF=="mm3" && $(NF-1)>0.5 && $1!="base"' duct/out/${n}_fit.log | tr '\n' ';')"; exit 1; fi

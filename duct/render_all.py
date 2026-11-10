@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from geom import
 NOZ = np.array([325.88, -258.65, 458.45]); names = sys.argv[1:]
 D = DESIGNS["stock_owner7_s0"]; P = load_parts(D); v6 = trimesh.util.concatenate(P["v6"]); v6.vertices = v6.vertices - NOZ
 R, t = fan_frame(D); fan = trimesh.load("data/blower/owner_blower.stl"); fan.vertices = fan.vertices @ R.T + t - NOZ
-base = trimesh.load("duct/out/base_stock.stl"); base.vertices = base.vertices - NOZ
+base = trimesh.load("data/alt/split/base_stock.stl"); base.vertices = base.vertices - NOZ
 LIGHT = np.array([0.3, -0.5, 0.8]) / np.linalg.norm([0.3, -0.5, 0.8])
 def add(ax, m, col, alpha=1.0):
     tri = m.vertices[m.faces]; L = np.clip(0.5 + 0.5 * (m.face_normals @ LIGHT), 0.25, 1.0); rgb = np.array(matplotlib.colors.to_rgb(col))

@@ -1,5 +1,6 @@
 """Cooling-fan designs to compare. Each: STL directory (assembly frame, from scripts/extract_head.py), optional second V6, fan outlet direction."""
-import glob, os, numpy as np, trimesh
+import glob, os, sys, numpy as np, trimesh
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 HYB = dict(dir="data/hybrid_v2", fan_R=[[-1, 0, 0], [0, 0.42262, 0.90631], [0, 0.90631, -0.42262]], fan_t=[302.1119, -232.68016, 499.60655], x=(268, 346), y=(-298, -194))   # blower outlet faces down and toward -Y; long side of the outlet along X
 PRO = dict(dir="data/pro", fan_R=[[0, 0, -1], [-1, 0, 0], [0, 1, 0]], fan_t=[260.42645, -258.19427, 496.19574], x=(236, 340), y=(-298, -230))
 # fan moved so its three 3 mm ear holes meet the mount's matching holes (least squares over the three pairs, residual <= 0.5 mm); from the CAD hole axes, see NOTES.md
@@ -37,7 +38,8 @@ def load_parts(d):
 
 # The fan model (both assemblies) is a solid 40.4 x 40.4 x 20 block in its own frame: x,y across the face, z = thickness 0..20. Its air exits through the notch below the block's -y face
 # (face at y = -17, notch walls to y = -20, open for x -19..9). The simulated air inlet is a one-cell layer just outside that face; flow goes along local -y.
-OUT_FACE_Y, OUT_X, OUT_Z = -17.0, (-18.5, 8.5), (1.0, 19.0)
+
+from blower import *                                 # the measured spout, the base cut plane, the fan models (no dependencies, so the search can import them)
 def fan_frame(D):
     """(R, t) of the fan in the assembly frame: assembly point = R @ local + t, with the design's fan_shift applied."""
     return np.array(D["fan_R"], float), np.array(D["fan_t"], float) + np.array(D.get("fan_shift", [0, 0, 0]), float)

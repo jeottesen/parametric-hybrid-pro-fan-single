@@ -1,7 +1,7 @@
 {
  "name": "v2_s1_t56_ll",
  "builder": "base_v2",
- "note": "v2_s1_t56 with path.lift floor_cut: the same spec built as written (the frozen whole-path lift raised v2_s1_t56's entry and mouth by 1.1 to 1.5 mm and pushed it into the blower's spout; external review 2026-11-10). A different shape from v2_s1_t56, not simulated yet",
+ "note": "v2_s1_t56 with path.lift floor_cut: the same spec built as written (the frozen whole-path lift raised v2_s1_t56's entry and mouth by 1.1 to 1.5 mm and pushed it into the blower's spout; external review 2026-11-10). A different shape from v2_s1_t56, not simulated yet; tip limit 0.9 mm (2026-11-10): z_min_above_tip 0.95 and the mouth floor raised 0.47 mm (exit.z_center) so the mouth is built where the spec puts it",
  "wall": 2.0256027671679497,
  "n_stations": 12,
  "overlap": 0.3,
@@ -18,7 +18,7 @@
  },
  "exit": {
   "x_center": -3.7973594325311826,
-  "z_center": 3.911057556853163,
+  "z_center": 4.3842,
   "w": 14.8279490179751,
   "h": 4.379950058418378,
   "floor_wall": 1.224266778151653,
@@ -56,7 +56,7 @@
   "t_start": 0.3,
   "t_end": 0.85
  },
- "z_min_above_tip": 0.6,
+ "z_min_above_tip": 0.95,
  "section": {
   "r_floor": 0.0,
   "roof": {

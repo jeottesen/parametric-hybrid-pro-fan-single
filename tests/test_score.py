@@ -7,7 +7,8 @@ class TestScore(unittest.TestCase):
     def setUpClass(cls):
         import score_v2 as SC; cls.SC = SC
     def test_constraints_signs_and_scales(self):
-        c = self.SC.geometry_constraints(o30=100.0, o45=200.0, clearance=4.0, lowest=0.6, exit_area=60.0); self.assertTrue(all(v <= 0 for v in c.values()), c)
+        c = self.SC.geometry_constraints(o30=100.0, o45=200.0, clearance=4.0, lowest=0.95, exit_area=60.0); self.assertTrue(all(v <= 0 for v in c.values()), c)
+        self.assertGreater(self.SC.geometry_constraints(100.0, 200.0, 4.0, 0.66, 60.0)["lowest_above_tip_mm"], 0, "tip limit 0.9 mm since 2026-11-10: t33's 0.66 is a violation"); self.assertLessEqual(self.SC.geometry_constraints(100.0, 200.0, 4.0, 0.9126, 60.0)["lowest_above_tip_mm"], 0, "fl05 (0.91) is the level the limit was set to")
         self.assertEqual(self.SC.PASSAGE30_CAP, 350.0, "option B: cap 350 mm2 on the 30 degree passage overhang"); self.assertLessEqual(self.SC.geometry_constraints(306.1, 434.6, 4.5, 0.6, 58.2)["passage_overhang30_mm2"], 0, "c20x (306 mm2) is admitted"); self.assertGreater(self.SC.geometry_constraints(381.0, 500.0, 4.5, 0.6, 58.2)["passage_overhang30_mm2"], 0, "the worst built design of the geometry search (381 mm2) is not")
         c = self.SC.geometry_constraints(o30=400.0, o45=434.0, clearance=2.9, lowest=0.4, exit_area=35.0)
         for k in ("passage_overhang30_mm2", "clearance_mm", "lowest_above_tip_mm", "exit_area_mm2"): self.assertGreater(c[k], 0, k)
@@ -16,8 +17,8 @@ class TestScore(unittest.TestCase):
     def test_clearance_is_judged_at_full_precision(self):
         c = self.SC.geometry_constraints(0, 0, clearance=2.96, lowest=0.6, exit_area=60); self.assertGreater(c["clearance_mm"], 0, "2.96 mm is under the 3.0 limit (it used to print as 3.0 and pass)")
     def test_search_objectives_directions(self):
-        self.assertEqual(list(self.SC.SEARCH_OBJECTIVES), ["net_score", "uniformity8", "passage30_mm2"]); self.assertEqual(list(self.SC.SEARCH_OBJECTIVES.values()), ["max", "max", "min"])
-        ev = {"net_score": 1.1, "objectives": {"uniformity8": 0.2, "support_outside_mm2": 700.0}, "info": {"passage30_mm2": 300.0}}; self.assertEqual(self.SC.search_values(ev), (1.1, 0.2, 300.0), "the third search objective is the passage overhang, not the outside overhang")
+        self.assertEqual(list(self.SC.SEARCH_OBJECTIVES), ["net_score", "front_coverage", "passage30_mm2"], "front_coverage (weakest three adjacent sectors over the mean) replaced uniformity8 on 2026-11-10"); self.assertEqual(list(self.SC.SEARCH_OBJECTIVES.values()), ["max", "max", "min"])
+        ev = {"net_score": 1.1, "objectives": {"uniformity8": 0.2, "front_coverage": 0.7, "support_outside_mm2": 700.0}, "info": {"passage30_mm2": 300.0}}; self.assertEqual(self.SC.search_values(ev), (1.1, 0.7, 300.0), "the third search objective is the passage overhang, not the outside overhang")
     @artifact("runs/duct_d0flatB_0.5_g0.3.metrics_v2.json")
     def test_stale_result_is_refused(self):
         # the geometry files of 'd0' have one design id; metrics claiming another id must not be scored with them
@@ -38,7 +39,10 @@ class TestScore(unittest.TestCase):
     @artifact("runs/duct_d0_0.5_g0.3.metrics_v2.json")
     def test_d0_flat_golden_score(self):
         if not os.path.exists(os.path.join(ROOT, "duct/out/d0_overhang.json")): self.skipTest("d0 overhang not built")
-        ev = self.SC.evaluate("d0", "flat"); self.assertAlmostEqual(ev["objectives"]["cooling_power"], 1.148, delta=0.01); self.assertAlmostEqual(ev["net_score"], 0.968, delta=0.01)
+        from geom import limits as LIM; old = (self.SC.SHELL_ZMAX, LIM.TIP_MIN_MM); self.SC.SHELL_ZMAX = 0; LIM.TIP_MIN_MM = 0.5            # the frozen d0: whole hot-end shell and the 0.5 mm tip limit it was built to
+        try: ev = self.SC.evaluate("d0", "flat")
+        finally: self.SC.SHELL_ZMAX, LIM.TIP_MIN_MM = old
+        self.assertAlmostEqual(ev["objectives"]["cooling_power"], 1.148, delta=0.01); self.assertAlmostEqual(ev["net_score"], 0.968, delta=0.01)
         self.assertTrue(ev["feasible"], "d0 (245 mm2 of passage overhang under 30 degrees) is under the 350 mm2 cap"); self.assertAlmostEqual(ev["info"]["passage30_mm2"], 244.5, delta=1.0)
     def stored(self, name="v2_fs_t35_fl05"):
         from geom import paths as PA
@@ -72,4 +76,18 @@ class TestScore(unittest.TestCase):
             ev = self.with_metrics(m, lambda J: J.pop("duct_flow", None), lambda: self.SC.evaluate(name, "cone")); self.assertIn("duct_flow_L_s", ev["violated"], "no duct flow in the metrics cannot satisfy a duct-flow floor")
             self.SC.DUCT_Q_MIN = None; ev = self.with_metrics(m, lambda J: None, lambda: self.SC.evaluate(name, "cone")); self.assertNotIn("duct_flow_L_s", ev["constraints"])
         finally: self.SC.DUCT_Q_MIN = old
+    def test_score_uses_the_shell_below_22_mm(self):
+        name, m = self.stored(); self.assertEqual(self.SC.SHELL_ZMAX, 22.0); z = json.load(open(m.replace(".metrics_v2.json", ".metrics_v2_zmax22.json"))); full = json.load(open(m))
+        ev = self.with_metrics(m, lambda J: None, lambda: self.SC.evaluate(name, "cone")); self.assertAlmostEqual(ev["net_score"], full["cooling_power_0.6"] - 0.5 * z["hotend_wash"]["mean_cp06"], places=9); self.assertEqual(ev["info"]["shell_zmax_mm"], 22.0)
+        ev2 = self.with_metrics(m, lambda J: J.__setitem__("hotend_wash_z22", {"mean_cp06": 0.2, "ratio_to_band": 0.1}), lambda: self.SC.evaluate(name, "cone")); self.assertAlmostEqual(ev2["net_score"], full["cooling_power_0.6"] - 0.1, places=9, msg="the block sim/post_v2.py writes into the metrics comes first")
+        old = self.SC.SHELL_ZMAX
+        try:
+            self.SC.SHELL_ZMAX = 0; ev0 = self.with_metrics(m, lambda J: None, lambda: self.SC.evaluate(name, "cone")); self.assertAlmostEqual(ev0["net_score"], full["cooling_power_0.6"] - 0.5 * full["hotend_wash"]["mean_cp06"], places=9)
+            self.SC.SHELL_ZMAX = 17.0
+            with self.assertRaises(ValueError) as c: self.with_metrics(m, lambda J: None, lambda: self.SC.evaluate(name, "cone"))
+            self.assertIn("NO_LOW_SHELL", str(c.exception), "a missing low shell is an error, never silently the whole shell")
+        finally: self.SC.SHELL_ZMAX = old
+    def test_front_coverage_is_an_objective(self):
+        name, m = self.stored(); ev = self.with_metrics(m, lambda J: None, lambda: self.SC.evaluate(name, "cone")); full = json.load(open(m))
+        self.assertAlmostEqual(ev["objectives"]["front_coverage"], full["front_coverage"]["over_mean"]); self.assertEqual(self.SC.search_values(ev)[1], ev["objectives"]["front_coverage"]); self.assertEqual(self.SC.DIRECTIONS["front_coverage"], "max")
 if __name__ == "__main__": unittest.main(verbosity=2)

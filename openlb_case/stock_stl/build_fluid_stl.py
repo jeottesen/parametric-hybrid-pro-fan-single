@@ -8,7 +8,8 @@ import os, sys, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..")); sys.path.insert(0, os.path.join(ROOT, "sim")); os.chdir(ROOT)
 import numpy as np, trimesh, manifold3d as m3
 from pymeshfix import MeshFix
-from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
+from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, fan_slab, fan_model
+OUT_X, OUT_Z = fan_slab()                                                                      # the actuator slab's box for FAN_MODEL (sim/designs.py; default 2 = the whole spout section)
 out = sys.argv[1]; FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"; DESIGN = sys.argv[3] if len(sys.argv) > 3 else "stock_owner7_s0"; os.makedirs(out, exist_ok=True)      # FAN: solid | hollow | hollow_capped | housing
 D = dict(DESIGNS[DESIGN]); D.pop("fan_model", None)            # load_parts then returns the file's solid fan block (closed solid)
 P = load_parts(D)
@@ -78,4 +79,4 @@ with open(out + "/inlet.txt", "w") as f:
     f.write(" ".join("%.9g" % v for v in R.flatten()) + "\n" + " ".join("%.9g" % (v * 1e-3) for v in tf) + "\n")
     f.write("%.9g %.9g %.9g %.9g %.9g %.9g\n" % ((OUT_FACE_Y - 0.3 + float(os.environ.get("INLET_SHIFT", 0.0))) * 1e-3, dxm * 1e-3, OUT_X[0] * 1e-3, OUT_X[1] * 1e-3, OUT_Z[0] * 1e-3, OUT_Z[1] * 1e-3))
 open(out + "/geom_stl.txt", "w").write("%d %d %d\n%.9g\n%.9g %.9g %.9g\n%.9g %.9g %.9g\n%d\n" % (nx, ny, nz, dxm * 1e-3, org[0] * 1e-3, org[1] * 1e-3, org[2] * 1e-3, u * n0[0], u * n0[1], u * n0[2], int(round((bed - org[2]) / dxm))))
-print("inlet speed %.3f m/s along %s" % (u, n0.round(3).tolist()))
+print("inlet speed %.3f m/s along %s | fan model %d: slab box x %.2f..%.2f z %.2f..%.2f" % (u, n0.round(3).tolist(), fan_model(), OUT_X[0], OUT_X[1], OUT_Z[0], OUT_Z[1]))

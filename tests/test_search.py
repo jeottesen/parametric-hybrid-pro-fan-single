@@ -39,7 +39,7 @@ class TestSearch(unittest.TestCase):
     def test_baseline_trial_is_first_and_resume_does_not_replay(self):
         import search_space as SS, tempfile
         db = "sqlite:///%s/toy.db" % tempfile.mkdtemp(); s1 = self.toy_study(0, db, "resume"); s1.enqueue_trial(SS.baseline_trial()); s1.optimize(self.toy_objective, n_trials=4)
-        b = SS.baseline_trial(); self.assertAlmostEqual(s1.trials[0].params["clearance_mm"], b["clearance_mm"], places=9); self.assertEqual(s1.trials[0].params["roof"], "flat")
+        b = SS.baseline_trial(); self.assertAlmostEqual(s1.trials[0].params["clearance_mm"], b["clearance_mm"], places=9); self.assertNotIn("roof", s1.trials[0].params, "roof and flange are fixed since 2026-11-10 (flat, slab): not dimensions of the search"); self.assertIn("flange_smooth", s1.trials[0].params)
         first_chunk = [round(t.params["exit_w"], 6) for t in s1.trials[1:4]]
         s2 = self.toy_study(len(s1.trials), db, "resume"); s2.optimize(self.toy_objective, n_trials=3); self.assertEqual(len(s2.trials), 7, "the second chunk continues the stored study")
         s3 = self.toy_study(0, tempfile.mkdtemp() and "sqlite:///%s/toy2.db" % tempfile.mkdtemp(), "fresh"); s3.optimize(self.toy_objective, n_trials=4); replay = [round(t.params["exit_w"], 6) for t in s3.trials[1:4]]

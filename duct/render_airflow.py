@@ -14,7 +14,7 @@ def geometry(label):
     if label == "Pro bracket": D = DESIGNS["pro_stock"]; P = load_parts(D); body = [m for n, m in P["body"] if "Bracket" in n]
     elif label.startswith("BB Dual"): D = DESIGNS["bbdual_owner7_s3"]; P = load_parts(D); body = [m for n, m in P["body"] if "shroud" in n.lower()]
     else:
-        D = DESIGNS["stock_owner7_s0"]; P = load_parts(D); b = trimesh.load("duct/out/base_stock.stl"); d = trimesh.load("duct/out/%s.stl" % label); body = [b, d]
+        D = DESIGNS["stock_owner7_s0"]; P = load_parts(D); b = trimesh.load("data/alt/split/base_stock.stl"); d = trimesh.load("duct/out/%s.stl" % label); body = [b, d]
     return body, P["v6"]
 def field(base):
     M = json.load(open(base + ".json")); Z = np.load(base + "_res.npz"); O = np.array(M["origin"]); dx = M["dx"]; sh = Z["solid"].shape

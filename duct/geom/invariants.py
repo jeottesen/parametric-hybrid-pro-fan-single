@@ -13,7 +13,7 @@ BALANCE_TOL = 0.005              # duct = outer - air
 FUSE_TOL = 0.002                 # print = base + duct - overlap
 MIN_BOND_MM3 = float(os.environ.get("MIN_BOND_MM3", 5.0))          # volume shared by the duct and the base (the bond)
 SLIVER_MAX_MM3 = 0.1
-MIN_DUCT_SHARE, MAX_FLOW_SPREAD = 0.50, 0.05                      # duct flow over fan-slab flow, and (max - min) / median of the duct flow between measuring stations. Stored runs 2026-11-10: share 0.58 to 0.67 (a third of the slab flow recirculates inside the blower model; raise this limit to about 0.9 once the slab spans the spout), spread under 0.01
+MIN_DUCT_SHARE, MAX_FLOW_SPREAD = {1: 0.50, 2: 0.85}, 0.05         # duct flow over fan-slab flow by fan model (sim/designs.py), and (max - min) / median of the duct flow between measuring stations. Fan model 1, stored runs: share 0.58 to 0.67 (a third of the slab flow recirculates inside the blower model), spread under 0.01. Fan model 2 drives the whole spout section, so the share should be near 1: 0.85 is a first limit, NOT yet calibrated on a run
 Q_MAX_VALID, DP_MIN_VALID = 1.3, 30.0                            # unloaded-fan signature of a duct that is missing or leaking: Q about 1.4 L/s at about 21 Pa (a closed duct of this family runs at 0.8 to 1.0 L/s at 50 to 60 Pa)
 
 # ---------------------------------------------------------------- 1. before the loft
@@ -111,11 +111,11 @@ def sim_valid(Q, dP):
     if Q > Q_MAX_VALID or dP < DP_MIN_VALID: out.append(Violation("SIM_UNLOADED", "fan ran unloaded (Q %.2f L/s, dP %.0f Pa): the duct is missing or leaking, the result is invalid" % (Q, dP)))
     return out
 
-def mass_balance(q_duct, q_fan, spread):
+def mass_balance(q_duct, q_fan, spread, min_share=MIN_DUCT_SHARE[1]):
     """the duct must carry a fixed share of what the fan moves, and the same flow at every station: a missing piece, a leak or a detached arm shows up in one of the two (sim/duct_flow.py)"""
     if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (q_duct, q_fan, spread)): return [Violation("MASS_BALANCE", "duct flow could not be measured (duct %r, fan %r L/s, spread %r)" % (q_duct, q_fan, spread))]
     out = []
-    if q_duct < MIN_DUCT_SHARE * q_fan: out.append(Violation("MASS_BALANCE", "the duct carries %.3f L/s, %.0f %% of the fan's %.3f (needs >= %.0f %%): air is lost before the measuring stations" % (q_duct, 100 * q_duct / q_fan if q_fan else 0.0, q_fan, 100 * MIN_DUCT_SHARE)))
+    if q_duct < min_share * q_fan: out.append(Violation("MASS_BALANCE", "the duct carries %.3f L/s, %.0f %% of the fan's %.3f (needs >= %.0f %%): air is lost before the measuring stations" % (q_duct, 100 * q_duct / q_fan if q_fan else 0.0, q_fan, 100 * min_share)))
     if spread > MAX_FLOW_SPREAD: out.append(Violation("MASS_BALANCE", "duct flow differs by %.0f %% between the measuring stations (limit %.0f %%): a leak or a missing piece of duct between them" % (100 * spread, 100 * MAX_FLOW_SPREAD)))
     return out
 

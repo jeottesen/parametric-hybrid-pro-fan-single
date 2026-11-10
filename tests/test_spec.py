@@ -98,6 +98,7 @@ class TestSearchSpace(unittest.TestCase):
         b = SS.baseline_trial()
         for k, (lo, hi) in SS.SPACE.items(): self.assertTrue(lo - 1e-9 <= b[k] <= hi + 1e-9, "baseline %s = %s outside %s" % (k, b[k], (lo, hi)))
         for k, ch in SS.CATEGORIES.items(): self.assertIn(b[k], ch)
+from geom.spec import SpecError as SPEC_ERR
 class TestLiftMode(unittest.TestCase):
     def test_path_lift_values_and_identity(self):
         import copy; from geom import spec as SPEC
@@ -110,7 +111,14 @@ class TestLiftMode(unittest.TestCase):
         self.assertEqual(c.exception.code, "MODE_INVALID", "the legacy path is frozen")
     def test_search_designs_use_the_floor_cut(self):
         import search_space as SS
-        for seed in (1, 2, 3): self.assertEqual(SS.sample_spec("zs%d" % seed, SS.RandomSampler(seed))["path"].get("lift"), "floor_cut", "a searched design must not be moved as a whole by the tip-clearance lift")
+        from geom import limits as LIM, duct3d as D3
+        self.assertTrue(D3.unsupported(params("v2_d0_flat")) and D3.unsupported(params("v2_s1_t33")), "the legacy path and the frozen lift are outside it"); self.assertEqual(D3.unsupported(params("v2_s1_t56_ll")), [])
+        with self.assertRaises(SPEC_ERR) as c: D3.require_live(params("v2_s1_t33"))
+        self.assertEqual(c.exception.code, "MODE_INVALID")
+        for seed in range(1, 40):
+            P = SS.sample_spec("zs%d" % seed, SS.RandomSampler(seed)); e = P["exit"]; self.assertEqual(P["path"].get("lift"), "floor_cut", "a searched design must not be moved as a whole by the tip-clearance lift"); self.assertEqual(P["z_min_above_tip"], LIM.BUILD_TIP_MM)
+            self.assertEqual(D3.unsupported(P), [], "seed %d: a searched design must lie inside the simulated builder surface" % seed); self.assertEqual(D3.entry_vs_blower(P), 0.0, "the entry is the blower's spout")
+            self.assertGreaterEqual(e["z_center"] - e["h"] / 2 - e["floor_wall"], LIM.BUILD_TIP_MM, "seed %d: the mouth's underside as specified must clear the tip limit, or the builder has to move it" % seed)
     def test_reference_designs_keep_their_ids(self):
         from geom import spec as SPEC                                                    # stored results are filed under these: the frozen lift must stay the default for specs without path.lift
         for n, i in (("v2_s1_t33", "78a5573fdc5b"), ("v2_fs_t35_fl05", "afcddae14c12"), ("v2_fs_t35", "3166ef49c42f")): self.assertEqual(SPEC.design_id(params(n)), i, n)

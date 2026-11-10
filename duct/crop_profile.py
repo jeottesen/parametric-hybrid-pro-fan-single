@@ -4,7 +4,8 @@ Output: line 1 'Q_L_s dP_Pa count', line 2 'dx_mm ox oy oz' (the full run's grid
 import os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..")); sys.path.insert(0, os.path.join(ROOT, "sim")); os.chdir(ROOT)
 import numpy as np
-from designs import DESIGNS, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
+from designs import DESIGNS, fan_frame, OUT_FACE_Y, fan_slab
+OUT_X, OUT_Z = fan_slab()
 run, fan_state, out = sys.argv[1:4]; M = json.load(open(run + ".json")); R = np.load(run + "_res.npz"); dx = float(M["dx"]); org = np.array(M["origin"], float); nx, ny, nz = R["solid"].shape
 Rm, t = fan_frame(dict(DESIGNS["stock_owner7_s0"])); Rm = np.asarray(Rm, float); t = np.asarray(t, float); inY = OUT_FACE_Y - 0.3 + float(os.environ.get("INLET_SHIFT", 0.0)); th = 2.0 * dx                      # the slab as build_fluid_stl.py / the solver define it, in mm
 spec = os.environ.get("CROP", ""); sys.path.insert(0, HERE)                                                                                   # the whole cut plane inside the window, not only the outlet rectangle: air also reaches the duct entrance from the sides of the notch

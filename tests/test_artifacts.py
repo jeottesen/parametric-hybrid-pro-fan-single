@@ -84,6 +84,23 @@ class TestArtifacts(unittest.TestCase):
                 if not os.path.exists(lg): continue
                 with open(lg) as f: cells = int(re.search(r"outlet rectangle (\d+)", f.read()).group(1))
                 self.assertEqual("_i0.3" in os.path.basename(r), cells == 10800, "%s: %d inlet cells in the outlet rectangle (10800 = a 0.3 mm full run, 3888 = 0.5 mm)" % (r, cells))
+    def test_fan_model_has_its_own_run_directory(self):
+        self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.5, fan=1), "cone12", "fan model 1 keeps the names of every stored result"); self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.25, fan=2), "cone12_d0.25_f2"); self.assertEqual(PA.scen_key("flat", None, 2, 0.5, fan=2), "flat_s2_f2")
+        old = os.environ.get("FAN_MODEL")
+        try:
+            os.environ["FAN_MODEL"] = "2"; a = PA.run_dir("v2_cmb_c20x", "cone", 0.06); os.environ["FAN_MODEL"] = "1"; b = PA.run_dir("v2_cmb_c20x", "cone", 0.06)
+            self.assertTrue(a.endswith("cone12_f2_t060") and b.endswith("cone12_t060"), "a run with the slab over the whole spout must never land on a result made with the 27 x 18 mm slab")
+            os.environ.pop("FAN_MODEL"); self.assertTrue(PA.run_dir("v2_cmb_c20x", "cone", 0.06).endswith("cone12_f2_t060"), "the default is fan model 2")
+            d = tempfile.mkdtemp()
+            with open(os.path.join(d, "res.metrics_v2.json"), "w") as f: json.dump({"run": {"nu": 3e-4}}, f)
+            self.assertIn("fan model", PA.same_run(d, 3e-4), "a result without a recorded model is model 1"); self.assertIsNone(PA.same_run(d, 3e-4, fan_model=1))
+        finally: os.environ.pop("FAN_MODEL", None) if old is None else os.environ.__setitem__("FAN_MODEL", old)
+    def test_fan_slab_boxes(self):
+        import designs as DS
+        (x0, x1), (z0, z1) = DS.fan_slab(1); self.assertEqual(((x0, x1), (z0, z1)), ((-18.5, 8.5), (1.0, 19.0)), "model 1 is frozen: the stored results")
+        (x0, x1), (z0, z1) = DS.fan_slab(2); self.assertLess(x0, DS.SPOUT_X_LO); self.assertGreater(x0, DS.SPOUT_X_LO - DS.SPOUT_WALL, "the box ends inside the -x wall"); self.assertLess(z0, DS.SPOUT_Z[0]); self.assertGreater(z1, DS.SPOUT_Z[1]); self.assertGreater(z0, 0.03); self.assertLess(z1, 19.98)
+        for y in (-17.3, -18.3): self.assertTrue(DS.spout_x_hi(y) < x1 < DS.spout_x_hi(y) + 1.5, "at y %.1f the box must end inside the slanted +x wall (inside face %.2f, 1.5 mm thick)" % (y, DS.spout_x_hi(y)))
+        e = DS.duct_entry(); self.assertEqual(e["y"], -20.5); self.assertEqual(e["z"], [1.2, 18.8]); self.assertAlmostEqual(e["x"][1], 8.47, delta=0.03)
     def test_run_base_falls_back_to_the_old_layout_for_frozen_designs(self):
         self.assertTrue(PA.run_base("d0", "flat").endswith("runs/duct_d0_0.5_g0.3"), "frozen pro_like designs have no design id: old flat files")
     def test_reference_designs_have_their_results_in_run_directories(self):

@@ -19,7 +19,7 @@ def duct(nm):
     except Exception: p = None
     if not p or not os.path.exists(p): p = "duct/out/%s.stl" % nm
     m = trimesh.load(p); m.vertices = m.vertices - NOZ; return m
-base = trimesh.load("duct/out/base_stock.stl"); base.vertices = base.vertices - NOZ
+base = trimesh.load("data/alt/split/base_stock.stl"); base.vertices = base.vertices - NOZ
 V6 = [m.copy() for m in load_parts(dict(DESIGNS["stock_owner7_s0"]))["v6"]]
 for m in V6: m.vertices = m.vertices - NOZ
 da, db = duct(A), duct(B)

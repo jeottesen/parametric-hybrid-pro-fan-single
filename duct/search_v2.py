@@ -1,7 +1,7 @@
 """Optuna search over base v2 bezier3d duct designs with the v2 scoring (duct/score_v2.py, duct/search_space.py). Two stages, one study each:
   geometry  (no sim, about 15 s per trial): objectives passage overhang under 30 deg (min), outside overhang under 45 deg (min), heater-block clearance (max, capped 8). Infeasible geometry (fold, clash, clearance) COMPLETES the trial with worst-case
             values, so the sampler learns where the feasible region is (rejects are never silently dropped or counted as feasible).
-  full      (sim, about 15 min per trial at 0.036 s on the cone): the 3 search objectives of score_v2 (net_score max, uniformity8 max, passage30_mm2 min); the 30 deg passage area cap (350), flow, clearance, tip height and exit area are Optuna constraints
+  full      (sim, about 15 min per trial at 0.036 s on the cone): the 3 search objectives of score_v2 (net_score max, front_coverage max, passage30_mm2 min); the 30 deg passage area cap (350), flow, clearance, tip height and exit area are Optuna constraints
             (normalised, <= 0 feasible). Designs with an infeasible geometry are not simulated.
 usage (optuna venv): python -I duct/search_v2.py <stage> <total_trials> [chunk_minutes=100] [cores=0,1] [threads=2]    env SCENARIO (full stage, default cone), STUDY_TAG (study name suffix: a new search space needs a new study, e.g. v2), PHYS_T, PASSAGE30_CAP, SEARCH_WORKER (0, 1, ...: parallel workers share the same study and must have different ids; start worker 0 first so only it enqueues the baseline); create duct/out/STOP to end a chunk.
 Two workers on the 4 cores (cores 0,1 and 2,3): <total_trials> counts ALL trials of the study, running ones included, so the workers stop together (an overshoot of at most workers - 1 trials).
@@ -33,7 +33,7 @@ def make_design(trial):
     json.dump(P, open("duct/params/%s.json" % name, "w"), indent=1); os.makedirs(SPEC_DIR, exist_ok=True); json.dump(P, open("%s/%s.json" % (SPEC_DIR, name), "w"), indent=1); return name, P, None
 def reason_code(text):
     """machine reason for a failed geometry run, from the stage that stopped it"""
-    for pat, c in (("WALL_THIN", "WALL"), ("FOLD", "FOLD"), ("TOO CLOSE", "CLEARANCE"), ("below the 3.0 mm limit", "CLEARANCE"), ("clash", "CLASH"), ("under 0.5 mm above the tip", "LOW"), ("INVARIANT", "BOOLEAN"), ("FAILED at bool", "BOOLEAN")):
+    for pat, c in (("WALL_THIN", "WALL"), ("FOLD", "FOLD"), ("TOO CLOSE", "CLEARANCE"), ("below the 3.0 mm limit", "CLEARANCE"), ("clash", "CLASH"), ("under the tip-clearance limit", "LOW"), ("under 0.5 mm above the tip", "LOW"), ("INVARIANT", "BOOLEAN"), ("FAILED at bool", "BOOLEAN")):
         if pat in text: return c
     return "PIPELINE"
 def geometry(name, extra_env=None):
@@ -73,7 +73,7 @@ def objective_full(trial):
         ev = score_v2.evaluate(name, SC)
     except Exception as ex: trial.set_user_attr("reject", "sim/score failed: %s" % ex); set_cons(trial, {"rejected": 1.0}); clean(name); log("trial %d sim failed: %s" % (trial.number, ex)); return worst_full()
     set_cons(trial, ev["constraints_norm"]); trial.set_user_attr("simulated", True); trial.set_user_attr("eval", ev)
-    log("trial %d net %.3f unif8 %.3f outside45 %.0f | %s" % (trial.number, ev["net_score"], ev["objectives"]["uniformity8"], ev["objectives"]["support_outside_mm2"], "feasible" if ev["feasible"] else "violates " + ",".join(ev["violated"])))
+    log("trial %d net %.3f front %.3f unif8 %.3f outside45 %.0f | %s" % (trial.number, ev["net_score"], ev["objectives"]["front_coverage"], ev["objectives"]["uniformity8"], ev["objectives"]["support_outside_mm2"], "feasible" if ev["feasible"] else "violates " + ",".join(ev["violated"])))
     clean(name); return score_v2.search_values(ev)
 def set_cons(trial, d):
     """Optuna 5 constraints: one trial.set_constraint(name, value) per named constraint (feasible when all values are <= 0); the list is also kept as a user attribute for inspection. `constraints_func` is deprecated since Optuna 5.0."""
