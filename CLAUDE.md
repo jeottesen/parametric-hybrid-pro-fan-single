@@ -16,10 +16,10 @@ Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid prin
 ## Map
 | path | what |
 |---|---|
-| `duct/` | live code. `base_v2_cq.py` builder, `geom/` (spec, paths, invariants, mesher), `quick_v2.sh` one-design loop, `score_v2.py`, `search_v2.py` + `search_space.py`, `artifacts.py`, `docs_index.py`. `duct/LEGACY.md` says what is live, frozen or retired |
+| `duct/` | live code. `base_v2_cq.py` builder, `geom/` (spec, paths, invariants, mesher, `limits.py` fit limits, `duct3d.py` the supported builder surface), `quick_v2.sh` one-design loop, `score_v2.py`, `search_v2.py` + `search_space.py`, `artifacts.py`, `docs_index.py`. `duct/LEGACY.md` says what is live, frozen or retired |
 | `duct/params/<name>.json` | design specs (validated by `geom/spec.py`; parameter reference `designs/split_duct_v0/BASE_V2_PARAMS.md`) |
 | `duct/out/d/<design id>/` | everything of one design: meshes, checks, `sim/<scenario>_<fidelity>/` runs, `slice/` OrcaSlicer results (layout in `geom/paths.py`) |
-| `sim/` | metrics (`post_v2.py`) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
+| `sim/` | metrics (`post_v2.py`, `duct_flow.py`), `blower.py` (measured spout, base cut plane, fan models: `FAN_MODEL` 2 is the default, results before 2026-11-10 are model 1 and need `FAN_MODEL=1` to be read) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
 | `orca/` | headless OrcaSlicer printability check (`orca/README.md`) |
 | `tests/` | unit and pipeline tests (`tests/README.md`) |
 | `designs/` | `HANDOFF.md` (state, plan, lessons), `INDEX.md` (generated list of the write-ups), `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen first family) |
