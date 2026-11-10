@@ -39,11 +39,24 @@ def fidelity(phys_t=None):
 def slot_mm(slot=None):
     """mount height setting: travel along the clamp slots in mm (SLOT_MM env, default 0 = the lowest, stock position); the mount, fan and duct move together, hot end and bed stay"""
     return float(slot if slot is not None else os.environ.get("SLOT_MM", 0) or 0)
-def scen_key(scenario, cone_tag=None, slot=None, dx=None):
-    """flat | cone tag, then _s<k> for a mount height other than 0 and _d<dx> for a grid spacing other than 0.5 mm (DX env)"""
+def scen_key(scenario, cone_tag=None, slot=None, dx=None, inlet_dx=None):
+    """flat | cone tag, then _s<k> for a mount height other than 0, _d<dx> for a grid spacing other than 0.5 mm (DX env), _c<tag> for a cropped run (CROP_TAG env) and, for a cropped run only, _i<dx> when its inlet profile comes from a full run
+    of a grid other than 0.5 mm (FULL_DX env): two crops of one design that differ only in the inlet used to share a directory, and the second would have replaced the first (external review 2026-11-10)"""
     k = "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12")); s = slot_mm(slot); d = float(dx if dx is not None else os.environ.get("DX", 0.5) or 0.5)
     c = os.environ.get("CROP_TAG", "")                                                        # a cropped simulation (duct/geom/crop.py) has its own run directory
-    return k + ("_s%g" % s if s else "") + ("_d%g" % d if abs(d - 0.5) > 1e-9 else "") + ("_c%s" % c if c else "")
+    i = float(inlet_dx if inlet_dx is not None else os.environ.get("FULL_DX", 0.5) or 0.5) if c else 0.5
+    return k + ("_s%g" % s if s else "") + ("_d%g" % d if abs(d - 0.5) > 1e-9 else "") + ("_c%s" % c if c else "") + ("_i%g" % i if abs(i - 0.5) > 1e-9 else "")
+def same_run(run_dir, nu, inlet_dx=None):
+    """None when a new simulation may write into run_dir, else the reason it may not: the result already there records another viscosity or another inlet grid (sim/post_v2.py writes both into the metrics), and the directory name does not carry the viscosity.
+    A result from before these were recorded cannot be compared and is let through."""
+    for f in ("res.metrics_v2.json", "prev.res.metrics_v2.json"):
+        m = os.path.join(run_dir, f)
+        if not os.path.exists(m): continue
+        with open(m) as fh: r = json.load(fh).get("run") or {}
+        if r.get("nu") is not None and abs(float(r["nu"]) - float(nu)) > 1e-9 * max(abs(float(nu)), 1e-12) + 1e-12: return "the result in %s was made with viscosity %g, this run asks for %g" % (run_dir, r["nu"], float(nu))
+        if r.get("inlet_dx") is not None and inlet_dx is not None and abs(float(r["inlet_dx"]) - float(inlet_dx)) > 1e-9: return "the result in %s took its inlet from a %g mm run, this run asks for %g" % (run_dir, r["inlet_dx"], float(inlet_dx))
+        return None
+    return None
 def run_dir(name, scenario, phys_t=None, cone_tag=None, P=None, create=False):
     """duct/out/d/<id>/sim/<scenario>_<fidelity>/ of one simulation run of this design"""
     d = os.path.join(design_dir(name, create=create, P=P), "sim", "%s_%s" % (scen_key(scenario, cone_tag), fidelity(phys_t)))
@@ -58,7 +71,7 @@ def run_base(name, scenario, phys_t=None, cone_tag=None, P=None):
     return old if (os.path.exists(old + ".json") or not new) else new
 def code_hash():
     h = hashlib.sha1()
-    for f in sorted(glob.glob(os.path.join(ROOT, "duct/geom/*.py"))) + [os.path.join(ROOT, p) for p in ("duct/base_v2_cq.py", "duct/build_stock_like.py", "duct/check_v2.py", "duct/mesh_build.py", "sim/post_v2.py")]:
+    for f in sorted(glob.glob(os.path.join(ROOT, "duct/geom/*.py"))) + [os.path.join(ROOT, p) for p in ("duct/base_v2_cq.py", "duct/pro_like_cq.py", "duct/build_stock_like.py", "duct/check_v2.py", "duct/check_duct.py", "duct/mesh_build.py", "sim/post_v2.py", "sim/duct_flow.py", "sim/designs.py")]:
         if os.path.exists(f):
             with open(f, "rb") as fh: h.update(fh.read())
     return h.hexdigest()[:12]
@@ -67,5 +80,8 @@ def write_stage(d, stage, status="ok", reason=None, wall_s=None, **metrics):
     sid = os.path.basename(os.path.abspath(d))
     with open(os.path.join(d, "stage_%s.json" % stage), "w") as f: json.dump({"stage": stage, "status": status, "reason": reason, "design_id": sid, "code_hash": code_hash(), "time": time.strftime("%Y-%m-%d %H:%M:%S"), "wall_s": wall_s, "metrics": metrics}, f, indent=1)
 if __name__ == "__main__":
-    if len(sys.argv) > 3 and sys.argv[2] == "run": print(run_dir(sys.argv[1], sys.argv[3], create=True))                    # paths.py <name> run <scenario>  -> the run directory (created)
+    if len(sys.argv) > 3 and sys.argv[1] == "same-run":                                                                           # paths.py same-run <run dir> <nu> [<inlet dx>]  -> exit 1 and the reason when the directory holds a result made differently
+        why = same_run(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else None)
+        if why: print(why); sys.exit(1)
+    elif len(sys.argv) > 3 and sys.argv[2] == "run": print(run_dir(sys.argv[1], sys.argv[3], create=True))                    # paths.py <name> run <scenario>  -> the run directory (created)
     else: print(design_dir(sys.argv[1]))

@@ -26,8 +26,13 @@ class TestPipeline(unittest.TestCase):
         r = run_geometry("v2_cmb_c30"); self.assertNotEqual(r.returncode, 0, "a folded design must stop the run"); text = r.stdout + r.stderr
         self.assertTrue("FOLD" in text or "FAILED at check" in text, text[-400:])
     def test_fold_free_bezier3d_design_passes_all_invariants(self):
-        r = run_geometry("v2_cmb_c20x"); self.assertEqual(r.returncode, 0, r.stdout[-400:] + r.stderr[-400:]); inv = jload(D("v2_cmb_c20x") + "/invariants.json")
+        r = run_geometry("v2_cmb_c20x_ll"); self.assertEqual(r.returncode, 0, r.stdout[-400:] + r.stderr[-400:]); inv = jload(D("v2_cmb_c20x_ll") + "/invariants.json"); fit = jload(D("v2_cmb_c20x_ll") + "/fit.json")
+        self.assertEqual(fit["violations"], []); self.assertLess(fit["overlaps_mm3"]["fan_housing"], 0.5, "built as specified the duct starts where the blower's spout ends")
         self.assertEqual(inv["violations"], []); self.assertGreater(inv["metrics"]["overlap_mm3"], 5.0, "the fold used to give a negative overlap here"); self.assertLess(inv["metrics"]["duct_mm3"], 5000)
+    def test_duct_pushed_into_the_blower_is_a_clash(self):
+        # c20x without path.lift: the frozen whole-path lift raises its entry 1.3 mm into the blower's spout (114 mm3). The fan housing was missing from the clash list, so this passed until 2026-11-10
+        r = run_geometry("v2_cmb_c20x"); self.assertNotEqual(r.returncode, 0, "a duct that overlaps the blower housing must stop the run"); self.assertIn("clash", r.stdout); fit = jload(D("v2_cmb_c20x") + "/fit.json")
+        self.assertIn("CLASH:fan_housing", fit["violations"]); self.assertGreater(fit["overlaps_mm3"]["fan_housing"], 50.0); self.assertEqual(jload(D("v2_cmb_c20x") + "/stage_fit.json")["status"], "reject", "the stage record carries the verdict (it used to say ok whatever the limits said)")
     def test_loop_runs_through_the_fluid_build_up_to_the_solver(self):
         # everything except the solver, through the real script (covers the second half of quick_v2.sh that the geometry runs never reach: fluid STL, duct-volume guard, paths)
         r = subprocess.run([os.path.join(ROOT, "duct/quick_v2.sh"), "v2_d0_flat", "0,1", "2"], env=dict(os.environ, SCENARIO="cone", STOP_BEFORE_SOLVER="1"), capture_output=True, text=True, cwd=ROOT)
@@ -35,7 +40,7 @@ class TestPipeline(unittest.TestCase):
         d = D("v2_d0_flat"); R = d + "/sim/cone12_t036"; self.assertTrue(os.path.exists(R + "/fluid.log")); self.assertTrue(os.path.exists(R + "/fluid/fluid.stl"), "the fluid domain is in the run directory, not in openlb_case")
     def test_fluid_domain_contains_the_whole_duct(self):
         # build the fluid-domain STL for c20x and require the duct volume in it to equal the fused part (the lost-duct incidents showed 101 / 731 / 4,826 mm3 of about 10,000)
-        d = D("v2_cmb_c20x")
+        d = D("v2_cmb_c20x_ll")
         if not os.path.exists(d + "/print_mesh.npz"): self.skipTest("run test_fold_free_bezier3d_design_passes_all_invariants first")
         out = os.path.join(os.environ.get("TMPDIR", "/tmp"), "t_fluid_c20x"); env = dict(os.environ, SCENARIO="cone", DUCT_STL=d + "/print.stl")
         r = subprocess.run([LBM, "-I", os.path.join(ROOT, "openlb_case/stock_stl/build_fluid_stl.py"), out, "housing", "stock_owner7_s0"], env=env, capture_output=True, text=True, cwd=ROOT); self.assertEqual(r.returncode, 0, r.stderr[-300:])

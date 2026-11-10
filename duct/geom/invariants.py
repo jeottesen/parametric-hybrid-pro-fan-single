@@ -1,6 +1,6 @@
 """Stage-boundary invariants for the duct pipeline (DESIGN_REVIEW_opus.md, C2 and items 1, 2). Each check returns a list of Violation(code, message) and never silently repairs; callers raise or mark the design INVALID.
-Codes: BELOW_PLATE (a duct vertex lower than the base plate in the print frame), FOLD (loft stations fold back on themselves), OCC_VS_SIGNED (self-intersecting / inverted mesh), VOLUME_BALANCE (boolean result does not add up), BOND (duct not attached to the base), SLIVER (a dropped fragment was not negligible),
-       DUCT_NOT_IN_GRID (the duct is not in the solid the CFD sees), SIM_UNLOADED (fan ran unloaded: the geometry has a leak or a missing duct).
+Codes: BELOW_PLATE (a duct vertex lower than the base plate in the print frame), FOLD (loft stations fold back on themselves), OCC_VS_SIGNED (self-intersecting / inverted mesh), VOLUME_BALANCE (boolean result does not add up), BOND (duct not attached to the base), SLIVER (a dropped fragment was not negligible), COMPONENTS (more than one real body),
+       DUCT_NOT_IN_GRID (the duct, or a slice of it, is not in the solid the CFD sees), SIM_NO_FAN (no usable fan flow / pressure), MASS_BALANCE (the duct does not carry the fan's flow, or not the same flow along its length), SIM_UNLOADED (fan ran unloaded: the geometry has a leak or a missing duct).
 Thresholds are module constants so one place changes them."""
 import os, sys, math
 from collections import namedtuple
@@ -13,6 +13,7 @@ BALANCE_TOL = 0.005              # duct = outer - air
 FUSE_TOL = 0.002                 # print = base + duct - overlap
 MIN_BOND_MM3 = float(os.environ.get("MIN_BOND_MM3", 5.0))          # volume shared by the duct and the base (the bond)
 SLIVER_MAX_MM3 = 0.1
+MIN_DUCT_SHARE, MAX_FLOW_SPREAD = 0.50, 0.05                      # duct flow over fan-slab flow, and (max - min) / median of the duct flow between measuring stations. Stored runs 2026-11-10: share 0.58 to 0.67 (a third of the slab flow recirculates inside the blower model; raise this limit to about 0.9 once the slab spans the spout), spread under 0.01
 Q_MAX_VALID, DP_MIN_VALID = 1.3, 30.0                            # unloaded-fan signature of a duct that is missing or leaking: Q about 1.4 L/s at about 21 Pa (a closed duct of this family runs at 0.8 to 1.0 L/s at 50 to 60 Pa)
 
 # ---------------------------------------------------------------- 1. before the loft
@@ -80,16 +81,42 @@ def balance(v_outer, v_air_in_outer, v_duct, v_base, v_overlap, v_print):
 def dropped_component(signed_volume_mm3, label):
     return [] if abs(signed_volume_mm3) < SLIVER_MAX_MM3 else [Violation("SLIVER", "dropped component %s has signed volume %.2f mm3 (> %.1f): a real body (possibly inverted) was about to be discarded" % (label, signed_volume_mm3, SLIVER_MAX_MM3))]
 
+def one_body(n_components, label):
+    """the duct, and the duct fused with the base, are ONE solid each (slivers are removed before this is counted): a second body is a detached piece, for a split duct an arm that lost its trunk"""
+    return [] if n_components == 1 else [Violation("COMPONENTS", "%s has %d separate bodies (needs exactly 1): a piece is detached" % (label, n_components))]
+
 # ---------------------------------------------------------------- 4. the geometry the CFD sees
-def duct_cells_in_grid(V, F, solid, origin, dx, min_fraction=0.60):
-    """rasterise the duct mesh on the CFD grid and require its cells to be solid in the grid the solver used (V in the same frame/units as origin/dx). Calibration: known-good d0 and c20x runs read 0.84 (cells at the wall surface differ because of the curved-wall boundary treatment), a duct that is missing reads near 0; the limit sits between."""
+MIN_GRID_FRACTION, MIN_SLICE_FRACTION, SLICE_MM, SLICE_MIN_MM3 = 0.78, 0.60, 5.0, 25.0   # calibration 2026-11-10, DUCT-ONLY mesh, five designs, 23 stored runs: whole duct 0.837 to 0.859 at 0.5 mm cells (0.91 to 0.94 at 0.3 and 0.25), weakest 5 mm slice 0.72 to 0.81 (0.85 to 0.92)
+def duct_cells_in_grid(V, F, solid, origin, dx, min_fraction=MIN_GRID_FRACTION, min_slice=MIN_SLICE_FRACTION, slice_mm=SLICE_MM):
+    """rasterise the DUCT-ONLY mesh on the CFD grid and require its cells to be solid in the grid the solver used (V in the same frame/units as origin/dx): over the whole duct (min_fraction) and in every slice of slice_mm along each grid axis (min_slice),
+    so a duct that is partly missing is caught as well as one that is wholly missing. Pass the duct alone, not the fused print: the base is always in the grid and props the fraction up (with the fused mesh and the old limit of 0.60 the lowest 8 mm of
+    a duct, its whole mouth end, could be missing: external review 2026-11-10). Cells at the wall surface differ because of the curved-wall boundary treatment, so a good run reads below 1. Slices holding under SLICE_MIN_MM3 of duct are not judged.
+    Returns (violations, fraction, cells, weakest slice fraction)."""
     sub_lo = np.maximum(0, np.floor((np.asarray(V).min(0) - origin) / dx).astype(int) - 1); sub_hi = np.minimum(solid.shape, np.ceil((np.asarray(V).max(0) - origin) / dx).astype(int) + 2)
     org = origin + sub_lo * dx; shape = tuple(sub_hi - sub_lo); mask, vo, odd = raster_occupied(V, F, dx, org, shape); sol = solid[sub_lo[0]:sub_hi[0], sub_lo[1]:sub_hi[1], sub_lo[2]:sub_hi[2]]
     n = int(mask.sum()); frac = float((mask & sol).sum() / max(n, 1)); out = [] if frac >= min_fraction else [Violation("DUCT_NOT_IN_GRID", "only %.0f %% of the duct's %d cells are solid in the CFD grid (needs >= %.0f %%)" % (100 * frac, n, 100 * min_fraction))]
-    return out, frac, n
+    step = max(1, int(round(slice_mm / dx))); worst = (1.0, None, None)
+    for ax in range(3):
+        oth = tuple(k for k in range(3) if k != ax); nm = mask.sum(oth); ns = (mask & sol).sum(oth)
+        for i in range(0, len(nm), step):
+            c = int(nm[i:i + step].sum())
+            if c * dx ** 3 < SLICE_MIN_MM3: continue
+            f = float(ns[i:i + step].sum() / c)
+            if f < worst[0]: worst = (f, ax, float(org[ax] + i * dx))
+    if worst[0] < min_slice: out.append(Violation("DUCT_NOT_IN_GRID", "a %g mm slice of the duct (%s from %.1f mm) has only %.0f %% of its cells solid in the CFD grid (needs >= %.0f %%): part of the duct is missing" % (slice_mm, "xyz"[worst[1]], worst[2], 100 * worst[0], 100 * min_slice)))
+    return out, frac, n, worst[0]
 def sim_valid(Q, dP):
     out = []
+    if not (isinstance(Q, (int, float)) and isinstance(dP, (int, float)) and math.isfinite(Q) and math.isfinite(dP)): return [Violation("SIM_NO_FAN", "fan flow / pressure are missing or not numbers (Q %r, dP %r): the solver did not write a usable fan_state.txt" % (Q, dP))]
     if Q > Q_MAX_VALID or dP < DP_MIN_VALID: out.append(Violation("SIM_UNLOADED", "fan ran unloaded (Q %.2f L/s, dP %.0f Pa): the duct is missing or leaking, the result is invalid" % (Q, dP)))
+    return out
+
+def mass_balance(q_duct, q_fan, spread):
+    """the duct must carry a fixed share of what the fan moves, and the same flow at every station: a missing piece, a leak or a detached arm shows up in one of the two (sim/duct_flow.py)"""
+    if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (q_duct, q_fan, spread)): return [Violation("MASS_BALANCE", "duct flow could not be measured (duct %r, fan %r L/s, spread %r)" % (q_duct, q_fan, spread))]
+    out = []
+    if q_duct < MIN_DUCT_SHARE * q_fan: out.append(Violation("MASS_BALANCE", "the duct carries %.3f L/s, %.0f %% of the fan's %.3f (needs >= %.0f %%): air is lost before the measuring stations" % (q_duct, 100 * q_duct / q_fan if q_fan else 0.0, q_fan, 100 * MIN_DUCT_SHARE)))
+    if spread > MAX_FLOW_SPREAD: out.append(Violation("MASS_BALANCE", "duct flow differs by %.0f %% between the measuring stations (limit %.0f %%): a leak or a missing piece of duct between them" % (100 * spread, 100 * MAX_FLOW_SPREAD)))
     return out
 
 # ---------------------------------------------------------------- 5. material audit (dead plastic)

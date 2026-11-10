@@ -2,6 +2,7 @@
 Works on a temporary directory; the real duct/out is only read."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import *
+import glob, re, tempfile
 import tempfile, shutil, json
 import artifacts as AR
 from geom import paths as PA
@@ -57,6 +58,32 @@ class TestArtifacts(unittest.TestCase):
         old = os.environ.get("DX"); os.environ["DX"] = "0.3"
         try: self.assertTrue(PA.run_dir("v2_cmb_c20x", "cone", 0.06).endswith("cone12_d0.3_t060"), "a fine-grid run must never overwrite the 0.5 mm run of the same design")
         finally: os.environ.pop("DX") if old is None else os.environ.__setitem__("DX", old)
+    def test_cropped_run_directory_carries_the_inlet_grid(self):
+        env = {k: os.environ.get(k) for k in ("CROP_TAG", "FULL_DX", "DX")}
+        try:
+            os.environ.pop("CROP_TAG", None); os.environ["FULL_DX"] = "0.3"; self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.25), "cone12_d0.25", "FULL_DX means nothing for a full run")
+            os.environ["CROP_TAG"] = "wxyz"; self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.25), "cone12_d0.25_cwxyz_i0.3"); a = PA.run_dir("v2_cmb_c20x", "cone", 0.06)
+            os.environ["FULL_DX"] = "0.5"; self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.25), "cone12_d0.25_cwxyz", "a 0.5 mm inlet keeps the old names"); b = PA.run_dir("v2_cmb_c20x", "cone", 0.06)
+            self.assertNotEqual(a, b, "two crops that differ only in the inlet's source grid must not share a directory (the planned fl05 re-run would have replaced the baseline)")
+            os.environ.pop("FULL_DX"); self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.25), "cone12_d0.25_cwxyz")
+        finally:
+            for k, v in env.items(): os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+    def test_run_directory_refuses_another_viscosity_or_inlet(self):
+        d = tempfile.mkdtemp(); self.assertIsNone(PA.same_run(d, 3e-4), "an empty directory takes any run")
+        with open(os.path.join(d, "res.metrics_v2.json"), "w") as f: json.dump({"run": {"dx": 0.25, "nu": 1.5e-4, "inlet_dx": 0.3}}, f)
+        self.assertIsNone(PA.same_run(d, "1.5e-4", "0.3")); self.assertIn("viscosity", PA.same_run(d, 3e-4, 0.3)); self.assertIn("inlet", PA.same_run(d, 1.5e-4, 0.5))
+        os.rename(os.path.join(d, "res.metrics_v2.json"), os.path.join(d, "prev.res.metrics_v2.json")); self.assertIn("viscosity", PA.same_run(d, 3e-4), "the result moved aside by a re-run still counts")
+        with open(os.path.join(d, "res.metrics_v2.json"), "w") as f: json.dump({"design_id": "x"}, f)
+        self.assertIsNone(PA.same_run(d, 3e-4), "a result from before the record existed cannot be compared")
+    def test_stored_crops_with_a_fine_inlet_are_filed_under_it(self):
+        for n in ("v2_fs_t35_fl05", "v2_fs_t35"):
+            d = PA.design_dir(n, create=False)
+            if not os.path.isdir(d + "/sim"): self.skipTest("stored runs not present")
+            for r in glob.glob(d + "/sim/*_cw*"):
+                lg = r + "/profile.log"
+                if not os.path.exists(lg): continue
+                with open(lg) as f: cells = int(re.search(r"outlet rectangle (\d+)", f.read()).group(1))
+                self.assertEqual("_i0.3" in os.path.basename(r), cells == 10800, "%s: %d inlet cells in the outlet rectangle (10800 = a 0.3 mm full run, 3888 = 0.5 mm)" % (r, cells))
     def test_run_base_falls_back_to_the_old_layout_for_frozen_designs(self):
         self.assertTrue(PA.run_base("d0", "flat").endswith("runs/duct_d0_0.5_g0.3"), "frozen pro_like designs have no design id: old flat files")
     def test_reference_designs_have_their_results_in_run_directories(self):

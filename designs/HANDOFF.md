@@ -1,4 +1,4 @@
-# Handoff: Hybrid duct (single V6), state of 2026-11-08
+# Handoff: Hybrid duct (single V6), state of 2026-11-10
 
 Worktree `worktrees/hybrid-fan-airflow-hybrid-v2`, branch `hybrid-v2-airflow` (local, nothing pushed). The running log of everything up to now is `designs/HANDOFF_HISTORY.md`; this file is the current state and the plan.
 
@@ -14,6 +14,33 @@ A parametric single-exit duct for the one-V6 Hybrid head, fused to the fixed mou
 | search (`duct/search_v2.py`, `search_space.py`) | rewritten: rejects recorded as infeasible, seed per chunk and worker, normalised constraints, Optuna 5 `set_constraint`, warm start with the 4 known fold-free designs, two parallel workers; geometry stage run once (200 trials); **the first full-stage batch ran on 2026-11-08 (study `full_cone`)**; a 5-trial smoke run of the full-stage path with the solver switched off passed (4 warm-start designs ran spec -> mesh -> boolean -> fit -> overhang -> fluid build, then stopped where the solver starts; a random design was rejected with reason WALL) |
 | tests | `tests/run_all.sh` (no sims, a couple of minutes); past bugs are kept as regression and mutation tests (`tests/README.md`) |
 | owner decision (2026-11-08) | **option B**: passage overhang under 30 degrees is the 3rd search objective (with net score and uniformity), hard cap 350 mm2 (`PASSAGE30_CAP`); outside overhang and duct volume are reported only |
+
+## 1b. Update 2026-11-09 (evening): two-stage search done
+Stage 1: study `full_cone_v2` (floor_blend, exit height to 5 mm), 60 trials (58 complete; trials 49 and 50 failed because the wrapper was killed at its background time limit), 0.5 mm / 0.036 s. Stage 2: the three best new Pareto designs (specs `duct/params/v2_s1_t33/_t38/_t56.json`, from trials 33, 38, 56) re-simulated in the cropped 0.25 mm cone sim (`DX=0.25 FULL_DX=0.5 NU=1.5e-4`, inlet from a 0.5 mm 0.06 s full run; ~59 min each; needs `SOLVER_MEM=5500 BUILD_MEM=4500 POST_MEM=5000`, the run_crop defaults of 4000 MB kill it). Hot-end shell limited below 22 mm (`duct/post_zmax.sh`), net = cooling power - 0.5 x wash:
+
+| design | net | cooling | uniformity8 | wash | passage30 mm2 | outside45 mm2 |
+|---|---|---|---|---|---|---|
+| v2_s1_t33 | 1.811 | 1.982 | 0.184 | 0.341 | 322 | 521 |
+| v2_s1_t38 | 1.666 | 1.845 | 0.148 | 0.357 | 243 | 400 |
+| v2_s1_t56 | 1.510 | 1.749 | 0.131 | 0.478 | 265 | 503 |
+| v2_fs_t35_fl05 (baseline, 0.3 mm inlet) | 1.741 | 1.901 | 0.124 | 0.320 | 299 | 420 |
+| v2_fs_t35 (baseline, 0.3 mm inlet) | 1.395 | 1.592 | 0.155 | 0.393 | | 496 |
+t33 is +4 % net and +48 % uniformity over fl05, inside the crop/inlet uncertainty (1 to 4 %, and the baselines used a different inlet grid), with passage30 322 (cap 350) and outside overhang 521 mm2 (+24 %). t38 trades 8 % net for 25 % less passage overhang. The 0.5 mm screening ranked t33 first too. Owner decisions: passage coupon on indefinite hold (print it at the end, if at all). Not done: re-running fl05 with the 0.5 mm inlet (same-inlet comparison), a flat-bed check, a stage-2 re-search.
+
+## 1c. Update 2026-11-10: external review, fixes without simulation (branch `review-fixes`)
+An external review (owner's Claude Doc "Hybrid duct: external review", 2026-11-09/10) found five things to fix before any new simulation. Done here, no simulation run; `tests/run_all.sh` passes.
+
+| review finding | what changed | still open |
+|---|---|---|
+| the fl05 re-run would overwrite the baseline | a cropped run's directory carries `_i<FULL_DX>` when its inlet comes from a full run that is not 0.5 mm; the four stored 0.3 mm-inlet crops (t35 and fl05, 0.25 and 0.3 mm) were renamed to `..._cwxyz_i0.3_t060` (`run.json` has `renamed_from`); the metrics record `run: {dx, inlet_dx, nu}`; `quick_v2.sh` refuses a run directory whose stored result has another viscosity or inlet (`FORCE_RERUN=1`) and moves old metrics to `prev.res.metrics_v2*.json` before the solver starts | the fl05 re-run itself (needs the owner's go-ahead) |
+| the builder does not build the spec (whole-path lift) | new `path.lift: "floor_cut"`: the path is not moved; where a section comes under `z_min_above_tip` its floor is raised (roof kept), zero at the entry. Specs WITHOUT the key keep the frozen whole-path lift, so the stored designs keep their shape, id and results. The search space now emits `floor_cut`. `base_v2_cq.lift_report(P)` gives entry / mouth lift and cut. A lift of the path held at zero at the ends was tried first and folds the flange stations of t33, t56 and t35 | t33 and t56 rebuilt as written are `v2_s1_t33_ll`, `v2_s1_t56_ll` (geometry stages pass, not simulated): mouth 1.4 / 1.1 mm lower than the simulated t33 / t56 and no overlap with the blower. They are different shapes: the t33 result does not carry over. t35 as written is BELOW_PLATE (0.13 mm, already known) |
+| fan housing missing from the clash check | `check_duct.py` includes the blower; its verdict (`violations`) is in `fit.json` and `stage_fit.json`, and `quick_v2.sh` reads that, not the log text | t33, t56, t35 and c20x now stop at the fit stage (95 to 140 mm3 inside the blower's spout); t38 and fl05 pass. Stored sims of the first three are of a duct that overlaps the blower by 1.1 to 1.5 mm |
+| guards pass with the mouth end missing | `duct_cells_in_grid` takes the duct alone (not the fused print), limit 0.78 (good runs 0.84 at 0.5 mm), plus every 5 mm slice along each axis at least 0.60; `score_v2` refuses metrics or geometry files without the spec's design id; the search fails a trial whose simulation returned non-zero; more than one real body in the duct or the print is a violation (`COMPONENTS`), and a real body among the mesh fragments `save()` leaves out is too; a missing fan flow is named (`SIM_NO_FAN`) | the 2 % fluid-volume guard in `quick_v2.sh` is unchanged (the slice rule covers a missing piece after the run, not before it) |
+| flow guard built on the fan-slab figure | `sim/duct_flow.py`: flow through the passage at four stations (t 0.2 to 0.65), stored as `duct_flow` in the metrics with its share of the fan flow; `MASS_BALANCE` violation when the share is under 0.50 or the stations differ by more than 5 %. Stored runs: duct 0.37 to 0.45 L/s, 58 to 67 % of the slab figure, stations within 1 % (matches the review) | the fan-slab bypass itself (slab 486 mm2 in a 610 mm2 spout) is NOT fixed: it changes the OpenLB case and every design needs a new run. The floor stays `Q >= 0.6` on the slab; `DUCT_Q_MIN=<L/s>` adds a floor on the duct flow |
+
+Other small changes: `SHELL_ZMAX=22` makes `score_v2.py` read the below-22 mm shell file (default unchanged); the stage code hash covers `pro_like_cq.py`, `check_duct.py`, `sim/designs.py`, `sim/duct_flow.py`. Fold census repeated with `floor_cut`: the same 4 of 60 seeds are fold-free.
+
+Not done, each needs a decision or a simulation: the slab bypass; tip-clearance limit (0.5 now, the review suggests 0.9; t33 is at 0.66, t33_ll at 0.62); `front_coverage` as the search objective in place of uniformity8; below-22 mm shell as the score default; replacing the 0.6 L/s floor; `entry` / `OUT_X` / `OUT_Z` taken from one measured constant; `base_stock.stl` out of the ignored `duct/out/`; the builder split into a small module for the split duct. The study `full_cone_v2` was made with the frozen lift: a new search needs a new `STUDY_TAG`.
 
 ## 2. Reference results (single duct, settled 0.06 s; `designs/split_duct_v0/reports/REFOLD_BATCH.md`)
 | design | net flat / cone | cooling power flat / cone | hot-end wash | uniformity8 | Q L/s | passage30 mm2 |

@@ -136,4 +136,31 @@ class TestBuilder(unittest.TestCase):
         for seed in FOLD_FREE_SEEDS[:2]:
             parts = self.b.build(self.b.resolve_placement(self.SS.sample_spec("zb%d" % seed, self.SS.RandomSampler(seed))))
             for k in ("outer", "air"): self.assertTrue(parts[k].val().isValid() and parts[k].val().Volume() > 0, "%s invalid for seed %d" % (k, seed))
+@need("numpy", "scipy")
+class TestTipClearance(unittest.TestCase):
+    """external review 2026-11-10: the tip-clearance lift moved the whole duct (entry and mouth included) by up to 1.5 mm in three of five designs"""
+    @classmethod
+    def setUpClass(cls):
+        import base_v2_cq as b; cls.b = b
+    def lowest(self, P):
+        ts, H, Nf, Sd, Us = self.b._frames3d(P); out = 1e9
+        for t in np.linspace(0, 1, 60): out = min(out, float(np.array(self.b.section_pts(P, t))[:, 2].min()))
+        return out
+    def test_frozen_lift_is_unchanged_and_moves_the_entry(self):
+        r = self.b.lift_report(self.b.resolve_placement(params("v2_s1_t33"))); self.assertAlmostEqual(r["entry_mm"], 1.439, delta=0.005, msg="designs without path.lift keep the shape their stored results were made with"); self.assertAlmostEqual(r["entry_offset_mm"], 1.439, delta=0.005); self.assertAlmostEqual(r["mouth_mm"], 1.418, delta=0.005)
+        r = self.b.lift_report(self.b.resolve_placement(params("v2_fs_t35_fl05"))); self.assertEqual((r["entry_mm"], r["mouth_mm"], r["max_mm"]), (0.0, 0.0, 0.0), "fl05 needs no lift and is built as specified")
+    def test_floor_cut_keeps_the_entry_and_the_path(self):
+        for n in ("v2_s1_t33_ll", "v2_s1_t56_ll", "v2_cmb_c20x_ll"):
+            P = self.b.resolve_placement(params(n)); r = self.b.lift_report(P)
+            self.assertEqual((r["entry_mm"], r["mouth_mm"], r["max_mm"]), (0.0, 0.0, 0.0), n); self.assertLess(r["entry_offset_mm"], 1e-6, "%s: the built entry section must be the spec's entry" % n)
+            self.assertGreater(r["cut_max_mm"], 1.0, "%s needs about 1.1 to 1.5 mm of clearance mid-path" % n); self.assertLess(r["cut_mouth_mm"], 0.1, "%s: the mouth floor moves by its own shortfall only" % n)
+            self.assertGreaterEqual(self.lowest(P), P["z_min_above_tip"] - self.b.LIFT_TOL - 0.01, "%s: every section stays z_min_above_tip above the tip" % n)
+            c0 = self.b.frame_at(P, 0.0)[0]; e0 = self.b._entry(P)[0]; self.assertLess(float(np.linalg.norm(c0 - e0)), 1e-6)
+    def test_floor_cut_mouth_is_where_the_spec_puts_it(self):
+        P = self.b.resolve_placement(params("v2_s1_t33_ll")); Q = self.b.resolve_placement(params("v2_s1_t33")); e = P["exit"]
+        zc = float(self.b.frame_at(P, 1.0)[0][2]); zq = float(self.b.frame_at(Q, 1.0)[0][2]); self.assertAlmostEqual(zc, e["z_center"], delta=0.1, msg="mouth centre height = exit.z_center"); self.assertGreater(zq - e["z_center"], 1.3, "the frozen build of the same spec sits 1.4 mm higher than exit.z_center says")
+    def test_shortfall_at_the_entry_is_an_error_not_a_silent_shift(self):
+        P = self.b.resolve_placement(params("v2_s1_t33_ll")); P = json.loads(json.dumps(P)); P["name"] = "zz_lift"; P["z_min_above_tip"] = 3.0; P["entry"]["z"] = [-14.0, 2.8]            # an entry that itself hangs under the limit
+        with self.assertRaises(ValueError) as c: self.b._frames3d(P)
+        self.assertIn("LIFT", str(c.exception))
 if __name__ == "__main__": unittest.main(verbosity=2)

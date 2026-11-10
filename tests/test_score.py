@@ -40,4 +40,36 @@ class TestScore(unittest.TestCase):
         if not os.path.exists(os.path.join(ROOT, "duct/out/d0_overhang.json")): self.skipTest("d0 overhang not built")
         ev = self.SC.evaluate("d0", "flat"); self.assertAlmostEqual(ev["objectives"]["cooling_power"], 1.148, delta=0.01); self.assertAlmostEqual(ev["net_score"], 0.968, delta=0.01)
         self.assertTrue(ev["feasible"], "d0 (245 mm2 of passage overhang under 30 degrees) is under the 350 mm2 cap"); self.assertAlmostEqual(ev["info"]["passage30_mm2"], 244.5, delta=1.0)
+    def stored(self, name="v2_fs_t35_fl05"):
+        from geom import paths as PA
+        d = PA.design_dir(name, create=False); m = d + "/sim/cone12_t060/res.metrics_v2.json"
+        if not os.path.exists(m): self.skipTest("stored %s run not present" % name)
+        return name, m
+    def with_metrics(self, m, change, fn):
+        """run fn with the stored metrics changed in place, then put them back (the same pattern as the stale-result test)"""
+        bak = open(m).read(); J = json.loads(bak); change(J); old = os.environ.get("PHYS_T"); os.environ["PHYS_T"] = "0.06"
+        try:
+            with open(m, "w") as f: json.dump(J, f)
+            return fn()
+        finally:
+            with open(m, "w") as f: f.write(bak)
+            os.environ.pop("PHYS_T") if old is None else os.environ.__setitem__("PHYS_T", old)
+    def test_result_without_a_design_id_is_refused(self):
+        name, m = self.stored(); ev = self.with_metrics(m, lambda J: None, lambda: self.SC.evaluate(name, "cone")); self.assertTrue(ev["net_score"] > 0, "the untouched stored result scores")
+        for bad in (None, "ffffffffffff"):
+            with self.assertRaises(ValueError) as c: self.with_metrics(m, lambda J: J.__setitem__("design_id", bad), lambda: self.SC.evaluate(name, "cone"))
+            self.assertIn("STALE_RESULT", str(c.exception), "metrics with design id %r must not be scored (a missing id used to skip the comparison)" % bad)
+    def test_missing_fan_flow_is_a_named_violation(self):
+        name, m = self.stored(); ev = self.with_metrics(m, lambda J: J.__setitem__("fan", {"Q_L_s": float("nan"), "dP_Pa": float("nan")}), lambda: self.SC.evaluate(name, "cone"))
+        self.assertFalse(ev["feasible"]); self.assertIn("SIM_NO_FAN", ev["invalid"]); self.assertIn("flow_Q_L_s", ev["violated"]); self.assertIn("result_invalid", ev["violated"], "an infeasible result must say why")
+    def test_invalid_codes_from_the_metrics_reach_the_score(self):
+        name, m = self.stored(); ev = self.with_metrics(m, lambda J: J.__setitem__("invalid", [{"code": "MASS_BALANCE", "message": "x"}]), lambda: self.SC.evaluate(name, "cone")); self.assertFalse(ev["feasible"]); self.assertEqual(ev["invalid"], ["MASS_BALANCE"])
+    def test_duct_flow_floor_is_optional_and_reads_the_duct_figure(self):
+        name, m = self.stored(); old = self.SC.DUCT_Q_MIN
+        try:
+            self.SC.DUCT_Q_MIN = 0.40; ev = self.with_metrics(m, lambda J: J.__setitem__("duct_flow", {"Q_L_s": 0.374, "share_of_fan": 0.60}), lambda: self.SC.evaluate(name, "cone"))
+            self.assertAlmostEqual(ev["constraints"]["duct_flow_L_s"], 0.026, places=6); self.assertIn("duct_flow_L_s", ev["violated"]); self.assertAlmostEqual(ev["info"]["duct_Q"], 0.374)
+            ev = self.with_metrics(m, lambda J: J.pop("duct_flow", None), lambda: self.SC.evaluate(name, "cone")); self.assertIn("duct_flow_L_s", ev["violated"], "no duct flow in the metrics cannot satisfy a duct-flow floor")
+            self.SC.DUCT_Q_MIN = None; ev = self.with_metrics(m, lambda J: None, lambda: self.SC.evaluate(name, "cone")); self.assertNotIn("duct_flow_L_s", ev["constraints"])
+        finally: self.SC.DUCT_Q_MIN = old
 if __name__ == "__main__": unittest.main(verbosity=2)

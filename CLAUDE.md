@@ -32,7 +32,7 @@ tests/run_all.sh [--fast]
 NO_SIM=1 SCENARIO=cone duct/quick_v2.sh <name> 0,1 2     # geometry stages for duct/params/<name>.json
 SCENARIO=cone PHYS_T=0.036 duct/quick_v2.sh <name> 0,1 2  # plus a simulation (ask first); flat or cone, PHYS_T 0.06 = settled
 python -I duct/score_v2.py <name> cone                    # score a finished run
-duct/run_crop.sh <name> <flat|cone> wxyz                      # cropped fine sim (DX=0.25 FULL_DX=0.3 NU=1.5e-4: 70 min, 5 GB; needs a full run of the design first; ask first)
+duct/run_crop.sh <name> <flat|cone> wxyz                      # cropped fine sim (DX=0.25 FULL_DX=0.3 NU=1.5e-4: 70 min, 5 GB; needs a full run of the design first; ask first). The run directory carries _i<FULL_DX> unless it is 0.5; a stored result with another viscosity or inlet is refused (FORCE_RERUN=1)
 duct/run_fine.sh <name> <flat|cone>                         # the most detailed sim that fits (0.3 mm cells, needs the whole machine, 1 to 2 h; ask first)
 SLOT_MM=<0|2|4|6> ...                                      # mount height for quick_v2.sh / score_v2.py (default 0 = lowest); duct/run_slot_check.sh, duct/run_shortlist.sh run several designs or slots (ask first)
 python -I duct/artifacts.py list | verify | gc            # artifacts (gc is a dry run unless --apply)

@@ -67,8 +67,10 @@ def objective_full(trial):
     if any(v > 0 for v in gc.values()):                                                      # not simulated: worst-case objectives except the passage overhang we know; the violation guides the sampler
         set_cons(trial, gc); trial.set_user_attr("simulated", False); log("trial %d geometry infeasible (%s): not simulated" % (trial.number, ",".join(k for k, v in gc.items() if v > 0)))
         w = list(worst_full()); w[2] = info["o30"]; clean(name); return tuple(w)           # the 3rd objective is the 30 degree passage overhang, known without a sim
-    subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, SCENARIO=SC, PHYS_T=os.environ.get("PHYS_T", "0.036"), REUSE_GEOMETRY="1"), capture_output=True, text=True)
-    try: ev = score_v2.evaluate(name, SC)
+    r = subprocess.run(["duct/quick_v2.sh", name, CORES, THREADS], env=dict(os.environ, SCENARIO=SC, PHYS_T=os.environ.get("PHYS_T", "0.036"), REUSE_GEOMETRY="1"), capture_output=True, text=True)
+    try:
+        if r.returncode != 0: raise RuntimeError("quick_v2.sh exit %d: %s" % (r.returncode, ((r.stdout + r.stderr).strip().split("\n") or [""])[-1][:200]))          # never score what an earlier run left in the directory
+        ev = score_v2.evaluate(name, SC)
     except Exception as ex: trial.set_user_attr("reject", "sim/score failed: %s" % ex); set_cons(trial, {"rejected": 1.0}); clean(name); log("trial %d sim failed: %s" % (trial.number, ex)); return worst_full()
     set_cons(trial, ev["constraints_norm"]); trial.set_user_attr("simulated", True); trial.set_user_attr("eval", ev)
     log("trial %d net %.3f unif8 %.3f outside45 %.0f | %s" % (trial.number, ev["net_score"], ev["objectives"]["uniformity8"], ev["objectives"]["support_outside_mm2"], "feasible" if ev["feasible"] else "violates " + ",".join(ev["violated"])))

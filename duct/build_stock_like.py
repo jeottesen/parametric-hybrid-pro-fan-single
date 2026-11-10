@@ -30,7 +30,11 @@ def drop_slivers(x, name, min_mm3=1.0):
 def save(x, path):
     me = x.to_mesh(); tm = trimesh.Trimesh(me.vert_properties[:, :3].astype(float), me.tri_verts, process=False)
     comps = tm.split(only_watertight=False)
-    if len(comps) > 1: tm = max(comps, key=lambda q: len(q.faces)); print("%s: kept the largest of %d mesh components (%d faces; the rest are zero-area fragments)" % (os.path.basename(path), len(comps), len(tm.faces)))     # the fragments make the later mesh repair keep the wrong piece
+    if len(comps) > 1:
+        big = max(comps, key=lambda q: len(q.faces))
+        for q in comps:                                                                                                          # only zero-volume fragments may be left out here; a second real body (a detached arm) used to be dropped without a word, and the later volume guard compared two numbers taken after the drop
+            if q is not big: VIOL.extend(INV.dropped_component(float(q.volume), "%s mesh component (%d faces)" % (os.path.basename(path), len(q.faces))))
+        tm = big; print("%s: kept the largest of %d mesh components (%d faces; the rest are zero-area fragments)" % (os.path.basename(path), len(comps), len(tm.faces)))     # the fragments make the later mesh repair keep the wrong piece
     tm.export(path); np.savez_compressed(path[:-4] + "_mesh.npz", v=me.vert_properties[:, :3].astype(np.float32), f=me.tri_verts.astype(np.uint32)); return tm        # exact manifold topology next to the STL (the STL round trip merges coincident vertices and can break it)
 for k in ("outer", "air"):                                                # self-intersection / inversion check on the raw lofted shells (signed volume hides a folded loft)
     if os.path.exists("%s/%s_mesh.npz" % (pd, k)): z_ = np.load("%s/%s_mesh.npz" % (pd, k)); Vk, Fk = z_["v"].astype(float), z_["f"].astype(int)
@@ -40,7 +44,7 @@ outer, air = man(pd + "/outer.stl", True), man(pd + "/air.stl", True)
 if os.path.exists(pd + "/fins.stl") or os.path.exists(pd + "/fins_mesh.npz"): air = air - man(pd + "/fins.stl", True)
 duct = drop_slivers(outer - air, "duct"); v_air_in = (outer ^ air).volume()
 td = save(duct, OUT("duct.stl", ".stl")); print("duct: watertight %s volume %.0f mm3 triangles %d" % (td.is_watertight, abs(td.volume), len(td.faces)))
-base = man("duct/out/base_stock.stl"); fused = drop_slivers(base + duct, "base+duct"); v_ov = (base ^ duct).volume(); VIOL.extend(INV.balance(outer.volume(), v_air_in, duct.volume(), base.volume(), v_ov, fused.volume())); tp = save(fused, OUT("print.stl", "_print.stl")); ncomp = len(fused.decompose())
+base = man("duct/out/base_stock.stl"); fused = drop_slivers(base + duct, "base+duct"); v_ov = (base ^ duct).volume(); VIOL.extend(INV.balance(outer.volume(), v_air_in, duct.volume(), base.volume(), v_ov, fused.volume())); tp = save(fused, OUT("print.stl", "_print.stl")); ncomp = len(fused.decompose()); VIOL.extend(INV.one_body(len(duct.decompose()), "duct") + INV.one_body(ncomp, "base+duct"))
 print("base+duct: watertight %s volume %.0f mm3, real bodies (manifold components) %d, overlap volume duct x base %.1f mm3" % (tp.is_watertight, abs(tp.volume), ncomp, (base ^ duct).volume()))
 print("component volumes:", sorted(round(c.volume()) for c in fused.decompose()), "| base alone:", sorted(round(c.volume()) for c in base.decompose()), "| duct alone:", sorted(round(c.volume()) for c in duct.decompose()))
 

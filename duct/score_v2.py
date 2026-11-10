@@ -14,12 +14,15 @@ PASSAGE_TOL = float(os.environ["PASSAGE_TOL"]) if os.environ.get("PASSAGE_TOL") 
 WASH_LIMIT = float(os.environ["WASH_LIMIT"]) if os.environ.get("WASH_LIMIT") else None
 WASH_WEIGHT = float(os.environ.get("WASH_WEIGHT", 0.5))
 MASS_WEIGHT = float(os.environ.get("MASS_WEIGHT", 0.0))                              # off by default
+DUCT_Q_MIN = float(os.environ["DUCT_Q_MIN"]) if os.environ.get("DUCT_Q_MIN") else None                 # optional floor on the flow the DUCT carries (sim/duct_flow.py; L/s). The fan-slab floor of 0.6 below stays until the owner replaces it: stored designs carry 0.37 to 0.45
 MAX_THICK = float(os.environ["MAX_THICK_MM3"]) if os.environ.get("MAX_THICK_MM3") else None
 DIRECTIONS = {"cooling_power": "max", "uniformity8": "max", "hotend_wash": "min", "clearance_mm": "max", "support_outside_mm2": "min"}      # reported objectives
 SEARCH_OBJECTIVES = {"net_score": "max", "uniformity8": "max", "passage30_mm2": "min"}
-SCALES = {"passage_overhang30_mm2": 150.0, "passage_overhang45_mm2": 150.0, "flow_Q_L_s": 0.6, "clearance_mm": 3.0, "lowest_above_tip_mm": 0.5, "exit_area_mm2": 40.0, "hotend_wash": 1.0, "thick_duct_mm3": 200.0, "result_invalid": 1.0}
+SCALES = {"passage_overhang30_mm2": 150.0, "passage_overhang45_mm2": 150.0, "flow_Q_L_s": 0.6, "duct_flow_L_s": 0.4, "clearance_mm": 3.0, "lowest_above_tip_mm": 0.5, "exit_area_mm2": 40.0, "hotend_wash": 1.0, "thick_duct_mm3": 200.0, "result_invalid": 1.0}
 def jload(path):
     with open(path) as f: return json.load(f)
+SHELL_ZMAX = os.environ.get("SHELL_ZMAX")                                              # SHELL_ZMAX=22: read res.metrics_v2_zmax22.json (duct/post_zmax.sh; hot-end shells below that height only: the heat-sink shell sees about 0.04 m/s in every run and only dilutes the wash mean). Default: the whole shell
+def metrics_path(name, scen): return base_path(name, scen) + (".metrics_v2.json" if not SHELL_ZMAX else ".metrics_v2_zmax%g.json" % float(SHELL_ZMAX))
 def base_path(name, scen): return PA.run_base(name, scen)                     # the run directory duct/out/d/<id>/sim/<scenario>_<fidelity>/res (fidelity from PHYS_T, default 0.036), else the old flat runs/duct_<name>_... files
 def geometry_constraints(o30, o45, clearance, lowest, exit_area):
     """the constraints that are known before any sim, as {name: amount over the limit}"""
@@ -43,10 +46,18 @@ def exit_area_of(name, P):
         mm = re.search(r"exit area ([\d.]+) mm2", open(ck).read()); area = float(mm.group(1)) if mm else area
     return area
 def evaluate(name, scen="cone"):
-    P = jload("duct/params/%s.json" % name); M = jload(base_path(name, scen) + ".metrics_v2.json"); O = jload(PA.art(name, "overhang.json", "overhang.json"))["overhang"]
+    P = jload("duct/params/%s.json" % name); M = jload(metrics_path(name, scen)); O = jload(PA.art(name, "overhang.json", "overhang.json"))["overhang"]
     ip = PA.art(name, "invariants.json", "invariants.json"); inv0 = jload(ip) if os.path.exists(ip) else {}
     if isinstance(inv0, dict) and inv0.get("design_id") and M.get("design_id") and inv0["design_id"] != M["design_id"]:         # the sim belongs to a different build of this name (for example geometry changed after the run): never mix
         raise ValueError("STALE_RESULT: %s metrics are for design %s but the geometry files are for %s; re-run the sim" % (name, M["design_id"], inv0["design_id"]))
+    if P.get("builder") == "base_v2" and os.sep + os.path.join("duct", "out", "d") + os.sep in os.path.abspath(base_path(name, scen)):   # design-directory layout: the spec, the geometry files and the metrics must all carry the id of the spec as written (a missing id used to skip the comparison); the frozen flat files predate ids
+        from geom import spec as SPEC; want = SPEC.design_id(P)
+        for what, got in (("metrics", M.get("design_id")), ("geometry files", inv0.get("design_id") if isinstance(inv0, dict) else None)):
+            if got != want: raise ValueError("STALE_RESULT: %s %s carry design id %s but duct/params/%s.json is design %s; rebuild and re-run" % (name, what, got, name, want))
+        D_ = PA.design_dir(name, create=False, P=P)
+        for st in ("fit", "overhang"):                                                                                         # fit.json and overhang.json carry no id of their own: their stage records do
+            sp = os.path.join(D_, "stage_%s.json" % st)
+            if os.path.exists(sp) and jload(sp).get("design_id") != want: raise ValueError("STALE_RESULT: %s stage %s is for design %s, the spec is %s" % (name, st, jload(sp).get("design_id"), want))
     clr, low = read_fit(name, scen); area = exit_area_of(name, P); Q = M.get("fan", {}).get("Q_L_s", float("nan"))
     obj = {"cooling_power": M["cooling_power_0.6"], "uniformity8": M["uniformity8"], "hotend_wash": M["hotend_wash"]["ratio_to_band"], "clearance_mm": min(clr, 8.0), "support_outside_mm2": O["45"]["outside_mm2"]}
     con = geometry_constraints(O["30"]["passage_mm2"], O["45"]["passage_mm2"], clr, low, area); con["flow_Q_L_s"] = 0.6 - Q
@@ -54,11 +65,16 @@ def evaluate(name, scen="cone"):
     inv = inv0; met = inv.get("metrics", {}) if isinstance(inv, dict) else {}
     net = M["cooling_power_0.6"] - WASH_WEIGHT * M["hotend_wash"]["mean_cp06"] - MASS_WEIGHT * (met.get("duct_mm3", 4000.0) - 4000.0) / 1000.0
     if MAX_THICK is not None and "thick_mm3" in met: con["thick_duct_mm3"] = met["thick_mm3"] - MAX_THICK
-    invalid = M.get("invalid", [])                                                          # sim/post_v2.py: unloaded fan or duct missing from the solver grid: the numbers are meaningless
+    invalid = list(M.get("invalid", []))                                                    # sim/post_v2.py: unloaded fan, duct missing from the solver grid, mass balance: the numbers are meaningless
+    if not (isinstance(Q, (int, float)) and Q == Q):                                        # no usable fan flow: say so (a NaN made the design infeasible with no violation named)
+        con["flow_Q_L_s"] = 0.6
+        if not any(v["code"] == "SIM_NO_FAN" for v in invalid): invalid.append({"code": "SIM_NO_FAN", "message": "the metrics carry no fan flow"})
+    dq = M.get("duct_flow", {}).get("Q_L_s")
+    if DUCT_Q_MIN is not None: con["duct_flow_L_s"] = DUCT_Q_MIN - dq if isinstance(dq, (int, float)) and dq == dq else DUCT_Q_MIN
     if invalid: con["result_invalid"] = 1.0
     ev = {"name": name, "scenario": scen, "net_score": net, "invalid": [v["code"] for v in invalid], "objectives": obj, "constraints": con, "constraints_norm": normalise(con), "feasible": all(v <= 0 for v in con.values()), "violated": [k for k, v in con.items() if v > 0],
           "info": {"duct_mm3": met.get("duct_mm3"), "thick_mm3": met.get("thick_mm3"), "bond_mm3": met.get("overlap_mm3"), "passage45_mm2": O["45"]["passage_mm2"], "passage30_mm2": O["30"]["passage_mm2"], "aim_low_share": M.get("aim", {}).get("low_share"), "ring_inward_flux_L_s": M.get("radial_aim", {}).get("total_inward_flux_L_s"), "ring_low_share": M.get("radial_aim", {}).get("low_share_total"), "front_weakest3_over_mean": M.get("front_coverage", {}).get("over_mean"), "aim_flux_height_mm": M.get("aim", {}).get("flux_height_mm"),
-                   "heatsink_wash_speed": M["heatsink_wash"]["mean_speed"], "hotend_cp06": M["hotend_wash"]["mean_cp06"], "band_mean_speed": M["band_mean_speed"], "cooling_power_0.5": M["cooling_power_0.5"], "cooling_power_0.8": M["cooling_power_0.8"], "uniformity8_cp06": M["uniformity8_cp06"], "Q": Q, "dP": M.get("fan", {}).get("dP_Pa"), "exit_area_mm2": area}}
+                   "heatsink_wash_speed": M["heatsink_wash"]["mean_speed"], "hotend_cp06": M["hotend_wash"]["mean_cp06"], "band_mean_speed": M["band_mean_speed"], "cooling_power_0.5": M["cooling_power_0.5"], "cooling_power_0.8": M["cooling_power_0.8"], "uniformity8_cp06": M["uniformity8_cp06"], "Q": Q, "dP": M.get("fan", {}).get("dP_Pa"), "exit_area_mm2": area, "duct_Q": dq, "duct_share_of_fan": M.get("duct_flow", {}).get("share_of_fan"), "run": M.get("run")}}
     return ev
 def search_values(ev): return tuple(ev["net_score"] if k == "net_score" else ev["info"][k] if k == "passage30_mm2" else ev["objectives"][k] for k in SEARCH_OBJECTIVES)
 if __name__ == "__main__":

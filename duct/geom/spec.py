@@ -11,7 +11,7 @@ SCHEMA = {
     "name": None, "builder": None, "note": None, "wall": None, "wall_profile": None, "n_stations": None, "overlap": None, "z_min_above_tip": None, "smooth_loft": None,
     "entry": {"y": None, "x": None, "z": None},
     "exit": {"x_center": None, "y": None, "z_center": None, "w": None, "h": None, "floor_wall": None, "lip_r": None, "place": {"clearance_mm": None, "y_lo": None, "y_hi": None}},
-    "path": {"mode": None, "lead_in": None, "lead_out": None, "shrink_start": None, "shrink_exp": None, "yaw_rate_k": None, "floor_blend": None,
+    "path": {"mode": None, "lead_in": None, "lead_out": None, "shrink_start": None, "shrink_exp": None, "yaw_rate_k": None, "floor_blend": None, "lift": None,
              "aim": {"elev": None, "az": None}, "waypoint": {"on": None, "pos": None, "tangent": None}},
     "flange": {"plate_clip": None, "hold": None, "end": None, "side_lo": None, "side_hi": None, "u_lo": None, "u_hi": None, "smooth": None, "stations": None, "ears": {"height": None, "side_lo": None, "side_hi": None}, "gusset": {"slope_deg": None}},
     "section": {"n": None, "r_floor": None, "nf": None, "roll_deg": None,
@@ -52,8 +52,9 @@ def validate(P, expect_name=None):
         if P.get("path", {}).get("mode", "legacy") != "bezier3d": raise SpecError("MODE_INVALID", "exit.place needs path.mode bezier3d (the legacy path is frozen)")
     mode = P.get("path", {}).get("mode", "legacy"); builder = P.get("builder")
     if mode not in ("legacy", "bezier3d"): raise SpecError("MODE_INVALID", "path.mode must be legacy or bezier3d, got %r" % mode)
+    if _get(P, ("path", "lift")) not in (None, "floor_cut"): raise SpecError("MODE_INVALID", "path.lift must be \"floor_cut\" or absent (absent = the frozen whole-path lift of designs built before 2026-11-10)")
     if mode == "legacy":
-        for k in (("path", "aim"), ("path", "waypoint"), ("path", "yaw_rate_k"), ("path", "floor_blend")):
+        for k in (("path", "aim"), ("path", "waypoint"), ("path", "yaw_rate_k"), ("path", "floor_blend"), ("path", "lift")):
             if _get(P, k) is not None: raise SpecError("MODE_INVALID", "%s needs path.mode bezier3d (the legacy path ignores it)" % ".".join(k))
     S = P.get("section", {}); Fl = P.get("flange", {}); roof = S.get("roof", {})
     if Fl.get("gusset") and mode != "bezier3d": raise SpecError("MODE_INVALID", "flange.gusset needs path.mode bezier3d (the legacy sweep is frozen)")

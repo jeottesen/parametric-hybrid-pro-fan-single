@@ -3,6 +3,8 @@ silent data loss in boolean results, a duct missing from the solver grid, an unl
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import *
 import numpy as np
+def jload(p):
+    with open(p) as f: return json.load(f)
 @need("numpy", "trimesh", "manifold3d", "scipy")
 class TestInvariants(unittest.TestCase):
     def setUp(self):
@@ -33,8 +35,33 @@ class TestInvariants(unittest.TestCase):
         self.assertEqual(self.I.sim_valid(1.42, 21.3)[0].code, "SIM_UNLOADED", "the signature of every lost-duct run")
     def test_duct_cells_in_grid(self):
         V, F = self.box((10, 10, 10), (20, 14, 18)); dx = 0.5; shape = (80, 60, 60); origin = np.array([0.0, 0.0, 0.0]); solid = np.zeros(shape, bool); solid[20:40, 20:28, 20:36] = True
-        out, frac, n = self.I.duct_cells_in_grid(V, F, solid, origin, dx); self.assertEqual(out, []); self.assertGreater(frac, 0.95)
-        out, frac, n = self.I.duct_cells_in_grid(V, F, np.zeros(shape, bool), origin, dx); self.assertEqual(out[0].code, "DUCT_NOT_IN_GRID"); self.assertLess(frac, 0.05)
+        out, frac, n, ws = self.I.duct_cells_in_grid(V, F, solid, origin, dx); self.assertEqual(out, []); self.assertGreater(frac, 0.95); self.assertGreater(ws, 0.95)
+        out, frac, n, ws = self.I.duct_cells_in_grid(V, F, np.zeros(shape, bool), origin, dx); self.assertEqual(out[0].code, "DUCT_NOT_IN_GRID"); self.assertLess(frac, 0.05)
+    def test_partly_missing_duct_is_caught_by_the_slice_rule(self):
+        # a 40 mm bar with 6 mm of its length missing from the grid: 85 % of its cells are there (over the whole-duct limit), but one 5 mm slice is at most half there
+        V, F = self.box((10, 10, 10), (50, 14, 18)); dx = 0.5; shape = (130, 60, 60); origin = np.zeros(3); solid = np.zeros(shape, bool); solid[20:100, 20:28, 20:36] = True; solid[47:59] = False
+        out, frac, n, ws = self.I.duct_cells_in_grid(V, F, solid, origin, dx); self.assertGreater(frac, self.I.MIN_GRID_FRACTION, "the whole-duct fraction alone would pass this"); self.assertLess(ws, self.I.MIN_SLICE_FRACTION)
+        self.assertEqual([v.code for v in out], ["DUCT_NOT_IN_GRID"]); self.assertIn("slice", out[0].message)
+    def test_limit_sits_just_under_the_known_good_value(self):
+        self.assertGreaterEqual(self.I.MIN_GRID_FRACTION, 0.75, "stored good runs read 0.84 at 0.5 mm; the old limit of 0.60 let the whole mouth end go missing"); self.assertLess(self.I.MIN_GRID_FRACTION, 0.837)
+    def test_mouth_end_missing_from_a_real_run_is_caught(self):
+        # the reviewer's experiment on the stored t33 run: clear the lowest 8 mm of the duct from the solver grid (with the fused mesh and the 0.60 limit this passed at 0.608)
+        from geom import paths as PA
+        d = PA.design_dir("v2_s1_t33", create=False); r = d + "/sim/cone12_t060"
+        if not (os.path.exists(r + "/res_res.npz") and os.path.exists(d + "/duct_mesh.npz")): self.skipTest("stored t33 run not present")
+        M = jload(r + "/res.json"); solid = np.load(r + "/res_res.npz")["solid"].copy(); z = np.load(d + "/duct_mesh.npz"); V = z["v"].astype(float); F = z["f"].astype(int); O = np.array(M["origin"]); dx = M["dx"]
+        out, frac, n, ws = self.I.duct_cells_in_grid(V, F, solid, O, dx); self.assertEqual(out, [], "the intact run must pass"); self.assertAlmostEqual(frac, 0.840, delta=0.01)
+        for cut_mm in (4.0, 8.0):
+            s2 = solid.copy(); k = int((V[:, 2].min() + cut_mm - O[2]) / dx); s2[:, :, :k] = False; out, frac, n, ws = self.I.duct_cells_in_grid(V, F, s2, O, dx)
+            self.assertTrue(out and all(v.code == "DUCT_NOT_IN_GRID" for v in out), "lowest %.0f mm of the duct missing must be caught (fraction %.3f, weakest slice %.2f)" % (cut_mm, frac, ws))
+    def test_mass_balance(self):
+        self.assertEqual(self.I.mass_balance(0.43, 0.65, 0.008), [], "today's designs: two thirds of the slab flow, stations within 1 %")
+        self.assertEqual(self.I.mass_balance(0.20, 0.65, 0.01)[0].code, "MASS_BALANCE"); self.assertEqual(self.I.mass_balance(0.43, 0.65, 0.20)[0].code, "MASS_BALANCE", "stations that disagree: a leak between them")
+        self.assertEqual(self.I.mass_balance(float("nan"), 0.65, 0.0)[0].code, "MASS_BALANCE"); self.assertEqual(self.I.mass_balance(0.43, 0.65, float("nan"))[0].code, "MASS_BALANCE")
+    def test_one_body_rule(self):
+        self.assertEqual(self.I.one_body(1, "duct"), []); self.assertEqual(self.I.one_body(2, "duct")[0].code, "COMPONENTS"); self.assertEqual(self.I.one_body(0, "duct")[0].code, "COMPONENTS")
+    def test_fan_numbers_that_are_not_numbers_are_named(self):
+        self.assertEqual(self.I.sim_valid(float("nan"), 60.0)[0].code, "SIM_NO_FAN"); self.assertEqual(self.I.sim_valid(0.7, None)[0].code, "SIM_NO_FAN")
     def test_thick_material_separates_blocks_from_walls(self):
         Vb, Fb = self.box((-30, -30, -30), (-20, -20, -20))                                                   # a base far away
         Vk, Fk = self.box((0, 0, 0), (12, 12, 12)); r = self.I.thick_material(Vk, Fk, Vb, Fb, r=1.5); self.assertGreater(r["thick_mm3"], 0.5 * r["duct_mm3"], "a solid 12 mm block is thick material")

@@ -13,11 +13,12 @@ md = man(d); print("duct volume %.0f mm3 (watertight %s)" % (abs(d.volume), d.is
 o = trimesh.load("data/alt/split/duct_bbdual_original.stl"); print("original BB Dual duct volume %.0f mm3" % abs(o.volume))
 base = trimesh.load(os.environ.get("BASE", "data/alt/split/base_bbdual.stl"))
 if sh: base = base.copy(); base.apply_translation(sh)
-items = [("v6_%d" % i, m) for i, m in enumerate(P["v6"])] + [("base", base)] + [(n, m) for n, m in P["body"] if "shroud" not in n.lower()]
+items = [("v6_%d" % i, m) for i, m in enumerate(P["v6"])] + [("base", base)] + [(n, m) for n, m in P["body"] if "shroud" not in n.lower()] + ([("fan_housing", P["fan"])] if P.get("fan") is not None else [])       # the blower was named in the docstring but not in this list: a duct pushed 1.3 mm into its spout passed (external review 2026-11-10)
+CLASH_MM3, CLEAR_MM, LOW_MM = 0.5, 3.0, 0.5                                            # limits: overlap with any part but the base, clearance to the heater block, lowest point above the tip
 OVL = {}
 for n, m in items:
     try: v = (md ^ man(m)).volume()
-    except Exception as e: v = float("nan")
+    except Exception as e: v = float("nan"); print("%-50s overlap could not be computed: %s" % (n[:50], e))
     OVL[n] = v
     print("%-50s overlap %.1f mm3" % (n[:50], v))
 print("duct z min %.2f (tip 458.45, bed 458.15)" % d.bounds[0][2])
@@ -27,13 +28,15 @@ from scipy.spatial import cKDTree
 hb = [m for m in P["v6"] if 3000 < abs(m.volume) < 3300]; hb = hb[0] if hb else P["v6"][0]; nz = min(P["v6"], key=lambda m: abs(m.volume))
 S = lambda m, n: trimesh.sample.sample_surface(m, n)[0]; dp = S(d, 150000)
 c_hb = cKDTree(S(hb, 60000)).query(dp)[0].min(); c_nz = cKDTree(S(nz, 20000)).query(dp)[0].min()
-print("clearance duct -> heater block %.1f mm, duct -> nozzle part %.1f mm (limit 3.0 to the heater block; Pro stock 0.9, Hybrid stock 4.5) %s" % (c_hb, c_nz, "OK" if c_hb >= 3.0 else "TOO CLOSE"))
+print("clearance duct -> heater block %.1f mm, duct -> nozzle part %.1f mm (limit 3.0 to the heater block; Pro stock 0.9, Hybrid stock 4.5) %s" % (c_hb, c_nz, "OK" if c_hb >= CLEAR_MM else "TOO CLOSE"))
 
 tipz = np.vstack([m.vertices for m in P["v6"]])[:, 2].min(); low = d.bounds[0][2] - tipz
-print("duct lowest point %.2f mm above the nozzle tip (must stay >= 0.5 so it cannot hit a print) %s" % (low, "OK" if low >= 0.5 else "TOO LOW"))
+print("duct lowest point %.2f mm above the nozzle tip (must stay >= 0.5 so it cannot hit a print) %s" % (low, "OK" if low >= LOW_MM else "TOO LOW"))
 
+VIOLS = ["CLASH:%s" % n for n, v in OVL.items() if n != "base" and v == v and v > CLASH_MM3] + ["CLASH_UNKNOWN:%s" % n for n, v in OVL.items() if v != v] + (["CLEARANCE"] if c_hb < CLEAR_MM else []) + (["LOW"] if low < LOW_MM else [])
+print("fit: %s" % ("ok" if not VIOLS else "REJECT " + " ".join(VIOLS)))
 if os.environ.get("FIT_JSON"):                                                       # machine-readable result (full precision) so nothing has to regex the printed text
-    import json as _j; _j.dump({"clearance_heater_block_mm": float(c_hb), "clearance_nozzle_mm": float(c_nz), "lowest_above_tip_mm": float(low), "overlaps_mm3": {k: (None if v != v else float(v)) for k, v in OVL.items()}}, open(os.environ["FIT_JSON"], "w"), indent=1)
+    import json as _j; _j.dump({"clearance_heater_block_mm": float(c_hb), "clearance_nozzle_mm": float(c_nz), "lowest_above_tip_mm": float(low), "overlaps_mm3": {k: (None if v != v else float(v)) for k, v in OVL.items()}, "violations": [v.replace(" ", "_") for v in VIOLS]}, open(os.environ["FIT_JSON"], "w"), indent=1)
 
 if os.environ.get("STAGE_DIR"):
-    sys.path.insert(0, os.path.join(ROOT, "duct")); from geom import paths as _PA; _PA.write_stage(os.environ["STAGE_DIR"], "fit", "ok", clearance_heater_block_mm=float(c_hb), clearance_nozzle_mm=float(c_nz), lowest_above_tip_mm=float(low))
+    sys.path.insert(0, os.path.join(ROOT, "duct")); from geom import paths as _PA; _PA.write_stage(os.environ["STAGE_DIR"], "fit", "reject" if VIOLS else "ok", reason=",".join(VIOLS) or None, clearance_heater_block_mm=float(c_hb), clearance_nozzle_mm=float(c_nz), lowest_above_tip_mm=float(low))

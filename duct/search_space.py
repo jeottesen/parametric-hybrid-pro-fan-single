@@ -29,7 +29,7 @@ def build_spec(name, v, c, base=None):
     P = copy.deepcopy(base or base_spec()); P["name"] = name; P["note"] = "search design"; e = P["exit"]
     e.pop("y", None); e.update(place={"clearance_mm": round(v["clearance_mm"], 4)}, z_center=v["exit_z_bottom"] + v["exit_h"] / 2, w=v["exit_w"], h=v["exit_h"], x_center=v["exit_x_center"])     # exit distance is SOLVED from the clearance target (base_v2_cq.resolve_placement), not searched
     fw = min(v["floor_wall"], v["wall"]); e["floor_wall"] = fw; e["lip_r"] = round(v["lip_frac"] * max(0.0, fw - 1.0), 4)
-    P["wall"] = v["wall"]; P["path"].update(lead_in=v["lead_in"], lead_out=v["lead_out"], shrink_start=v["shrink_start"], shrink_exp=v["shrink_exp"], aim={"elev": v["aim_elev"], "az": 0}, floor_blend=round(v["floor_blend"], 4))
+    P["wall"] = v["wall"]; P["path"].update(lead_in=v["lead_in"], lead_out=v["lead_out"], shrink_start=v["shrink_start"], shrink_exp=v["shrink_exp"], aim={"elev": v["aim_elev"], "az": 0}, floor_blend=round(v["floor_blend"], 4), lift="floor_cut")       # tip clearance by raising the floor where it is short: the path, the entry and the mouth stay where the spec puts them (the frozen whole-path lift moved the whole duct by up to 1.5 mm)
     P["flange"] = {k: x for k, x in P["flange"].items() if k not in ("ears",)}; P["flange"]["smooth"] = c["flange_smooth"]; P["flange"]["plate_clip"] = True                    # the flange edge may not reach below the base plate (it overran by 0.13 mm once the whole-path lift stopped hiding it)
     if c["flange"] == "ears": P["flange"]["ears"] = {"height": 7.6, "side_lo": -25.15, "side_hi": 17.95}
     S = {"r_floor": P.get("section", {}).get("r_floor", 0.0)}

@@ -98,4 +98,20 @@ class TestSearchSpace(unittest.TestCase):
         b = SS.baseline_trial()
         for k, (lo, hi) in SS.SPACE.items(): self.assertTrue(lo - 1e-9 <= b[k] <= hi + 1e-9, "baseline %s = %s outside %s" % (k, b[k], (lo, hi)))
         for k, ch in SS.CATEGORIES.items(): self.assertIn(b[k], ch)
+class TestLiftMode(unittest.TestCase):
+    def test_path_lift_values_and_identity(self):
+        import copy; from geom import spec as SPEC
+        P = params("v2_s1_t33"); Q = copy.deepcopy(P); Q["path"]["lift"] = "floor_cut"; SPEC.validate(Q); self.assertNotEqual(SPEC.design_id(P), SPEC.design_id(Q), "a different clearance mode is a different shape: new id, new directory")
+        Q["path"]["lift"] = "local"
+        with self.assertRaises(SPEC.SpecError) as c: SPEC.validate(Q)
+        self.assertEqual(c.exception.code, "MODE_INVALID")
+        L = params("v2_d0_flat"); L["path"]["lift"] = "floor_cut"
+        with self.assertRaises(SPEC.SpecError) as c: SPEC.validate(L)
+        self.assertEqual(c.exception.code, "MODE_INVALID", "the legacy path is frozen")
+    def test_search_designs_use_the_floor_cut(self):
+        import search_space as SS
+        for seed in (1, 2, 3): self.assertEqual(SS.sample_spec("zs%d" % seed, SS.RandomSampler(seed))["path"].get("lift"), "floor_cut", "a searched design must not be moved as a whole by the tip-clearance lift")
+    def test_reference_designs_keep_their_ids(self):
+        from geom import spec as SPEC                                                    # stored results are filed under these: the frozen lift must stay the default for specs without path.lift
+        for n, i in (("v2_s1_t33", "78a5573fdc5b"), ("v2_fs_t35_fl05", "afcddae14c12"), ("v2_fs_t35", "3166ef49c42f")): self.assertEqual(SPEC.design_id(params(n)), i, n)
 if __name__ == "__main__": unittest.main(verbosity=2)
