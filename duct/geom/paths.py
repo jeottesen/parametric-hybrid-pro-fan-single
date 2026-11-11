@@ -10,80 +10,195 @@ Layout of a design directory:
   slice/<label>/               OrcaSlicer results for this design (orca/slice.py --design <name>): result.json orca.log process.json (keep), plate_1.gcode part.stl (regenerable)
 Frozen legacy designs (d0 to d4 ...) keep the old flat files duct/out/<name>_*; art() finds either.
 usage: python -I duct/geom/paths.py <name>   -> prints the design directory (creates it)"""
+
 import os, sys, json, time, hashlib, glob
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "duct"))
 from geom import spec as SPEC
+
+
 def _load(name):
-    with open(os.path.join(ROOT, "duct/params/%s.json" % name)) as f: return json.load(f)
+    with open(os.path.join(ROOT, "duct/params/%s.json" % name)) as f:
+        return json.load(f)
+
+
 def design_dir(name, create=True, P=None):
     """duct/out/d/<id>/ for the design with this name (id from duct/params/<name>.json unless the spec P is given)"""
-    P = P or _load(name); d = os.path.join(ROOT, "duct/out/d", SPEC.design_id(P))
+    P = P or _load(name)
+    d = os.path.join(ROOT, "duct/out/d", SPEC.design_id(P))
     if create:
-        os.makedirs(os.path.join(d, "parts"), exist_ok=True); sp = os.path.join(d, "spec.json")
+        os.makedirs(os.path.join(d, "parts"), exist_ok=True)
+        sp = os.path.join(d, "spec.json")
         if not os.path.exists(sp):
-            with open(sp, "w") as f: json.dump(P, f, indent=1)
+            with open(sp, "w") as f:
+                json.dump(P, f, indent=1)
     return d
+
+
 def art(name, new, legacy, P=None):
     """path of an artifact: in the design directory when it is there, else the frozen flat legacy file duct/out/<name>_<legacy>"""
-    d = design_dir(name, create=False, P=P); p = os.path.join(d, new)
-    return p if os.path.exists(p) or not os.path.exists(os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))) else os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))
+    d = design_dir(name, create=False, P=P)
+    p = os.path.join(d, new)
+    return (
+        p
+        if os.path.exists(p) or not os.path.exists(os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy)))
+        else os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))
+    )
+
+
 def slice_dir(name, P=None, create=False):
     """duct/out/d/<id>/slice/ : where orca/slice.py puts the slices of this design (one <label> subdirectory per orientation)"""
     d = os.path.join(design_dir(name, create=create, P=P), "slice")
-    if create: os.makedirs(d, exist_ok=True)
+    if create:
+        os.makedirs(d, exist_ok=True)
     return d
+
+
 def fidelity(phys_t=None):
     """'t036' for a simulated time of 0.036 s (PHYS_T env, default 0.036)"""
     return "t%03d" % round(float(phys_t if phys_t is not None else os.environ.get("PHYS_T", "0.036")) * 1000)
+
+
 def slot_mm(slot=None):
     """mount height setting: travel along the clamp slots in mm (SLOT_MM env, default 0 = the lowest, stock position); the mount, fan and duct move together, hot end and bed stay"""
     return float(slot if slot is not None else os.environ.get("SLOT_MM", 0) or 0)
+
+
 def scen_key(scenario, cone_tag=None, slot=None, dx=None, inlet_dx=None, fan=None):
     """flat | cone tag, then _s<k> for a mount height other than 0, _d<dx> for a grid spacing other than 0.5 mm (DX env), _c<tag> for a cropped run (CROP_TAG env) and, for a cropped run only, _i<dx> when its inlet profile comes from a full run
     of a grid other than 0.5 mm (FULL_DX env), then _f<n> for a fan model other than 1 (FAN_MODEL env, default 2): two crops of one design that differ only in the inlet used to share a directory, and the second would have replaced the first (external review 2026-11-10)"""
-    k = "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12")); s = slot_mm(slot); d = float(dx if dx is not None else os.environ.get("DX", 0.5) or 0.5)
-    c = os.environ.get("CROP_TAG", "")                                                        # a cropped simulation (duct/geom/crop.py) has its own run directory
+    k = "flat" if scenario == "flat" else (cone_tag or os.environ.get("CONE_TAG", "cone12"))
+    s = slot_mm(slot)
+    d = float(dx if dx is not None else os.environ.get("DX", 0.5) or 0.5)
+    c = os.environ.get("CROP_TAG", "")  # a cropped simulation (duct/geom/crop.py) has its own run directory
     i = float(inlet_dx if inlet_dx is not None else os.environ.get("FULL_DX", 0.5) or 0.5) if c else 0.5
-    f = int(fan if fan is not None else os.environ.get("FAN_MODEL") or 2)                    # fan model (sim/designs.py): 1 = the old names (every result before 2026-11-10), 2 and later carry _f<n>
-    return k + ("_s%g" % s if s else "") + ("_d%g" % d if abs(d - 0.5) > 1e-9 else "") + ("_c%s" % c if c else "") + ("_i%g" % i if abs(i - 0.5) > 1e-9 else "") + ("_f%d" % f if f != 1 else "")
+    f = int(
+        fan if fan is not None else os.environ.get("FAN_MODEL") or 2
+    )  # fan model (sim/designs.py): 1 = the old names (every result before 2026-11-10), 2 and later carry _f<n>
+    return (
+        k
+        + ("_s%g" % s if s else "")
+        + ("_d%g" % d if abs(d - 0.5) > 1e-9 else "")
+        + ("_c%s" % c if c else "")
+        + ("_i%g" % i if abs(i - 0.5) > 1e-9 else "")
+        + ("_f%d" % f if f != 1 else "")
+    )
+
+
 def same_run(run_dir, nu, inlet_dx=None, fan_model=None):
     """None when a new simulation may write into run_dir, else the reason it may not: the result already there records another viscosity or another inlet grid (sim/post_v2.py writes both into the metrics), and the directory name does not carry the viscosity.
     A result from before these were recorded cannot be compared and is let through."""
     for f in ("res.metrics_v2.json", "prev.res.metrics_v2.json"):
         m = os.path.join(run_dir, f)
-        if not os.path.exists(m): continue
-        with open(m) as fh: r = json.load(fh).get("run") or {}
-        if int(r.get("fan_model") or 1) != int(fan_model if fan_model is not None else os.environ.get("FAN_MODEL") or 2): return "the result in %s was made with fan model %d, this run asks for %d" % (run_dir, int(r.get("fan_model") or 1), int(fan_model if fan_model is not None else os.environ.get("FAN_MODEL") or 2))
-        if r.get("nu") is not None and abs(float(r["nu"]) - float(nu)) > 1e-9 * max(abs(float(nu)), 1e-12) + 1e-12: return "the result in %s was made with viscosity %g, this run asks for %g" % (run_dir, r["nu"], float(nu))
-        if r.get("inlet_dx") is not None and inlet_dx is not None and abs(float(r["inlet_dx"]) - float(inlet_dx)) > 1e-9: return "the result in %s took its inlet from a %g mm run, this run asks for %g" % (run_dir, r["inlet_dx"], float(inlet_dx))
+        if not os.path.exists(m):
+            continue
+        with open(m) as fh:
+            r = json.load(fh).get("run") or {}
+        if int(r.get("fan_model") or 1) != int(
+            fan_model if fan_model is not None else os.environ.get("FAN_MODEL") or 2
+        ):
+            return "the result in %s was made with fan model %d, this run asks for %d" % (
+                run_dir,
+                int(r.get("fan_model") or 1),
+                int(fan_model if fan_model is not None else os.environ.get("FAN_MODEL") or 2),
+            )
+        if r.get("nu") is not None and abs(float(r["nu"]) - float(nu)) > 1e-9 * max(abs(float(nu)), 1e-12) + 1e-12:
+            return "the result in %s was made with viscosity %g, this run asks for %g" % (run_dir, r["nu"], float(nu))
+        if (
+            r.get("inlet_dx") is not None
+            and inlet_dx is not None
+            and abs(float(r["inlet_dx"]) - float(inlet_dx)) > 1e-9
+        ):
+            return "the result in %s took its inlet from a %g mm run, this run asks for %g" % (
+                run_dir,
+                r["inlet_dx"],
+                float(inlet_dx),
+            )
         return None
     return None
+
+
 def run_dir(name, scenario, phys_t=None, cone_tag=None, P=None, create=False):
     """duct/out/d/<id>/sim/<scenario>_<fidelity>/ of one simulation run of this design"""
-    d = os.path.join(design_dir(name, create=create, P=P), "sim", "%s_%s" % (scen_key(scenario, cone_tag), fidelity(phys_t)))
-    if create: os.makedirs(d, exist_ok=True)
+    d = os.path.join(
+        design_dir(name, create=create, P=P), "sim", "%s_%s" % (scen_key(scenario, cone_tag), fidelity(phys_t))
+    )
+    if create:
+        os.makedirs(d, exist_ok=True)
     return d
+
+
 def run_base(name, scenario, phys_t=None, cone_tag=None, P=None):
     """prefix of a run's result files (<prefix>.json, _res.npz, .metrics_v2.json): the run directory when the run is there, else the old flat runs/duct_<name>_... files (frozen designs and runs not yet migrated)"""
-    try: new = os.path.join(run_dir(name, scenario, phys_t, cone_tag, P=P), "res")
-    except Exception: new = None                                                                  # a frozen pro_like design: no base_v2 spec, no design id
-    if new and os.path.exists(new + ".json"): return new
-    old = os.path.join(ROOT, "runs/duct_%s_%s_0.5" % (name, scen_key(scenario, cone_tag, fan=1))) if scenario != "flat" else os.path.join(ROOT, "runs/duct_%s_0.5_g0.3" % name)
+    try:
+        new = os.path.join(run_dir(name, scenario, phys_t, cone_tag, P=P), "res")
+    except Exception:
+        new = None  # a frozen pro_like design: no base_v2 spec, no design id
+    if new and os.path.exists(new + ".json"):
+        return new
+    old = (
+        os.path.join(ROOT, "runs/duct_%s_%s_0.5" % (name, scen_key(scenario, cone_tag, fan=1)))
+        if scenario != "flat"
+        else os.path.join(ROOT, "runs/duct_%s_0.5_g0.3" % name)
+    )
     return old if (os.path.exists(old + ".json") or not new) else new
+
+
 def code_hash():
     h = hashlib.sha1()
-    for f in sorted(glob.glob(os.path.join(ROOT, "duct/geom/*.py"))) + [os.path.join(ROOT, p) for p in ("duct/base_v2_cq.py", "duct/pro_like_cq.py", "duct/build_stock_like.py", "duct/check_v2.py", "duct/check_duct.py", "duct/mesh_build.py", "sim/post_v2.py", "sim/duct_flow.py", "sim/designs.py")]:
+    for f in sorted(glob.glob(os.path.join(ROOT, "duct/geom/*.py"))) + [
+        os.path.join(ROOT, p)
+        for p in (
+            "duct/base_v2_cq.py",
+            "duct/pro_like_cq.py",
+            "duct/build_stock_like.py",
+            "duct/check_v2.py",
+            "duct/check_duct.py",
+            "duct/mesh_build.py",
+            "sim/post_v2.py",
+            "sim/duct_flow.py",
+            "sim/designs.py",
+        )
+    ]:
         if os.path.exists(f):
-            with open(f, "rb") as fh: h.update(fh.read())
+            with open(f, "rb") as fh:
+                h.update(fh.read())
     return h.hexdigest()[:12]
+
+
 def write_stage(d, stage, status="ok", reason=None, wall_s=None, **metrics):
     """duct/out/d/<id>/stage_<stage>.json: {stage, status ok|reject|error, reason, metrics, design_id, code_hash, time}"""
     sid = os.path.basename(os.path.abspath(d))
-    with open(os.path.join(d, "stage_%s.json" % stage), "w") as f: json.dump({"stage": stage, "status": status, "reason": reason, "design_id": sid, "code_hash": code_hash(), "time": time.strftime("%Y-%m-%d %H:%M:%S"), "wall_s": wall_s, "metrics": metrics}, f, indent=1)
+    with open(os.path.join(d, "stage_%s.json" % stage), "w") as f:
+        json.dump(
+            {
+                "stage": stage,
+                "status": status,
+                "reason": reason,
+                "design_id": sid,
+                "code_hash": code_hash(),
+                "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "wall_s": wall_s,
+                "metrics": metrics,
+            },
+            f,
+            indent=1,
+        )
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 3 and sys.argv[1] == "same-run":                                                                           # paths.py same-run <run dir> <nu> [<inlet dx>]  -> exit 1 and the reason when the directory holds a result made differently
+    if (
+        len(sys.argv) > 3 and sys.argv[1] == "same-run"
+    ):  # paths.py same-run <run dir> <nu> [<inlet dx>]  -> exit 1 and the reason when the directory holds a result made differently
         why = same_run(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else None)
-        if why: print(why); sys.exit(1)
-    elif len(sys.argv) > 3 and sys.argv[2] == "run": print(run_dir(sys.argv[1], sys.argv[3], create=True))                    # paths.py <name> run <scenario>  -> the run directory (created)
-    else: print(design_dir(sys.argv[1]))
+        if why:
+            print(why)
+            sys.exit(1)
+    elif len(sys.argv) > 3 and sys.argv[2] == "run":
+        print(
+            run_dir(sys.argv[1], sys.argv[3], create=True)
+        )  # paths.py <name> run <scenario>  -> the run directory (created)
+    else:
+        print(design_dir(sys.argv[1]))
