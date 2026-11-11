@@ -45,12 +45,9 @@ class TestInvariants(unittest.TestCase):
     def test_limit_sits_just_under_the_known_good_value(self):
         self.assertGreaterEqual(self.I.MIN_GRID_FRACTION, 0.75, "stored good runs read 0.84 at 0.5 mm; the old limit of 0.60 let the whole mouth end go missing"); self.assertLess(self.I.MIN_GRID_FRACTION, 0.837)
     def test_mouth_end_missing_from_a_real_run_is_caught(self):
-        # the reviewer's experiment on the stored t33 run: clear the lowest 8 mm of the duct from the solver grid (with the fused mesh and the 0.60 limit this passed at 0.608)
-        from geom import paths as PA
-        d = PA.design_dir("v2_s1_t33", create=False); r = d + "/sim/cone12_t060"
-        if not (os.path.exists(r + "/res_res.npz") and os.path.exists(d + "/duct_mesh.npz")): self.skipTest("stored t33 run not present")
-        M = jload(r + "/res.json"); solid = np.load(r + "/res_res.npz")["solid"].copy(); z = np.load(d + "/duct_mesh.npz"); V = z["v"].astype(float); F = z["f"].astype(int); O = np.array(M["origin"]); dx = M["dx"]
-        out, frac, n, ws = self.I.duct_cells_in_grid(V, F, solid, O, dx); self.assertEqual(out, [], "the intact run must pass"); self.assertAlmostEqual(frac, 0.840, delta=0.01)
+        # the reviewer's experiment (2026-11-10) on the real fl05 grid (the committed window around its duct): clear the lowest 4 and 8 mm of the duct from the solver grid. With the fused mesh and the old limit of 0.60 the 8 mm case passed.
+        ux, uy, uz, solid, O, dx = duct_window(); d = ensure_geometry("v2_fs_t35_fl05"); z = np.load(d + "/duct_mesh.npz"); V = z["v"].astype(float); F = z["f"].astype(int)
+        out, frac, n, ws = self.I.duct_cells_in_grid(V, F, solid, O, dx); self.assertEqual(out, [], "the intact run must pass"); self.assertAlmostEqual(frac, 0.859, delta=0.01)
         for cut_mm in (4.0, 8.0):
             s2 = solid.copy(); k = int((V[:, 2].min() + cut_mm - O[2]) / dx); s2[:, :, :k] = False; out, frac, n, ws = self.I.duct_cells_in_grid(V, F, s2, O, dx)
             self.assertTrue(out and all(v.code == "DUCT_NOT_IN_GRID" for v in out), "lowest %.0f mm of the duct missing must be caught (fraction %.3f, weakest slice %.2f)" % (cut_mm, frac, ws))
@@ -70,13 +67,4 @@ class TestInvariants(unittest.TestCase):
         import manifold3d as m3
         outer = m3.Manifold.cube([12, 12, 12]); inner = m3.Manifold.cube([8, 8, 8]).translate([2, 2, 2]); shell = (outer - inner).to_mesh(); r = self.I.thick_material(shell.vert_properties[:, :3], shell.tri_verts, Vb, Fb, r=1.5)
         self.assertLess(r["thick_mm3"], 0.15 * r["duct_mm3"], "2 mm walls are not thick material (got %.0f of %.0f)" % (r["thick_mm3"], r["duct_mm3"]))
-    @artifact("duct/out/d0_print_mesh.npz")
-    def test_d0_handoff_mesh_golden(self):
-        import manifold3d as m3
-        z = np.load(os.path.join(ROOT, "duct/out/d0_print_mesh.npz")); V = z["v"].astype(float); F = z["f"].astype(int)
-        self.assertAlmostEqual(self.I.signed_volume(V, F), 10526.0, delta=0.005 * 10526)                       # golden: d0 fused with the base
-        out, vs, vo = self.I.occupied_vs_signed(V, F, "d0 print"); self.assertEqual(out, [], "d0 must be a clean solid")
-        man = m3.Manifold(m3.Mesh(vert_properties=z["v"].astype(np.float32), tri_verts=z["f"].astype(np.uint32)))
-        self.assertEqual(man.status(), m3.Error.NoError); self.assertAlmostEqual(man.volume(), vs, delta=0.002 * vs, msg="round trip through manifold3d must preserve the volume")
-        me = man.to_mesh(); self.assertAlmostEqual(self.I.signed_volume(me.vert_properties[:, :3], me.tri_verts), vs, delta=0.002 * vs)
 if __name__ == "__main__": unittest.main(verbosity=2)

@@ -1,0 +1,5 @@
+# Tool versions for this repo (mise: https://mise.jdx.dev). `mise install` gives python and uv; scripts/setup.sh does the rest.
+# g++ with OpenMP (gcc 12 or newer, C++20) and make are needed for OpenLB and are not installed by mise: they come with the machine.
+[tools]
+python = "3.13"
+uv = "0.13.6"

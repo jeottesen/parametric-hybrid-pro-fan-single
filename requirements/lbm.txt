@@ -1,0 +1,8 @@
+# .venv-lbm: mesh, boolean, scoring, spec and most tests (no CAD kernel). Pinned to what the 2026-11 results were made with.
+numpy==2.5.4
+scipy==1.18.1
+trimesh==5.2.0
+manifold3d==3.5.4
+pymeshfix==0.18.1
+triangle==20250106        # constrained Delaunay triangulation of the loft caps (duct/geom/mesher.py)
+mapbox-earcut==2.1.0      # second opinion used only by tests/test_mesher.py

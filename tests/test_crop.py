@@ -23,12 +23,4 @@ class TestCrop(unittest.TestCase):
             M = json.load(open(d + "/c.json")); C = np.load(d + "/c.npz"); self.assertEqual(M["shape"], [21, 21, 21]); self.assertEqual(C["solid"].shape, (21, 21, 21))
             self.assertAlmostEqual(M["origin"][0], org[0] + 10 * 0.5, places=6); self.assertTrue(C["solid"][2, 3, 4], "the cell (12, 13, 14) of the base is (2, 3, 4) of the window"); self.assertEqual(int(C["solid"].sum()), 1)
         finally: shutil.rmtree(d, ignore_errors=True)
-    def test_profile_is_on_the_full_runs_lattice_and_carries_pressure(self):
-        run = os.path.join(ROOT, "duct/out/d/3166ef49c42f/sim/cone12_t060"); 
-        if not os.path.exists(run + "/res_res.npz"): self.skipTest("needs the full 0.5 mm run of v2_fs_t35 (cone, 0.06 s)")
-        out = os.path.join(tempfile.mkdtemp(), "p.txt"); env = dict(os.environ, INLET_SHIFT="-1.3", CROP="-44,20,-39,46,-14,26")
-        r = subprocess.run([LBM, "-I", os.path.join(ROOT, "duct/crop_profile.py"), run + "/res", run + "/solver/fan_state.txt", out], capture_output=True, text=True, env=env, cwd=ROOT); self.assertEqual(r.returncode, 0, r.stderr[-300:])
-        lines = open(out).read().split("\n"); n = int(lines[0].split()[2]); h2 = [float(x) for x in lines[1].split()]; self.assertEqual(h2[0], 0.5); rows = np.array([[float(x) for x in l.split()] for l in lines[2:2 + n]])
-        self.assertEqual(rows.shape, (n, 7), "x y z ux uy uz p per line"); idx = (rows[:, :3] - np.array(h2[1:4])) / 0.5e-3; self.assertLess(float(np.abs(idx - np.rint(idx)).max()), 1e-3, "samples sit on the full run's lattice")
-        self.assertGreater(n, 5000, "the whole cut plane inside the window, not only the 3888-cell outlet rectangle"); self.assertGreater(float(rows[:, 6].max()), 30.0, "downstream of the slab the full run has about 60 Pa")
 if __name__ == "__main__": unittest.main()

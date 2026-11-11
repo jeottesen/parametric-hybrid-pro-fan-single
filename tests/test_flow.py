@@ -27,15 +27,11 @@ class TestDuctFlow(unittest.TestCase):
     def test_station_outside_the_grid_is_left_out(self):
         ux, uy, uz, solid, O, dx, air, c, n = self.pipe((0, -1, 0)); r = self.DF.duct_flow(ux, uy, uz, solid, O, dx, air, [(0.2, c, n), (0.5, c + np.array([0, 500.0, 0]), n)])
         self.assertEqual([s["t"] for s in r["stations"]], [0.2]); r0 = self.DF.duct_flow(ux, uy, uz, solid, O, dx, air, [(0.5, c + np.array([0, 500.0, 0]), n)]); self.assertTrue(r0["Q_L_s"] != r0["Q_L_s"], "no station: NaN, which the mass balance refuses")
-    def test_stored_t33_run_golden(self):
-        # the review's mass balance: fan slab 0.651 L/s, duct 0.43 L/s (66 %), constant along the passage
-        from geom import paths as PA
-        d = PA.design_dir("v2_s1_t33", create=False); r = d + "/sim/cone12_t060"
-        if not (os.path.exists(r + "/res_res.npz") and os.path.exists(d + "/parts/air_mesh.npz")): self.skipTest("stored t33 run not present")
-        import base_v2_cq as b
-        with open(r + "/res.json") as f: M = json.load(f)
-        R = np.load(r + "/res_res.npz"); O = np.array(M["origin"]); dx = M["dx"]; z = np.load(d + "/parts/air_mesh.npz"); am, _, _ = self.I.raster_occupied(z["v"].astype(float), z["f"].astype(int), dx, O, R["solid"].shape)
-        P = b.resolve_placement(params("v2_s1_t33")); fr = [(t, np.asarray(b.frame_at(P, t)[0], float) + b.NOZ, b.frame_at(P, t)[1]) for t in self.DF.STATIONS]
-        q = self.DF.duct_flow(R["ux"], R["uy"], R["uz"], R["solid"], O, dx, am, fr); self.assertAlmostEqual(q["Q_L_s"], 0.427, delta=0.008); self.assertLess(q["spread"], 0.02); self.assertEqual(self.I.mass_balance(q["Q_L_s"], 0.651, q["spread"]), [])
-        self.assertLess(q["Q_L_s"] / 0.651, 0.9, "a third of the slab flow recirculates in the blower model: once the slab spans the spout this share rises and MIN_DUCT_SHARE should follow")
+    def test_stored_fl05_run_golden(self):
+        # the review's mass balance on the real fl05 field (committed window, fan model 1, 0.06 s): fan slab 0.626 L/s, duct 0.375, the same at every station
+        ux, uy, uz, solid, O, dx = duct_window(); d = ensure_geometry("v2_fs_t35_fl05"); import base_v2_cq as b
+        z = np.load(d + "/parts/air_mesh.npz"); am, _, _ = self.I.raster_occupied(z["v"].astype(float), z["f"].astype(int), dx, O, solid.shape)
+        P = b.resolve_placement(params("v2_fs_t35_fl05")); fr = [(t, np.asarray(b.frame_at(P, t)[0], float) + b.NOZ, b.frame_at(P, t)[1]) for t in self.DF.STATIONS]
+        q = self.DF.duct_flow(ux, uy, uz, solid, O, dx, am, fr); self.assertEqual(len(q["stations"]), 4); self.assertAlmostEqual(q["Q_L_s"], 0.375, delta=0.008); self.assertLess(q["spread"], 0.02); self.assertEqual(self.I.mass_balance(q["Q_L_s"], 0.626, q["spread"]), [])
+        self.assertLess(q["Q_L_s"] / 0.626, 0.7, "model 1: a third of the slab flow never enters the duct (the solver's slab figure reads high, HANDOFF 1d)")
 if __name__ == "__main__": unittest.main(verbosity=2)

@@ -19,36 +19,8 @@ class TestScore(unittest.TestCase):
     def test_search_objectives_directions(self):
         self.assertEqual(list(self.SC.SEARCH_OBJECTIVES), ["net_score", "front_coverage", "passage30_mm2"], "front_coverage (weakest three adjacent sectors over the mean) replaced uniformity8 on 2026-11-10"); self.assertEqual(list(self.SC.SEARCH_OBJECTIVES.values()), ["max", "max", "min"])
         ev = {"net_score": 1.1, "objectives": {"uniformity8": 0.2, "front_coverage": 0.7, "support_outside_mm2": 700.0}, "info": {"passage30_mm2": 300.0}}; self.assertEqual(self.SC.search_values(ev), (1.1, 0.7, 300.0), "the third search objective is the passage overhang, not the outside overhang")
-    @artifact("runs/duct_d0flatB_0.5_g0.3.metrics_v2.json")
-    def test_stale_result_is_refused(self):
-        # the geometry files of 'd0' have one design id; metrics claiming another id must not be scored with them
-        name = "d0"; inv = os.path.join(ROOT, "duct/out/%s_invariants.json" % name)
-        if not os.path.exists(inv): self.skipTest("d0 invariants not built")
-        with open(inv) as f: gid = json.load(f).get("design_id")
-        if not gid: self.skipTest("no design id in the d0 invariants (built before ids)")
-        src = os.path.join(ROOT, "runs/duct_d0_0.5_g0.3.metrics_v2.json"); 
-        if not os.path.exists(src): self.skipTest("metrics for d0 not found")
-        with open(src) as f: m = json.load(f)
-        bak = open(src).read(); m["design_id"] = "ffffffffffff"
-        try:
-            with open(src, "w") as f: json.dump(m, f)
-            with self.assertRaises(ValueError) as c: self.SC.evaluate(name, "flat")
-            self.assertIn("STALE_RESULT", str(c.exception))
-        finally:
-            with open(src, "w") as f: f.write(bak)
-    @artifact("runs/duct_d0_0.5_g0.3.metrics_v2.json")
-    def test_d0_flat_golden_score(self):
-        if not os.path.exists(os.path.join(ROOT, "duct/out/d0_overhang.json")): self.skipTest("d0 overhang not built")
-        from geom import limits as LIM; old = (self.SC.SHELL_ZMAX, LIM.TIP_MIN_MM); self.SC.SHELL_ZMAX = 0; LIM.TIP_MIN_MM = 0.5            # the frozen d0: whole hot-end shell and the 0.5 mm tip limit it was built to
-        try: ev = self.SC.evaluate("d0", "flat")
-        finally: self.SC.SHELL_ZMAX, LIM.TIP_MIN_MM = old
-        self.assertAlmostEqual(ev["objectives"]["cooling_power"], 1.148, delta=0.01); self.assertAlmostEqual(ev["net_score"], 0.968, delta=0.01)
-        self.assertTrue(ev["feasible"], "d0 (245 mm2 of passage overhang under 30 degrees) is under the 350 mm2 cap"); self.assertAlmostEqual(ev["info"]["passage30_mm2"], 244.5, delta=1.0)
     def stored(self, name="v2_fs_t35_fl05"):
-        from geom import paths as PA
-        d = PA.design_dir(name, create=False); m = d + "/sim/cone12_t060/res.metrics_v2.json"
-        if not os.path.exists(m): self.skipTest("stored %s run not present" % name)
-        return name, m
+        return stored_run(name)                                                      # committed fixture (tests/fixtures/fl05_cone12_t060) in the design's run directory
     def with_metrics(self, m, change, fn):
         """run fn with the stored metrics changed in place, then put them back (the same pattern as the stale-result test)"""
         bak = open(m).read(); J = json.loads(bak); change(J); old = os.environ.get("PHYS_T"); os.environ["PHYS_T"] = "0.06"

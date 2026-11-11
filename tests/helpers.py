@@ -11,7 +11,7 @@ def need(*mods): return unittest.skipUnless(have(*mods), "needs modules: %s (run
 def artifact(path): return unittest.skipUnless(os.path.exists(os.path.join(ROOT, path)), "artifact %s not built" % path)
 def params(name):
     with open(os.path.join(ROOT, "duct/params/%s.json" % name)) as f: return json.load(f)
-LBM = os.path.join(ROOT, ".venv-lbm/bin/python"); HERO = "/home/claude/workspace/herome-analysis/.venv/bin/python"; OPT = os.path.join(ROOT, ".venv-opt/bin/python")
+LBM = os.path.join(ROOT, ".venv-lbm/bin/python"); HERO = os.environ.get("HERO_PY") or os.path.join(ROOT, ".venv-cq/bin/python"); OPT = os.path.join(ROOT, ".venv-opt/bin/python")
 
 def design_dir(name):
     """duct/out/d/<design id>/ of a named design (geom/paths.py)"""
@@ -20,3 +20,25 @@ def design_dir(name):
 # Search-space samples with known outcomes (SS.RandomSampler(seed), placement solved): census 2026-11-09 (`duct/fold_census.py 1000 60`, after floor_blend and the wider exit height joined the space) gave 4 fold-free of 60 (7 %), so the tests pin seeds instead of hoping to draw one.
 # If a change to the path layer, the section or the search space flips any of these, the tests fail and `duct/fold_census.py` must be re-run and the seeds below replaced.
 FOLD_FREE_SEEDS = (1006, 1021, 1047, 1049); FOLDED_SEEDS = (1000, 1001, 1002)       # census 2026-11-10 (`duct/fold_census.py 1000 80`) after the search space took the blower's entry, the 0.95 mm tip clearance by floor cut and only the flat roof / slab flange: 4 of 80 fold-free (5 %)
+
+FIXTURES = os.path.join(ROOT, "tests/fixtures")
+def ensure_geometry(name):
+    """the geometry stages of a design (fit.json, overhang.json, meshes: about 20 s the first time, then cached in duct/out/d/<id>/); the scoring and flow tests read them next to a stored result"""
+    d = design_dir(name)
+    if not (os.path.exists(d + "/overhang.json") and os.path.exists(d + "/fit.json") and os.path.exists(d + "/duct_mesh.npz")):
+        r = subprocess.run([os.path.join(ROOT, "duct/quick_v2.sh"), name, "0,1", "2"], env=dict(os.environ, NO_SIM="1", SCENARIO="cone"), capture_output=True, text=True, cwd=ROOT)
+        if r.returncode != 0: raise RuntimeError("geometry stages of %s failed: %s" % (name, (r.stdout + r.stderr)[-400:]))
+    return d
+def stored_run(name="v2_fs_t35_fl05", fixture="fl05_cone12_t060"):
+    """(name, path of res.metrics_v2.json): the small result files of the committed fixture (tests/make_fixtures.py: v2_fs_t35_fl05, cone, 0.5 mm, 0.06 s, fan model 1) copied into the design's run directory, unless a run is already there. The geometry stages are built first."""
+    import shutil
+    from geom import paths as PA
+    d = ensure_geometry(name); r = PA.run_dir(name, "cone", 0.06, create=True); src = os.path.join(FIXTURES, fixture)
+    if not os.path.exists(r + "/res.json"):
+        for f in ("res.json", "res.metrics_v2.json", "res.metrics_v2_zmax22.json", "run.json"): shutil.copy(os.path.join(src, f), os.path.join(r, f))
+        os.makedirs(r + "/solver", exist_ok=True); shutil.copy(os.path.join(src, "fan_state.txt"), r + "/solver/fan_state.txt")
+    return name, r + "/res.metrics_v2.json"
+def duct_window(fixture="fl05_cone12_t060"):
+    """the velocity and solid grid around the duct of the fixture run: (ux, uy, uz lattice units, solid, origin mm, dx mm)"""
+    import numpy as np
+    z = np.load(os.path.join(FIXTURES, fixture, "duct_window.npz")); return z["ux"], z["uy"], z["uz"], z["solid"], z["origin"], float(z["dx"])

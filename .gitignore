@@ -31,3 +31,7 @@ openlb_case/stock*/tmp/
 openlb_case/stock_fan/duct_*/
 openlb_case/stock_crop/stock_crop
 openlb_case/stock_crop/make*.log
+
+# machine-specific installs and environments (scripts/setup.sh)
+/third_party/
+.venv-*/
