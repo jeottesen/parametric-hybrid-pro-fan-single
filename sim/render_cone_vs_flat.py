@@ -2,8 +2,12 @@
 Row 1: vertical section through the nozzle axis (plane x = nozzle x), speed in m/s, white = solid, cone outline in black. Row 2: top view of the band-mean speed (cells 0.2-1.3 mm from the surface) with the 3-12 mm ring and the 8 sector
 boundaries. Row 3: sector speeds (45 degrees each from +X counter-clockwise), from <base>.metrics_v2.json."""
 
-import sys, json, math, numpy as np
+import json
+import math
+import sys
+
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

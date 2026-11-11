@@ -1,10 +1,11 @@
 """Scoring and constraint tests (stdlib + json; run under .venv-lbm). Would have caught: mixed results from different builds, constraint units that cannot be compared, an infeasible design counted as feasible, a wrong exit area."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from helpers import *
-import copy, tempfile, shutil
 
 
 class TestScore(unittest.TestCase):
@@ -93,7 +94,9 @@ class TestScore(unittest.TestCase):
         self.assertTrue(ev["net_score"] > 0, "the untouched stored result scores")
         for bad in (None, "ffffffffffff"):
             with self.assertRaises(ValueError) as c:
-                self.with_metrics(m, lambda J: J.__setitem__("design_id", bad), lambda: self.SC.evaluate(name, "cone"))
+                self.with_metrics(
+                    m, lambda J, bad=bad: J.__setitem__("design_id", bad), lambda: self.SC.evaluate(name, "cone")
+                )
             self.assertIn(
                 "STALE_RESULT",
                 str(c.exception),

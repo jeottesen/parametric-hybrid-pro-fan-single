@@ -1,7 +1,11 @@
 """Slice a part in every candidate print orientation with headless Orca and rank them. usage: [ORCA_DESIGN=<name>] orient_sweep.py <label> <stl> [<stl> ...]   -> orca/out/<label>_sweep.json (with ORCA_DESIGN: duct/out/d/<id>/slice/<label>_sweep.json) + a printed table
 Orientations: world +-X/+-Y/+-Z and the fan-frame axes (ear axis = ring plate flat, fan up, fan x), from data/alt/split/cut.json."""
 
-import os, sys, json, subprocess, time
+import json
+import os
+import subprocess
+import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = os.environ.get("HERO_PY") or os.path.join(os.path.dirname(HERE), ".venv-cq/bin/python")

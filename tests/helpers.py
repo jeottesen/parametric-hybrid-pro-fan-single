@@ -1,7 +1,13 @@
 """Shared test setup. Tests are stdlib unittest (no install needed; pytest also collects them). Each file declares which venv it needs; tests/run_all.sh runs every file under the right interpreter.
 Run one file:  <venv python> -I tests/test_x.py   (the -I means the repo root is added here, not by the shell)."""
 
-import os, sys, json, unittest, importlib.util, subprocess, warnings
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import unittest
+import warnings
 
 warnings.simplefilter("ignore", ResourceWarning)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -79,9 +85,10 @@ def ensure_geometry(name):
 def stored_run(name="v2_fs_t35_fl05", fixture="fl05_cone12_t060"):
     """(name, path of res.metrics_v2.json): the small result files of the committed fixture (tests/make_fixtures.py: v2_fs_t35_fl05, cone, 0.5 mm, 0.06 s, fan model 1) copied into the design's run directory, unless a run is already there. The geometry stages are built first."""
     import shutil
+
     from geom import paths as PA
 
-    d = ensure_geometry(name)
+    ensure_geometry(name)
     r = PA.run_dir(name, "cone", 0.06, create=True)
     src = os.path.join(FIXTURES, fixture)
     if not os.path.exists(r + "/res.json"):

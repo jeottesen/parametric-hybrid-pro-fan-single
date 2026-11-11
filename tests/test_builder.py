@@ -1,21 +1,27 @@
 """Builder tests (needs cadquery, shapely: run under the herome venv). Would have caught: stale caches (id(P) keys), the folded bezier3d lofts, a builder that exits 0 without writing its parts (a swallowed line), wrong exit areas,
 search-space designs that build into invalid outlines."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
-import copy, math, shutil
+import copy
+import math
+import shutil
+
 import numpy as np
+from helpers import *
 
 
 @need("cadquery", "shapely", "numpy")
 class TestBuilder(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import base_v2_cq as b, pro_like_cq as pl
-        from geom import invariants as I, spec as S
+        import base_v2_cq as b
+        import pro_like_cq as pl
         import search_space as SS
+        from geom import invariants as I
+        from geom import spec as S
 
         cls.b, cls.pl, cls.I, cls.S, cls.SS = b, pl, I, S, SS
 
@@ -184,6 +190,7 @@ class TestBuilder(unittest.TestCase):
 
     def test_placement_cache_is_used_and_keyed_by_the_spec(self):
         import shutil
+
         from geom import paths as PA
 
         P = params("v2_cmb_c20x")
@@ -233,7 +240,6 @@ class TestBuilder(unittest.TestCase):
             self.skipTest("no design has been through the fit stage yet (run tests/test_pipeline.py first)")
 
     def test_gusset_profile_is_a_support_free_ramp(self):
-        import math
 
         P = params("v2_c20x_g50")
         ts, low, uh = self.b.gusset_profile(P)
@@ -242,8 +248,6 @@ class TestBuilder(unittest.TestCase):
         self.assertTrue(finite[0] and not finite[-1], "it covers the bend near the entry only")
         self.assertGreaterEqual(low[finite].min(), 0.0)
         self.assertAlmostEqual(low[finite].min(), 0.0, places=6)
-        i = np.where(finite)[0]
-        steep = np.diff(low[i]) / np.maximum(np.diff(ts[i]), 1e-12)
         self.assertEqual(self.b.gusset_at(params("v2_cmb_c20x"), 0.1)[0], None, "no gusset parameter, no gusset")
 
     def test_3d_wall_report(self):
@@ -490,7 +494,10 @@ class TestFeasible(unittest.TestCase):
             self.assertNotEqual(self.D3.feasible(params(n))[0], [], n)
 
     def test_archive_entries_are_still_feasible(self):
-        import json, random, search_space as SS
+        import json
+        import random
+
+        import search_space as SS
 
         A = json.load(open(os.path.join(ROOT, "duct/feasible_archive.json")))
         self.assertGreater(len(A), 1000)

@@ -1,8 +1,11 @@
 """Render a part in its print frame (bed = grey plane, up = +Z), faces coloured by overhang: red = outside overhang < 45 deg, orange = passage overhang < 45 deg, blue = overhang < 30 deg only shown darker, grey = fine.
 usage (herome venv): python -I duct/render_orient.py <label> <stl> <up x,y,z> <out.png> [air.stl|none]   (same rotation as orca/slice.py and duct/overhang_check.py)"""
 
-import sys, numpy as np, trimesh
+import sys
+
 import matplotlib
+import numpy as np
+import trimesh
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

@@ -1,19 +1,23 @@
 """Renders for the finished candidates: (1) part only (base + duct) from 8 sides, (2) assembly (part + V6 + fan + bed plane) from 6 sides, (3) bed-layer airflow slices (z = 0.75, 1.75, 3.25 mm above the bed) for the Pro, BB Dual and every candidate. All in the nozzle frame, +Y = fan side, front of the printer = -Y (assumed).
 usage: python -I duct/render_all.py <name> ...   -> <design dir>/renders/{part_views,assembly_views}.png (frozen d0-d4: duct/out/<name>_*.png) and runs/layer_slices_compare.png (flat-bed slices of the newest run of each design: 0.06 s, else 0.036 s)"""
 
-import os, sys, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 os.chdir(ROOT)
 sys.path.insert(0, "sim")
-import numpy as np, trimesh
 import matplotlib
+import numpy as np
+import trimesh
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-from designs import DESIGNS, load_parts, fan_frame
+
+from designs import DESIGNS, fan_frame, load_parts
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from geom import paths as PA

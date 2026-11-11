@@ -1,12 +1,17 @@
 """Spec validation, identity and the search space (stdlib only). Would have caught: the stale `name` field (NAME_MISMATCH), typo'd / inert / mode-invalid keys, knife-edge exit lips, search specs that cannot be built."""
 
-import copy, os, glob, json, unittest
-import sys, os
+import copy
+import glob
+import json
+import os
+import sys
+import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
-from geom import spec as S
+from helpers import *  # noqa: E402  (must come before the repo imports below)
+
 import search_space as SS
+from geom import spec as S
 
 
 class TestSpec(unittest.TestCase):
@@ -174,10 +179,10 @@ class TestSearchSpace(unittest.TestCase):
                 self.assertTrue(lo - 1e-9 <= t[k] <= hi + 1e-9, "warm start %s outside the range of %s" % (t[k], k))
 
             class Fixed:  # the sampler interface answering with the warm-start values
-                def suggest_float(self, name, lo, hi):
+                def suggest_float(self, name, lo, hi, t=t):
                     return t[name]
 
-                def suggest_categorical(self, name, ch):
+                def suggest_categorical(self, name, ch, t=t):
                     return t.get(name, ch[0])
 
             P = SS.build_spec("t", *SS.suggest(Fixed()))
@@ -197,6 +202,7 @@ from geom.spec import SpecError as SPEC_ERR
 class TestLiftMode(unittest.TestCase):
     def test_path_lift_values_and_identity(self):
         import copy
+
         from geom import spec as SPEC
 
         P = params("v2_s1_t33")
@@ -220,7 +226,8 @@ class TestLiftMode(unittest.TestCase):
 
     def test_search_designs_use_the_floor_cut(self):
         import search_space as SS
-        from geom import limits as LIM, duct3d as D3
+        from geom import duct3d as D3
+        from geom import limits as LIM
 
         self.assertTrue(
             D3.unsupported(params("v2_d0_flat")) and D3.unsupported(params("v2_s1_t33")),

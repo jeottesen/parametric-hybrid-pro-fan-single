@@ -8,14 +8,22 @@ Two workers on the 4 cores (cores 0,1 and 2,3): <total_trials> counts ALL trials
 Chunked (background tasks die after 2 h): each call continues the same study (duct/out/search_v2.db); the sampler seed changes per chunk so a restart does not replay the same random start-up trials. A trial's spec is kept in duct/out/search/<study>/<name>.json
 (a copy is in duct/params/ only while the pipeline runs); a design is identified by spec.design_id. Nothing here runs by itself; the first call is the owner's decision."""
 
-import os, sys, json, subprocess, shutil, glob, time
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import contextlib
+
 import optuna
 import search_space as SS
-from geom import spec as SPEC, paths as PA
+from geom import paths as PA
+from geom import spec as SPEC
 
 STAGE = sys.argv[1] if len(sys.argv) > 1 else "geometry"
 TOTAL = int(sys.argv[2]) if len(sys.argv) > 2 else 40
@@ -49,10 +57,8 @@ def clean(name):
     if os.path.exists("duct/params/%s.json" % name):
         D = PA.design_dir(name, create=False)
         owner = None
-        try:
+        with contextlib.suppress(Exception):
             owner = json.load(open(D + "/spec.json")).get("name")
-        except Exception:
-            pass
         AR.prune(name, scratch_only=(owner != name))
         os.remove("duct/params/%s.json" % name)
 

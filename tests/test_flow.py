@@ -1,12 +1,14 @@
 """Duct-flow measure and mass balance (numpy, scipy: run under .venv-lbm). Synthetic pipes with a known flow, plus the stored t33 run. Would have caught: a flow guard built on the fan slab's figure while a third of it
 never entered the duct, and a duct with a piece missing whose result still looked valid (external review 2026-11-10)."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
 import math
+
 import numpy as np
+from helpers import *
 
 
 @need("numpy", "scipy")

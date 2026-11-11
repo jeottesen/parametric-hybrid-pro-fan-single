@@ -1,6 +1,11 @@
 """Cooling-fan designs to compare. Each: STL directory (assembly frame, from scripts/extract_head.py), optional second V6, fan outlet direction."""
 
-import glob, os, sys, numpy as np, trimesh
+import glob
+import os
+import sys
+
+import numpy as np
+import trimesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 HYB = dict(
@@ -102,7 +107,23 @@ def load_parts(d):
 # The fan model (both assemblies) is a solid 40.4 x 40.4 x 20 block in its own frame: x,y across the face, z = thickness 0..20. Its air exits through the notch below the block's -y face
 # (face at y = -17, notch walls to y = -20, open for x -19..9). The simulated air inlet is a one-cell layer just outside that face; flow goes along local -y.
 
-from blower import *  # the measured spout, the base cut plane, the fan models (no dependencies, so the search can import them)
+# the measured spout, the base cut plane and the fan models live in blower.py (no dependencies, so the search can import them);
+# re-exported here because the pipeline scripts import them from `designs`
+from blower import (  # noqa: F401
+    BASE_CUT_Y,
+    FAN_SLAB,
+    OUT_FACE_Y,
+    OUT_X,
+    OUT_Z,
+    SPOUT_END_Y,
+    SPOUT_WALL,
+    SPOUT_X_LO,
+    SPOUT_Z,
+    duct_entry,
+    fan_model,
+    fan_slab,
+    spout_x_hi,
+)
 
 
 def fan_frame(D):

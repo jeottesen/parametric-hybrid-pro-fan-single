@@ -4,7 +4,10 @@ Source: duct/out/d/<fl05 id>/sim/cone12_t060 (v2_fs_t35_fl05, cone, 0.5 mm, 0.06
   duct_window.npz                                                                    ux uy uz (float32, lattice units) and solid of the grid cut to the duct's bounding box plus 3 mm, with its origin and dx: the part of the field the duct-flow measure and the duct-in-grid guard read
 Regenerating needs the stored run (SCENARIO=cone PHYS_T=0.06 FAN_MODEL=1 duct/quick_v2.sh v2_fs_t35_fl05) or the fixtures already in git."""
 
-import os, sys, json, shutil
+import json
+import os
+import shutil
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))

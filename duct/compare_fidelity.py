@@ -2,7 +2,11 @@
 Reads the 0.06 s metrics backed up in designs/split_duct_v0/evidence/refold_t006/ and the current (0.036 s) run directories for the four designs of REFOLD_BATCH.md; prints per scenario the rank order and Kendall tau of net score, cooling power, 8-sector uniformity, hot-end wash and Q,
 the mean relative bias of 0.036 against 0.06, and the wall time of the solver runs (from <run directory>/solver/status.txt; the cleanup keeps it)."""
 
-import os, sys, json, itertools, re
+import itertools
+import json
+import os
+import re
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -46,7 +50,7 @@ def wall(run):
 
 
 out = {}
-for scen, suffix, runsuf in (("flat", "_0.5_g0.3", ""), ("cone", "_cone12_0.5", "_cone12")):
+for scen, suffix, _runsuf in (("flat", "_0.5_g0.3", ""), ("cone", "_cone12_0.5", "_cone12")):
     old = {
         n: metrics(load("designs/split_duct_v0/evidence/refold_t006/duct_%s%s.metrics_v2.json" % (n, suffix)))
         for n in NAMES

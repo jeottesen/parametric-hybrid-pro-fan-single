@@ -4,7 +4,9 @@ usage (herome venv, needs CadQuery):  python -I duct/repair_spec.py <values.json
          python -I duct/repair_spec.py --anchors <first_seed> <n> <out.json>   draws n designs (RandomSampler seeds), keeps the fold-free ones as anchors
 The anchors (duct/fold_anchors.json) are values of designs that fold-free under the CURRENT builder and search space: re-make them whenever the path layer, the sections or the space change (the tests check that every anchor is still fold-free)."""
 
-import os, sys, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))

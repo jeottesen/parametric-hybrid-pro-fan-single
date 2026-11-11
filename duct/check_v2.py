@@ -4,16 +4,18 @@ smallest inner dimension >= 3 mm; exit area; roof rise range. With --ref: air/ou
 With --variants: builds one in-memory variant per feature (superellipse, wall profile, exit lip, contraction exponent, smooth loft, smooth flange, floor fillet, waypoint, exit aim, roll, teardrop on bezier3d) and checks each.
 Exit status 1 if any check fails."""
 
-import sys, os, json, math
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 os.chdir(ROOT)
-import numpy as np
-from shapely.geometry import Polygon
 import base_v2_cq as b
+import numpy as np
 from geom import invariants as INV
+from shapely.geometry import Polygon
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 ref = sys.argv[sys.argv.index("--ref") + 1] if "--ref" in sys.argv else None
@@ -201,7 +203,6 @@ if "--variants" in sys.argv:
     os.environ["ALLOW_FOLD"] = (
         ""  # folds are reported as REJECTED designs (aggressive settings the check refuses), not as code failures; anything else failing is a failure
     )
-    import io, contextlib
 
     res = {}
     rejected = []
@@ -231,6 +232,6 @@ if "--variants" in sys.argv:
     sys.exit(1 if bad else 0)
 from geom import spec as SPEC
 
-ok_all = all([check(nm, SPEC.load_spec("duct/params/%s.json" % nm), ref) for nm in args])
+ok_all = all(check(nm, SPEC.load_spec("duct/params/%s.json" % nm), ref) for nm in args)
 print("ALL OK" if ok_all else "FAILED")
 sys.exit(0 if ok_all else 1)

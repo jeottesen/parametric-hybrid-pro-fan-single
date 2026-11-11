@@ -1,7 +1,13 @@
 """Slope test pieces for the Orca support-angle convention (DESIGN.md R5.2). usage (lbm venv): python -I duct/overhang_tests.py <outdir>
 Each piece: a 10 mm wide lean-to whose underside slopes theta degrees from horizontal (theta = 25, 40, 50), sitting on the bed."""
 
-import sys, os, math, numpy as np, trimesh, manifold3d as m3
+import math
+import os
+import sys
+
+import manifold3d as m3
+import numpy as np
+import trimesh
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)

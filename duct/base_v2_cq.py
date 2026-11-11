@@ -14,7 +14,12 @@ they do not yet reduce passage overhang (d0: 345 mm2 at 45 deg flat, 365 gable, 
 Params JSON: see duct/params/v2_*.json. Coordinates: nozzle frame = assembly minus NOZ. Roof side is -u (checked at build time; print-up must lie in the section's u axis within roll).
 usage: python -I duct/base_v2_cq.py duct/params/<name>.json -> duct/out/<name>_parts/{outer,air,fins}.stl (assembly frame) + marker 'assembly_frame' (same layout as pro_like_cq.py, so build_stock_like.py / quick_stock.sh work unchanged)"""
 
-import sys, os, json, math, hashlib
+import hashlib
+import json
+import math
+import os
+import sys
+
 import numpy as np
 
 try:
@@ -23,7 +28,8 @@ except ImportError:
     cq = None
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pro_like_cq import NOZ, RF, fan_pose as _fan_pose, smooth, bez, dbez, loft
+from pro_like_cq import NOZ, RF, bez, dbez, loft, smooth
+from pro_like_cq import fan_pose as _fan_pose
 
 _FP = []
 
@@ -266,12 +272,12 @@ def _frames3d(P, N=800):
             if fr
             else 0.0
         )
-        from scipy.ndimage import maximum_filter1d, gaussian_filter1d
+        from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 
         sig = 3.0
         ds0 = np.linalg.norm(np.diff(H, axis=0), axis=1).mean()
         win = int(3 * sig / ds0) | 1
-        for it in range(
+        for _it in range(
             0 if cut_mode else 5
         ):  # FROZEN whole-path lift (designs built before 2026-11-10 keep their shape and id): each pass filters the previous pass's SMOOTHED lift again, so the raised
             Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]
@@ -303,7 +309,7 @@ def _frames3d(P, N=800):
         ramp = (
             x_ * x_ * (3 - 2 * x_)
         )  # so the entry stays on the blower and the path keeps its tangents (a local lift of the path folds the flange stations)
-        for it in range(3):
+        for _it in range(3):
             short = np.maximum(0.0, zreq - lowest(Hl, Us, Sd, cut + ccut))
             if short.max() <= LIFT_TOL / 2:
                 break
@@ -860,8 +866,9 @@ def _block_points():
     if os.path.exists(f):
         return np.load(f)
     sys.path.insert(0, os.path.join(ROOT, "sim"))
-    from designs import DESIGNS, load_parts
     import trimesh
+
+    from designs import DESIGNS, load_parts
 
     parts = load_parts(dict(DESIGNS["stock_owner7_s0"]))["v6"]
     hb = [m for m in parts if 3000 < abs(m.volume) < 3300][0]
@@ -923,7 +930,8 @@ def resolve_placement(P, cache=True):
     if not pl:
         return P
     import copy
-    from geom import paths as PA, spec as SP
+
+    from geom import paths as PA
 
     D = PA.design_dir(P["name"], P=P) if cache else None
     cf = os.path.join(D, "placement.json") if cache else None

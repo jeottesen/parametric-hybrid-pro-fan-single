@@ -1,19 +1,21 @@
 """Direct ruled-loft mesher (needs numpy, trimesh, manifold3d: run under .venv-lbm; the CadQuery comparison lives in test_builder.py). Would have caught: cap triangulations that leave T-junctions, inverted shells, outlines with different vertex counts,
 non-convex (ear) caps, disagreement with the geometry the design describes."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
 import numpy as np
+from helpers import *
 
 
 @need("numpy", "trimesh", "manifold3d")
 class TestMesher(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from geom import mesher as M, invariants as I
         import manifold3d as m3
+        from geom import invariants as I
+        from geom import mesher as M
 
         cls.M, cls.I, cls.m3 = M, I, m3
 
@@ -115,7 +117,8 @@ class TestMesher(unittest.TestCase):
 
     @need("mapbox_earcut", "triangle")
     def test_cap_triangulation_matches_an_independent_engine(self):
-        import mapbox_earcut, base_v2_cq as b
+        import base_v2_cq as b
+        import mapbox_earcut
 
         def area(P):
             return 0.5 * (np.dot(P[:, 0], np.roll(P[:, 1], -1)) - np.dot(P[:, 1], np.roll(P[:, 0], -1)))
@@ -150,7 +153,8 @@ class TestMesher(unittest.TestCase):
         self.assertEqual(len(set(np.array(T).ravel())), 5, "if it does not raise it must still use every vertex")
 
     def test_sampled_designs_mesh_cleanly(self):
-        import search_space as SS, base_v2_cq as b
+        import base_v2_cq as b
+        import search_space as SS
 
         for seed in FOLD_FREE_SEEDS[:3]:
             P = b.resolve_placement(SS.sample_spec("m%d" % seed, SS.RandomSampler(seed)))

@@ -1,7 +1,9 @@
 """Geometry facts for one part (bounding box, volume, hole sizes and spacings). Same facts as split_step.py writes, plus: cylinders under 1.5 mm are ignored
 (mesh / texture artefacts, they only cluttered the hole lists)."""
 
-import itertools, collections
+import collections
+import itertools
+
 import numpy as np
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.GeomAbs import GeomAbs_Cylinder

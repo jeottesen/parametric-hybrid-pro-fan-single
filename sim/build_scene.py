@@ -4,7 +4,9 @@ Bodies are surface-sampled into a 0.4*dx-spaced point cloud (chunked), solid bod
 the fan is a solid block, and a one-cell velocity-inlet layer is carved just under the fan's outlet face, flowing along the outlet direction.
 Same volumetric flow for every design (Q = 3 m/s x 476 mm2 in the earlier runs)."""
 
-import os, sys, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -12,9 +14,11 @@ os.chdir(os.path.dirname(HERE))
 import memcap
 
 memcap.apply()
-import numpy as np, trimesh
+import numpy as np
+import trimesh
 from scipy import ndimage
-from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, OUT_X, OUT_Z
+
+from designs import DESIGNS, OUT_FACE_Y, OUT_X, OUT_Z, fan_frame, load_parts
 
 name, DX = sys.argv[1], float(sys.argv[2])
 GAP = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3

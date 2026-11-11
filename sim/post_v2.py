@@ -15,7 +15,11 @@ surface profile from the nozzle axis (flat: s = horizontal radius). SURFACE BAND
   Q, dP            from fan_state.txt (last line: Q L/s, dP Pa) when given
 Speeds in m/s with the project's 75 m/s per lattice unit scale (relative numbers; the bed/cone no-slip layer lowers the lowest cells, so compare designs, not absolutes)."""
 
-import sys, os, json, math, argparse
+import argparse
+import json
+import math
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -129,8 +133,9 @@ out["sector_cp06"] = sp6
 out["uniformity8"] = float(np.nanmin(ss) / np.nanmax(ss)) if np.nanmax(ss) > 0 else 0.0
 out["uniformity8_cp06"] = float(np.nanmin(sp6) / np.nanmax(sp6)) if np.nanmax(sp6) > 0 else 0.0
 # nozzle wash: shell around the V6 nozzle, heat break and heater block (fluid cells within WASH_MM of their surface)
-from designs import DESIGNS, load_parts
 import trimesh
+
+from designs import DESIGNS, load_parts
 
 P = load_parts(dict(DESIGNS[a.design]))
 surf = {i: trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in (0, 1, 2, 3)}
@@ -247,7 +252,8 @@ if "fan" in out:
 if (
     a.air_mesh and a.spec and os.path.exists(a.air_mesh)
 ):  # flow the duct really carries (the fan figure is the slab's): stations along the path, frames from the builder
-    import base_v2_cq as _b, duct_flow as DF
+    import base_v2_cq as _b
+    import duct_flow as DF
 
     P_ = _b.resolve_placement(json.load(open(a.spec)))
     fr = [(t, np.asarray(_b.frame_at(P_, t)[0], float) + _b.NOZ + SHIFT, _b.frame_at(P_, t)[1]) for t in DF.STATIONS]
@@ -283,7 +289,7 @@ if os.environ.get("STAGE_DIR"):
         os.environ["STAGE_DIR"],
         "sim_post",
         "invalid" if viol else "ok",
-        reason=",".join(sorted(set(v.code for v in viol))) or None,
+        reason=",".join(sorted({v.code for v in viol})) or None,
         band_mean_speed=out["band_mean_speed"],
         cooling_power_06=out["cooling_power_0.6"],
         uniformity8=out["uniformity8"],

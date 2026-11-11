@@ -2,15 +2,19 @@
 The base is a fixed INPUT of every build (boolean, fit, plate height), so it is tracked in data/ and not kept in the ignored duct/out/ (it was until 2026-11-10).
 usage (lbm venv): python -I duct/make_stock_base.py"""
 
-import os, sys
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 os.chdir(ROOT)
-import numpy as np, trimesh, manifold3d as m3
+import manifold3d as m3
+import numpy as np
+import trimesh
 from pymeshfix import MeshFix
-from designs import DESIGNS, load_parts, fan_frame, BASE_CUT_Y
+
+from designs import BASE_CUT_Y, DESIGNS, fan_frame, load_parts
 
 D = DESIGNS["stock_owner7_s0"]
 P = load_parts(D)

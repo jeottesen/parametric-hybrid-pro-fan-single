@@ -1,16 +1,20 @@
 """Quick renders of a duct design: base+duct with the nozzle/V6 and fan for context. usage: python -I duct/render_duct.py <name> -> duct/out/<name>_views.png (iso, side, front, from below / bed view)"""
 
-import os, sys, json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 os.chdir(ROOT)
 sys.path.insert(0, "sim")
-import numpy as np, trimesh, matplotlib
+import matplotlib
+import numpy as np
+import trimesh
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
 from designs import DESIGNS, load_parts
 
 name = sys.argv[1]

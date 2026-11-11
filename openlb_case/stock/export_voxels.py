@@ -1,7 +1,11 @@
 """Write the voxel geometry of a finished numba-solver run for the OpenLB case: <out>/geom.bin (uint8, C order x,y,z: 0 fluid, 1 solid, 2 inlet) and <out>/geom.txt.
 usage: python -I export_voxels.py <runs/design_dx_gap base> <outdir> ; the inlet speed is Q / area with the same imposed flow as the numba runs (1.428 L/s over the 27 x 18 mm outlet)."""
 
-import sys, json, os, numpy as np
+import json
+import os
+import sys
+
+import numpy as np
 
 base, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)

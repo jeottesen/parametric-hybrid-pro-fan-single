@@ -2,7 +2,13 @@
 usage: python3 orca/slice.py <label> <stl> [<stl> ...] [--up x,y,z] [--no-support] [--out orca/out | --design <name>]
 --up: the direction that should point up on the build plate (default: as modelled). Several STLs are unioned into one object file first (base + duct)."""
 
-import os, sys, json, re, subprocess, argparse, math
+import argparse
+import json
+import math
+import os
+import re
+import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = "/home/claude/workspace/third_party/orca-2.4.2"
@@ -30,7 +36,8 @@ if a.design:
     from geom import paths as PA
 
     a.out = PA.slice_dir(a.design, create=True)
-import numpy as np, trimesh
+import numpy as np
+import trimesh
 
 os.makedirs(a.out, exist_ok=True)
 work = os.path.join(a.out, a.label)

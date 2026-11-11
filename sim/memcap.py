@@ -10,7 +10,9 @@ chunk()   : number of items per chunk so that a temporary of `bytes_per_item` st
 peak_gb() : peak resident memory of this process so far.
 """
 
-import os, resource, sys
+import os
+import resource
+import sys
 
 
 def cap_gb():

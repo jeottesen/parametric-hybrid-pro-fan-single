@@ -4,23 +4,27 @@ usage (herome venv, has matplotlib, trimesh, shapely): python -I duct/render_com
      <out_prefix>_silhouettes.png  the two ducts projected onto the side (y-z), top (x-y) and front (x-z) planes, one over the other, with the hot end and the bed
 Nozzle frame mm (x, y, z from the nozzle tip), +Y = fan side, front of the printer = -Y. A duct STL is read from the design directory (duct.stl) or, for the frozen designs d0-d4, from duct/out/<name>.stl."""
 
-import os, sys, json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 sys.path.insert(0, HERE)
-import numpy as np, trimesh
 import matplotlib
+import numpy as np
+import trimesh
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt, matplotlib.colors
+import matplotlib.colors
+import matplotlib.pyplot as plt
+from geom import paths as PA
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
+
 from designs import DESIGNS, load_parts
-from geom import paths as PA
 
 A, B, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 NOZ = np.array([325.88, -258.65, 458.45])

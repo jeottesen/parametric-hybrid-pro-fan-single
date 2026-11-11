@@ -1,9 +1,11 @@
 """Standard airflow renders: bed view (XY, 1.3 mm above the bed), side view (YZ through the nozzle, looking along X), front view (XZ through the nozzle, looking along Y).
 Same windows (nozzle +-45 mm, bed to bed+45 mm) and colour scale for every design. usage: render_flow.py out_prefix  <base1> <base2> ...   (base = runs/<design>_<dx>_g<gap>)"""
 
-import sys, os, json
-import numpy as np
+import json
+import sys
+
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

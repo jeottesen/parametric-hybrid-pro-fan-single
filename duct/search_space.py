@@ -4,14 +4,20 @@ Design rules (DESIGN_REVIEW_opus.md, D2/D3): conditional parameters exist only w
 (lip_r = frac x (floor_wall - 1.0), so a knife edge cannot be sampled), the path mode is bezier3d with an exit aim. Base design: v2_cmb_c20x.
 `suggest(x)` takes anything with suggest_float(name, lo, hi) and suggest_categorical(name, choices): an Optuna trial, or RandomSampler below."""
 
-import os, sys, json, copy, math, random
+import copy
+import json
+import math
+import os
+import random
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 import blower as BL
-from geom import spec as SPEC, limits as LIM
+from geom import limits as LIM
+from geom import spec as SPEC
 
 BASE_NAME = "v2_cmb_c20x"
 SPACE = {

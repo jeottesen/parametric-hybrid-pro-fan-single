@@ -1,12 +1,15 @@
 """Fold census of the search space: draws N designs with search_space.RandomSampler, solves the exit placement and runs the fold predictor.
 usage (herome venv): python -I duct/fold_census.py <first_seed> <n>   -> fold-free share, the fold-free seeds (for tests/helpers.py FOLD_FREE_SEEDS), and a few folded ones. Re-run it whenever the path layer, the sections or the search space change."""
 
-import sys, os, time
+import os
+import sys
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import search_space as SS, base_v2_cq as B
+import base_v2_cq as B
+import search_space as SS
 from geom import invariants as I
 
 s0, n = int(sys.argv[1]), int(sys.argv[2])

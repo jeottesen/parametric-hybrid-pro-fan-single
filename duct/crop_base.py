@@ -1,7 +1,9 @@
 """Crop a base grid (runs/<design>_<DX>_g0.3 or the cone base runs/<design>_<tag>_<DX>) to a window, for the post-processing of a cropped simulation.
 usage (lbm venv): python -I duct/crop_base.py <base prefix> "<x0,x1,y0,y1,z0,z1>" <out prefix>     (spec: see duct/geom/crop.py). Arrays with the grid shape are sliced, origin and shape in the json follow; everything else is copied."""
 
-import os, sys, json
+import json
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np

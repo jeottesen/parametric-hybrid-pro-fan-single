@@ -2,7 +2,10 @@
 Path in the nozzle frame (origin on the nozzle axis at the tip): a cubic Bezier in the y-z plane from the entry centre to the exit centre; x moves smoothly from the entry x to the exit x. Section axes: side = -x, u = the path normal rotated +90 deg about x, n = flow.
 usage: python -I duct/pro_like_cq.py duct/params/<name>.json -> duct/out/<name>_parts/{outer,air,fins}.stl (assembly frame) + marker file 'assembly_frame'"""
 
-import sys, os, json
+import json
+import os
+import sys
+
 import numpy as np
 
 try:

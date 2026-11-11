@@ -17,7 +17,7 @@ def triangulate_cap(P2):
     try:
         r = triangle.triangulate({"vertices": P2, "segments": seg}, "p")
     except Exception as e:
-        raise ValueError("cap triangulation failed (duplicate points or a self-intersecting outline?): %s" % e)
+        raise ValueError("cap triangulation failed (duplicate points or a self-intersecting outline?): %s" % e) from e
     if len(r["vertices"]) != n:
         raise ValueError(
             "cap triangulation added %d points: the cap would not match the strips" % (len(r["vertices"]) - n)
@@ -52,7 +52,7 @@ def ruled_loft(outlines, sub=4):
     n = len(O0[0])
     if any(len(o) != n for o in O0):
         raise ValueError(
-            "ruled loft needs the same vertex count at every station (got %s)" % sorted(set(len(o) for o in O0))
+            "ruled loft needs the same vertex count at every station (got %s)" % sorted({len(o) for o in O0})
         )
     O = []
     for s_ in range(len(O0) - 1):

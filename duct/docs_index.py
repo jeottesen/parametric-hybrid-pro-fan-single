@@ -11,7 +11,10 @@ usage: python -I duct/docs_index.py write      -> designs/INDEX.md (a table of e
        python -I duct/docs_index.py verify     -> checks: front-matter present and valid, designs exist, data paths exist, supersedes/superseded_by point to reports and agree, images named in the text exist, a current report is not superseded
 exit code 1 when verify finds a problem."""
 
-import os, sys, re, glob
+import glob
+import os
+import re
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 BASE = os.path.join(ROOT, "designs/split_duct_v0")

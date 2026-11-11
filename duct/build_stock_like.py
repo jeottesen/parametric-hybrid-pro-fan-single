@@ -2,14 +2,18 @@
 usage (lbm venv): python -I duct/build_stock_like.py <name>            -> duct/out/<name>.stl (duct only) and <name>_print.stl (base + duct, ONE part)   [frozen flat layout, used by quick_stock.sh]
        python -I duct/build_stock_like.py <name> --dir D     -> D/duct.stl, D/print.stl (+ _mesh.npz, invariants.json, stage_bool.json); parts read from D/parts (exact *_mesh.npz preferred over STL)   [duct/geom/paths.py layout, used by quick_v2.sh]"""
 
-import os, sys
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 os.chdir(ROOT)
-import numpy as np, trimesh, manifold3d as m3
+import manifold3d as m3
+import numpy as np
+import trimesh
 from pymeshfix import MeshFix
+
 from designs import DESIGNS, fan_frame
 
 sys.path.insert(0, os.path.join(HERE))
@@ -163,7 +167,7 @@ for v in VIOL:
     print("INVARIANT VIOLATION %s: %s" % (v.code, v.message))
 print(
     "invariants: %s"
-    % ("all hold" if not VIOL else "%d violation(s): %s" % (len(VIOL), ", ".join(sorted(set(v.code for v in VIOL)))))
+    % ("all hold" if not VIOL else "%d violation(s): %s" % (len(VIOL), ", ".join(sorted({v.code for v in VIOL}))))
 )
 if DIR:
     from geom import paths as _PA
@@ -172,7 +176,7 @@ if DIR:
         DIR,
         "bool",
         "reject" if VIOL else "ok",
-        reason=",".join(sorted(set(v.code for v in VIOL))) or None,
+        reason=",".join(sorted({v.code for v in VIOL})) or None,
         wall_s=round(_time.time() - _T0, 2),
         duct_mm3=MET["duct_mm3"],
         print_mm3=MET["print_mm3"],

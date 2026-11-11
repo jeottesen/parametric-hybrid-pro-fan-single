@@ -11,7 +11,12 @@ Layout of a design directory:
 Frozen legacy designs (d0 to d4 ...) keep the old flat files duct/out/<name>_*; art() finds either.
 usage: python -I duct/geom/paths.py <name>   -> prints the design directory (creates it)"""
 
-import os, sys, json, time, hashlib, glob
+import glob
+import hashlib
+import json
+import os
+import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))

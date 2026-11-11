@@ -2,7 +2,11 @@
 (300 draws 2026-11-10: 9 fold-free, 2 of those pass the check stage). usage: python -I duct/feasible_archive.py <seed> <minutes> <out.json> [<in.json> ...]   (the in files seed the archive: earlier archives, fold_anchors.json)
 Each entry: {"v", "c", "numbers"}. Mutation: every continuous parameter moves by N(0, SIGMA x range), clipped to the space; 20 % of draws are fresh random designs so the archive does not collapse onto one region."""
 
-import os, sys, json, time, random
+import json
+import os
+import random
+import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -35,7 +39,6 @@ def main():
             if "numbers" in e or "v" in e:
                 arch.append({"v": e["v"], "c": e["c"], "numbers": e.get("numbers")})
     t_end = time.time() + 60 * minutes
-    k = 0
     while time.time() < t_end:
         if not arch or rnd.random() < 0.2:
             v, c = SS.suggest(SS.RandomSampler(rnd.randrange(10**9)))

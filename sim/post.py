@@ -1,16 +1,18 @@
 """Metrics and maps for one run. usage: python -I sim/post.py runs/<design>_<dx>_g<gap>   (reads <base>.json and <base>_res.npz)
 Speeds in m/s use the earlier runs' scale: 75 m/s per lattice unit (3 m/s through 476 mm2 = the 'same flow' for every design). Relative numbers only."""
 
-import sys, os, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import memcap
 
 memcap.apply()
+import matplotlib
 import numpy as np
 from scipy import ndimage
-import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -105,7 +107,7 @@ nxx, nyy = M["nozzles"][0]
 bx = (
     ((np.abs(X - nxx) <= hw)[:, None, None])
     & ((np.abs(Y - nyy) <= hw)[None, :, None])
-    & ((Z >= zlo) & (Z <= zhi))[None, None, :]
+    & ((zlo <= Z) & (zhi >= Z))[None, None, :]
     & ~solid
 )
 spd = np.sqrt(ux**2 + uy**2 + uz**2) * S

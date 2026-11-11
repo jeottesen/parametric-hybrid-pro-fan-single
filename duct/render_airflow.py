@@ -1,19 +1,23 @@
 """Airflow comparison from more angles for the Pro, BB Dual and the candidates: (A) 3D streamlines from the mean velocity field (seeded in the fast air near the nozzle, integrated both ways) over translucent geometry, 5 viewpoints; (B) vertical sections across the jet: YZ planes at x = -8, 0, +8 and XZ planes at y = +6, +14 mm from the nozzle axis.
 All in the nozzle frame (z from the tip; bed at -0.3), same colour scale (0-6 m/s). usage: python -I duct/render_airflow.py d0 d1 ... -> runs/airflow_streamlines_compare.png, runs/airflow_sections_compare.png"""
 
-import os, sys, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 os.chdir(ROOT)
 sys.path.insert(0, "sim")
-import numpy as np, trimesh
 import matplotlib
+import numpy as np
+import trimesh
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection, Line3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 from scipy.interpolate import RegularGridInterpolator
+
 from designs import DESIGNS, load_parts
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -110,7 +114,7 @@ VIEWS = [
 ]
 fig = plt.figure(figsize=(21, 4.2 * len(rows)))
 cm = plt.cm.viridis
-for r, (lab, b) in enumerate(rows):
+for r, (lab, _b) in enumerate(rows):
     key = "BB Dual" if lab.startswith("BB Dual") else lab
     body, v6 = geometry(lab if not lab.startswith("BB Dual") else "BB Dual")
     F = FIELDS[lab]
@@ -134,7 +138,7 @@ for r, (lab, b) in enumerate(rows):
                 )
             )
         segs, cols = [], []
-        for pts, sgn in LINES[lab]:
+        for pts, _sgn in LINES[lab]:
             spd = np.array([np.linalg.norm([f(p[None])[0] for f in F["itp"]]) for p in pts])
             segs.extend(np.stack([pts[:-1], pts[1:]], axis=1))
             cols.extend(cm(np.clip(spd[:-1] / 6.0, 0, 1)))
@@ -156,7 +160,7 @@ plt.close()
 print("wrote runs/airflow_streamlines_compare.png")
 planes = [("YZ", "x", -8.0), ("YZ", "x", 0.0), ("YZ", "x", 8.0), ("XZ", "y", 6.0), ("XZ", "y", 14.0)]
 fig, axs = plt.subplots(len(rows), len(planes), figsize=(19, 2.55 * len(rows)))
-for r, (lab, b) in enumerate(rows):
+for r, (lab, _b) in enumerate(rows):
     F = FIELDS[lab]
     for c, (kind, ax_, off) in enumerate(planes):
         ax = axs[r, c]

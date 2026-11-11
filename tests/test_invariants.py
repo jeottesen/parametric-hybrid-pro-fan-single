@@ -1,11 +1,12 @@
 """Mesh invariants (needs numpy, trimesh, manifold3d, scipy: run under .venv-lbm). Synthetic meshes with known answers, plus the real d0 hand-off mesh. Would have caught: folded lofts hiding in a plausible signed volume,
 silent data loss in boolean results, a duct missing from the solver grid, an unloaded-fan result accepted as valid."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
 import numpy as np
+from helpers import *
 
 
 def jload(p):

@@ -1,11 +1,16 @@
 """Crop window tests (numpy only; run under .venv-lbm). Would have caught: a window that is off by a cell between the base grid and the fluid-domain build (the solver then maps the dump onto the wrong cells), a cropped base that keeps the old shape or origin,
 a profile file that is not on the full run's lattice."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
-import tempfile, shutil, subprocess, json
+from helpers import *  # noqa: E402  (must come before the repo imports below)
+import json
+import shutil
+import subprocess
+import tempfile
+
 import numpy as np
 from geom import crop as CR
 

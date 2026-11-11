@@ -2,7 +2,10 @@
 parts/outer.stl, air.stl (for tools such as the overhang check), parts/assembly_frame, mesh.json (volumes, triangle counts, even-odd check) and stage_mesh.json. Runs in the lbm venv (no CadQuery). The spec must validate (duct/geom/spec.py).
 usage: python -I duct/mesh_build.py <name>      (CadQuery remains available for STEP export and for smooth_loft designs: python -I duct/base_v2_cq.py)"""
 
-import os, sys, json, time
+import json
+import os
+import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -10,7 +13,10 @@ os.chdir(ROOT)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 import numpy as np
-from geom import spec as SPEC, mesher as M, paths as PA, invariants as I
+from geom import invariants as I
+from geom import mesher as M
+from geom import paths as PA
+from geom import spec as SPEC
 
 name = sys.argv[1]
 t0 = time.time()
@@ -55,7 +61,7 @@ PA.write_stage(
     D,
     "mesh",
     "reject" if viol else "ok",
-    reason=",".join(sorted(set(v.code for v in viol))) or None,
+    reason=",".join(sorted({v.code for v in viol})) or None,
     wall_s=round(time.time() - t0, 2),
     **{k: v["signed_mm3"] for k, v in info.items()},
 )

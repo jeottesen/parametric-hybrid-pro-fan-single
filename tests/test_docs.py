@@ -1,10 +1,13 @@
 """Write-up index and link-check tests (stdlib only). Would have caught: a report that cites a design, data file or image that no longer exists, a current report that was superseded, a supersedes link that is not mirrored. Mutations run on a copy of the reports."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
-import tempfile, shutil
+from helpers import *  # noqa: E402  (must come before the repo imports below)
+import shutil
+import tempfile
+
 import docs_index as DI
 
 

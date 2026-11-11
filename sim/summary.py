@@ -1,6 +1,9 @@
 """One line per run (probe box, flow, pressure drop, sector speeds): runs/summary.tsv. usage: python -I sim/summary.py [glob]"""
 
-import glob, json, os, sys
+import glob
+import json
+import os
+import sys
 
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 rows = []

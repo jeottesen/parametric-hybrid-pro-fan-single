@@ -1,12 +1,16 @@
 """Render the support material Orca actually generated: part mesh (grey, translucent) + support extrusion moves from the G-code (red = support, orange = support interface).
 usage (herome venv): python -I duct/render_supports.py <orca/out/dir> <title> <out.png>"""
 
-import sys, os, re, numpy as np, trimesh
+import os
+import re
+import sys
+
 import matplotlib
+import trimesh
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection, Line3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
 d, title, out = sys.argv[1:4]
 gc = [f for f in os.listdir(d) if f.endswith(".gcode")][0]

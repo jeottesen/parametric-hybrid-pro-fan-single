@@ -2,7 +2,9 @@
 usage (lbm venv): python -I duct/compare_crop.py <name> <flat|cone> <window tag> [PHYS_T=0.06] [DX of the cropped run, default 0.5] [shell zmax mm]
 Prints the headline metrics of both, the relative difference, and the largest sector-speed difference; exit code 1 when a headline metric differs by more than 3 % (net score, cooling power, hot-end ratio) or the uniformity by more than 0.02."""
 
-import os, sys, json
+import json
+import os
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 os.chdir(ROOT)

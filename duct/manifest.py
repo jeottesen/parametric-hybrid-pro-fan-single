@@ -2,12 +2,17 @@
 -> duct/out/<name>_<scenario>_manifest.json: design id and spec hash, the spec itself, builder/code hash (a hash of duct/geom, base_v2_cq.py, build_stock_like.py), per-stage status (present / missing), the stage JSONs, and the sim metrics with their design id.
 A manifest whose sim design id differs from the geometry design id is marked stale."""
 
-import os, sys, json, glob, hashlib, time
+import glob
+import json
+import os
+import sys
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from geom import spec as SPEC, paths as PA
+from geom import paths as PA
+from geom import spec as SPEC
 
 
 def jload(p):

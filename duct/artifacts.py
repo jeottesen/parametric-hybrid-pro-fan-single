@@ -9,12 +9,22 @@ usage (any venv): python -I duct/artifacts.py <command>
   migrate [--apply]                 move the old flat runs/duct_<v2 name>_* files into run directories (DRY RUN unless --apply)
 Only files a classification below names are ever removed; an unknown file is `keep`."""
 
-import os, sys, re, json, glob, time, shutil, fnmatch
+import fnmatch
+import glob
+import json
+import os
+import re
+import shutil
+import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
-from geom import paths as PA, spec as SPEC
+import contextlib
+
+from geom import paths as PA
+from geom import spec as SPEC
 
 RUN_RULES = [
     ("fluid/*", "scratch"),
@@ -95,7 +105,7 @@ def stamp(name, scenario):
     did = os.path.basename(os.path.dirname(os.path.dirname(R)))
     tag, fid = os.path.basename(R).rsplit("_", 1)
     files = {}
-    for dp, dn, fn in os.walk(R):
+    for dp, _dn, fn in os.walk(R):
         for n in fn:
             rel = os.path.relpath(os.path.join(dp, n), R)
             if rel != "run.json":
@@ -166,10 +176,8 @@ def cmd_list(name=None):
             reg += sum(n for _, c, n in e if c == "regenerable")
             scr += sum(n for _, c, n in e if c == "scratch")
         nm = ""
-        try:
+        with contextlib.suppress(Exception):
             nm = json.load(open(os.path.join(d, "spec.json"))).get("name", "")
-        except Exception:
-            pass
         if name and name != nm:
             continue
         print(
@@ -296,19 +304,18 @@ def cmd_migrate(apply):
                     shutil.move(f, os.path.join(dst, "res" + rel))
                 moved += 1
             print("%s %s -> %s" % ("moved" if apply else "would move", base, os.path.relpath(dst, ROOT)))
-            if apply:
-                if fid == "legacy":
-                    json.dump(
-                        {
-                            "design_id": did,
-                            "name": name,
-                            "scenario": scen,
-                            "fidelity": "legacy",
-                            "note": "migrated from runs/; simulated time not recorded (settled 0.06 s or unknown)",
-                        },
-                        open(os.path.join(dst, "run.json"), "w"),
-                        indent=1,
-                    )
+            if apply and fid == "legacy":
+                json.dump(
+                    {
+                        "design_id": did,
+                        "name": name,
+                        "scenario": scen,
+                        "fidelity": "legacy",
+                        "note": "migrated from runs/; simulated time not recorded (settled 0.06 s or unknown)",
+                    },
+                    open(os.path.join(dst, "run.json"), "w"),
+                    indent=1,
+                )
     if apply:
         for d in designs():
             for r in runs_of(d):

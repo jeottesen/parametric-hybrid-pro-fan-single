@@ -6,8 +6,13 @@ convention: slope angle from the horizontal below which support is generated; la
 Each overhang triangle is classed PASSAGE (lies on the air solid duct/out/<name>_parts/air.stl, so support there could not be removed) or OUTSIDE.
 The pass/fail rule of designs/split_duct_v0/DESIGN.md R5.2: passage area at 45 deg must be 0 (hard), outside area is the objective (minimise)."""
 
-import os, sys, json, argparse
-import numpy as np, trimesh
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+import trimesh
 from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))

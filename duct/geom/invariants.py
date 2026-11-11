@@ -3,8 +3,10 @@ Codes: BELOW_PLATE (a duct vertex lower than the base plate in the print frame),
        DUCT_NOT_IN_GRID (the duct, or a slice of it, is not in the solid the CFD sees), SIM_NO_FAN (no usable fan flow / pressure), MASS_BALANCE (the duct does not carry the fan's flow, or not the same flow along its length), SIM_UNLOADED (fan ran unloaded: the geometry has a leak or a missing duct).
 Thresholds are module constants so one place changes them."""
 
-import os, sys, math
+import math
+import os
 from collections import namedtuple
+
 import numpy as np
 
 Violation = namedtuple("Violation", "code message")
@@ -118,7 +120,6 @@ def raster_occupied(V, F, dx=0.4, origin=None, shape=None):
         for ii, jj in zip(*np.nonzero(inside)):
             cols.setdefault((i0 + ii, j0 + jj), []).append(z[ii, jj])
     mask = np.zeros(shape, bool)
-    occ = 0.0
     odd = 0
     zc = origin[2] + (np.arange(nz) + 0.5) * dx
     for (i, j), zl in cols.items():

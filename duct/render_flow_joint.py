@@ -3,20 +3,25 @@ usage: python -I duct/render_flow_joint.py <name> [<run dir name>=cone12_f2_t060
 airflow.png: speed (m/s, 0-6) with streamlines in the vertical plane through the nozzle, the vertical plane through the mouth centre, and the horizontal plane 0.5 mm above the tip; outlines of the duct+base (orange) and the hot end (blue). Nozzle frame mm (z above the tip, +Y = fan side, front of the printer = -Y).
 joint.png: the blower spout (grey) meeting the duct (orange) and the base (tan), in the FAN frame (y = flow direction out of the blower, spout ends at y = -20.0, the duct starts at -20.5): speed along the flow in the plane x = -5 through the middle, and across the flow at y = -19.0 (inside the spout), -20.25 (the gap between spout end and base cut) and -21.5 (inside the duct entry)."""
 
-import os, sys, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 os.chdir(ROOT)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
-import numpy as np, trimesh, matplotlib
+import matplotlib
+import numpy as np
+import trimesh
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from scipy.ndimage import map_coordinates
-from designs import DESIGNS, load_parts, fan_frame
 from geom import paths as PA
+from scipy.ndimage import map_coordinates
+
+from designs import DESIGNS, fan_frame, load_parts
 
 name = sys.argv[1]
 run = sys.argv[2] if len(sys.argv) > 2 else "cone12_f2_t060"
@@ -68,7 +73,7 @@ cm = matplotlib.colormaps["inferno"].copy()
 cm.set_bad("#9aa3ad")
 # ------------------------------------------------------------------ airflow (nozzle frame)
 fig, axs = plt.subplots(1, 3, figsize=(21, 6.4))
-wm = trimesh.util.concatenate([m for m in P["v6"]])
+wm = trimesh.util.concatenate(list(P["v6"]))
 ex = json.load(open(D + "/spec.json"))["exit"]["x_center"]
 for ax, (xw, title) in zip(
     axs[:2],

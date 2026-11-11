@@ -7,7 +7,10 @@ net_score = cooling_power - WASH_WEIGHT x (mean speed^0.6 on the hot-end shell b
 CONSTRAINTS (value = amount over the limit, <= 0 feasible; `constraints_norm` divides by a scale so they are comparable): passage_overhang30_mm2 <= PASSAGE30_CAP (350; the truly flat ceilings, also an objective), Q >= 0.6 L/s, clearance >= 3.0 mm, duct >= 0.9 mm above the tip (duct/geom/limits.py),
 exit area >= 40 mm2; optional: passage_overhang45_mm2 <= PASSAGE_TOL, hotend_wash <= WASH_LIMIT, thick_duct_mm3 <= MAX_THICK_MM3; and result_invalid (unloaded fan or duct missing from the solver grid) = 1."""
 
-import os, sys, json, re
+import json
+import os
+import re
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 os.chdir(ROOT)

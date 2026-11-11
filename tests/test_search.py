@@ -1,10 +1,12 @@
 """Search driver tests (needs optuna: run under .venv-opt). Would have caught: restarting a chunk replaying the same random start-up trials (fixed seed), rejects counted as feasible, reasons lost."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
 import tempfile
+
+from helpers import *
 
 
 @need("optuna")
@@ -52,7 +54,6 @@ class TestSearch(unittest.TestCase):
         src = inspect.getsource(self.SV.stopper)
         self.assertIn("get_trials", src, "the stop rule counts every trial of the study, running ones included")
         self.assertIn("TOTAL", src)
-        study = self.toy_study()
         T = type(
             "S",
             (),
@@ -111,7 +112,9 @@ class TestSearch(unittest.TestCase):
         )
 
     def test_baseline_trial_is_first_and_resume_does_not_replay(self):
-        import search_space as SS, tempfile
+        import tempfile
+
+        import search_space as SS
 
         db = "sqlite:///%s/toy.db" % tempfile.mkdtemp()
         s1 = self.toy_study(0, db, "resume")
@@ -125,16 +128,15 @@ class TestSearch(unittest.TestCase):
             "roof and flange are fixed since 2026-11-10 (flat, slab): not dimensions of the search",
         )
         self.assertIn("flange_smooth", s1.trials[0].params)
-        first_chunk = [round(t.params["exit_w"], 6) for t in s1.trials[1:4]]
         s2 = self.toy_study(len(s1.trials), db, "resume")
         s2.optimize(self.toy_objective, n_trials=3)
         self.assertEqual(len(s2.trials), 7, "the second chunk continues the stored study")
-        s3 = self.toy_study(0, tempfile.mkdtemp() and "sqlite:///%s/toy2.db" % tempfile.mkdtemp(), "fresh")
+        s3 = self.toy_study(0, "sqlite:///%s/toy2.db" % tempfile.mkdtemp(), "fresh")
         s3.optimize(self.toy_objective, n_trials=4)
         replay = [round(t.params["exit_w"], 6) for t in s3.trials[1:4]]
         self.assertNotEqual(
             [round(t.params["exit_w"], 6) for t in s2.trials[4:7]],
-            replay + [],
+            replay,
             "the resumed chunk must draw different random trials than a fresh start",
         )
 

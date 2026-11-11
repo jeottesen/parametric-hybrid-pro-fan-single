@@ -1,7 +1,11 @@
 """Cheap CPU lattice-Boltzmann (D3Q19, BGK) airflow test. Velocity inlet at the blower outlet, open sides, bounce-back solids.
 Strongly under-resolved and artificially viscous: only a qualitative look at where the air goes."""
 
-import numpy as np, sys, time, os
+import os
+import sys
+import time
+
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import memcap

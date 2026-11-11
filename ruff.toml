@@ -18,7 +18,11 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-"tests/*" = ["F403", "F405"]    # `from helpers import *` is the shared test setup (paths, venvs, skip decorators)
+"tests/*" = [
+    "F403",  # `from helpers import *` is the shared test setup (paths, venvs, skip decorators)
+    "F405",
+    "I001",  # import ORDER matters in tests: helpers.py puts the repo folders on sys.path, so it is imported before the repo modules
+]
 
 [format]
 quote-style = "double"

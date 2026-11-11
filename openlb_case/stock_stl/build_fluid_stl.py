@@ -5,15 +5,21 @@ Scenario B (env SCENARIO=cone; BED_DROP 12 mm, CONE_SLOPE 45 deg, CONE_TOP_R 2.5
 and a truncated cone stands on the lowered bed with its flat top (radius CONE_TOP_R) at the usual 0.3 mm under the tip. Needs runs/<design>_cone<drop>_0.5.json from openlb_case/stock_stl/make_cone_base.py for the post-processing.
 Needs the lbmpy venv (trimesh, manifold3d, pymeshfix)."""
 
-import os, sys, json, math
+import json
+import math
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 os.chdir(ROOT)
-import numpy as np, trimesh, manifold3d as m3
+import manifold3d as m3
+import numpy as np
+import trimesh
 from pymeshfix import MeshFix
-from designs import DESIGNS, load_parts, fan_frame, OUT_FACE_Y, fan_slab, fan_model
+
+from designs import DESIGNS, OUT_FACE_Y, fan_frame, fan_model, fan_slab, load_parts
 
 OUT_X, OUT_Z = fan_slab()  # the actuator slab's box for FAN_MODEL (sim/designs.py; default 2 = the whole spout section)
 out = sys.argv[1]

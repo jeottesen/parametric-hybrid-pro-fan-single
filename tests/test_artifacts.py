@@ -1,12 +1,15 @@
 """Artifact layout and clean-up tests (stdlib only; run under .venv-lbm). Would have caught: a clean-up pattern that also matched the current designs' grids (2026-11-08), a trial that shares a design directory with a reference design deleting its grids, results read from the wrong fidelity.
 Works on a temporary directory; the real duct/out is only read."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
-import glob, re, tempfile
-import tempfile, shutil, json
+from helpers import *  # noqa: E402  (must come before the repo imports below)
+import json
+import shutil
+import tempfile
+
 import artifacts as AR
 from geom import paths as PA
 

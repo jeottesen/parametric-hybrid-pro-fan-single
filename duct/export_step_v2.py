@@ -2,17 +2,22 @@
 usage (herome venv, CadQuery): python -I duct/export_step_v2.py <name> <outdir>   -> <outdir>/<name>_duct_only.step, <outdir>/<name>_print_part.step
 Checks before writing: solids valid, one solid, and the B-rep volumes against the meshes the simulations used (duct.stl, print.stl of the design directory) within 1.5 %: the mesh pipeline and the B-rep builder are two implementations of the same part."""
 
-import os, sys, json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 os.chdir(ROOT)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
-import numpy as np, cadquery as cq, trimesh
 import base_v2_cq
-from designs import DESIGNS, fan_frame, BASE_CUT_Y
-from geom import paths as PA, spec as SPEC
+import cadquery as cq
+import numpy as np
+import trimesh
+from geom import paths as PA
+from geom import spec as SPEC
+
+from designs import BASE_CUT_Y, DESIGNS, fan_frame
 
 name, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)

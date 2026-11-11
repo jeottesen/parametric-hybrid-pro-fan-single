@@ -1,7 +1,9 @@
 """Base files for the cone scenario (scenario B, see build_fluid_stl.py): runs/<design>_cone<drop>_0.5.{json,npz} = the flat-bed base padded downwards by `drop` mm, so postprocess.py can map the OpenLB dump onto the taller grid.
 Adds the scenario description to the json (used by sim/post_v2.py). usage: python -I make_cone_base.py [design=stock_owner7_s0] [drop=12] [slope=45] [top_r=2.5] [tag=cone<drop>]   (tag names the files, e.g. spire12 for a thin 75 deg spire)"""
 
-import os, sys, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))

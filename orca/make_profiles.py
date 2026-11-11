@@ -1,7 +1,10 @@
 """Flatten Orca's bundled generic presets and apply orca/bigbox_params.json -> orca/profiles/{machine,process,filament}.json (self-contained, no 'inherits').
 usage: python3 orca/make_profiles.py [orca root = /home/claude/workspace/third_party/orca-2.4.2/squashfs-root]"""
 
-import json, os, sys, glob
+import glob
+import json
+import os
+import sys
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/workspace/third_party/orca-2.4.2/squashfs-root"
 HERE = os.path.dirname(os.path.abspath(__file__))

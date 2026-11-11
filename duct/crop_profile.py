@@ -2,14 +2,17 @@
 usage (herome or lbm venv): python -I duct/crop_profile.py <full run prefix, e.g. <run dir>/res> <full run fan_state.txt> <out file>
 Output: line 1 'Q_L_s dP_Pa count', line 2 'dx_mm ox oy oz' (the full run's grid spacing and origin, m), then one line per slab cell 'x y z ux uy uz p' (m, m/s, Pa gauge: both velocity and pressure of the full run are imposed, so the cropped run sees the same boundary data). OpenLB nodes sit at origin + i dx. The profile (and Q) belong to the design they were taken from."""
 
-import os, sys, json
+import json
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 os.chdir(ROOT)
 import numpy as np
-from designs import DESIGNS, fan_frame, OUT_FACE_Y, fan_slab
+
+from designs import DESIGNS, OUT_FACE_Y, fan_frame, fan_slab
 
 OUT_X, OUT_Z = fan_slab()
 run, fan_state, out = sys.argv[1:4]

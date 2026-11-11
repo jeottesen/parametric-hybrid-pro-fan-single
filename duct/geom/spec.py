@@ -3,7 +3,9 @@ load_spec(path) / validate(P) raise SpecError(code, message); codes: NAME_MISMAT
 design_id(P) = sha1 of the canonical spec without name / note (floats rounded to 1e-6), so two files with the same geometry have the same id and any change of geometry changes it.
 The builders still read defaults with .get(); this module only validates and identifies (defaults are documented in designs/split_duct_v0/BASE_V2_PARAMS.md)."""
 
-import os, json, hashlib, math
+import hashlib
+import json
+import os
 
 SPEC_CODES = ("NAME_MISMATCH", "UNKNOWN_KEY", "MISSING", "RANGE", "MODE_INVALID")
 
@@ -159,7 +161,6 @@ def validate(P, expect_name=None):
         if P.get("path", {}).get("mode", "legacy") != "bezier3d":
             raise SpecError("MODE_INVALID", "exit.place needs path.mode bezier3d (the legacy path is frozen)")
     mode = P.get("path", {}).get("mode", "legacy")
-    builder = P.get("builder")
     if mode not in ("legacy", "bezier3d"):
         raise SpecError("MODE_INVALID", "path.mode must be legacy or bezier3d, got %r" % mode)
     if _get(P, ("path", "lift")) not in (None, "floor_cut"):

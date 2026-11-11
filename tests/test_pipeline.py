@@ -1,11 +1,13 @@
 """End-to-end geometry pipeline (stdlib only; runs the real scripts under their own venvs; about 1.5 minutes, no sims). Would have caught: the duct silently missing from the CFD geometry (twice), a builder that wrote nothing,
 invariant violations not stopping a run, outputs that disagree with the golden numbers."""
 
-import sys, os
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import *
 import re
+
+from helpers import *
 
 OLD_TIP = {
     "TIP_MIN_MM": "0.5"

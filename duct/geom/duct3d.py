@@ -8,15 +8,18 @@ refuses the rest, and checks the build against the spec.
   built_vs_spec(P) -> {"entry_offset_mm", "mouth_offset_mm", "mouth_cut_mm", "entry_vs_blower_mm"}; assert_built(P) raises ValueError when the entry or the mouth is not where the spec puts it
 Fixed geometry comes from named constants: the blower's spout and the base cut plane (sim/blower.py), the fit limits (geom/limits.py)."""
 
-import os, sys
+import os
+import sys
+
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "duct"))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
-from geom import spec as SPEC, limits as LIM
 import blower as BL
+
+from geom import spec as SPEC
 
 ENTRY_TOL, MOUTH_TOL = 0.02, 0.15  # mm, as duct/check_v2.py
 
@@ -134,6 +137,7 @@ def feasible(P):
     """the geometry gates of duct/check_v2.py that need no solid (about a second): fold-free loft, smallest passage dimension, 3D wall thickness, entry and mouth where the spec puts them. Returns (failures, numbers); failures empty = the design passes the check stage's rules
     (the check stage also builds the solids and tests that the air outline lies inside the outer one; the fit stage then tests clash, heater-block clearance and tip clearance)"""
     import base_v2_cq as b
+
     from geom import invariants as INV
 
     SPEC.validate(P)

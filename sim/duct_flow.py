@@ -28,7 +28,7 @@ def passage_flow(ux, uy, uz, fluid, origin, dx, centre, normal, half_mm=1.5, rad
     ax = [origin[k] + (np.arange(lo[k], hi[k]) + 0.5) * dx - c[k] for k in range(3)]
     X, Y, Z = np.meshgrid(*ax, indexing="ij")
     s = X * n[0] + Y * n[1] + Z * n[2]
-    sel = fluid[sl] & (np.abs(s) < half_mm) & (X * X + Y * Y + Z * Z <= radius_mm**2)
+    sel = fluid[sl] & (np.abs(s) < half_mm) & (radius_mm**2 >= X * X + Y * Y + Z * Z)
     m = int(sel.sum())
     if m == 0:
         return float("nan"), 0

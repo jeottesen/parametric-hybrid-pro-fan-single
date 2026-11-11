@@ -1,7 +1,13 @@
 """Turn the OpenLB VTK dumps (time average of the last quarter) into the same *_res.npz layout as the numba solver, so sim/post.py gives identical metrics (sector speeds, probe box, plenum pressure).
 usage: postprocess.py <run dir with tmp/vtkData> <numba base, e.g. runs/stock_owner7_s0_0.5_g0.3> <new base, e.g. runs/openlb_stock_owner7_s0>"""
 
-import sys, glob, json, shutil, os, numpy as np
+import glob
+import json
+import os
+import shutil
+import sys
+
+import numpy as np
 import vtk
 from vtk.util.numpy_support import vtk_to_numpy
 
