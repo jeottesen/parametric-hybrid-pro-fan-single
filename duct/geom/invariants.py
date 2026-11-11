@@ -13,7 +13,7 @@ BALANCE_TOL = 0.005              # duct = outer - air
 FUSE_TOL = 0.002                 # print = base + duct - overlap
 MIN_BOND_MM3 = float(os.environ.get("MIN_BOND_MM3", 5.0))          # volume shared by the duct and the base (the bond)
 SLIVER_MAX_MM3 = 0.1
-MIN_DUCT_SHARE, MAX_FLOW_SPREAD = {1: 0.50, 2: 0.85}, 0.05         # duct flow over fan-slab flow by fan model (sim/designs.py), and (max - min) / median of the duct flow between measuring stations. Fan model 1, stored runs: share 0.58 to 0.67 (a third of the slab flow recirculates inside the blower model), spread under 0.01. Fan model 2 drives the whole spout section, so the share should be near 1: 0.85 is a first limit, NOT yet calibrated on a run
+MIN_DUCT_SHARE, MAX_FLOW_SPREAD = {1: 0.50, 2: 0.55}, 0.05         # duct flow over fan-slab flow by fan model (sim/designs.py), and (max - min) / median of the duct flow between measuring stations. Fan model 1, stored runs: share 0.58 to 0.67 (a third of the slab flow recirculates inside the blower model), spread under 0.01. Fan model 2 (fl05, 0.036 s, 2026-11-10): share 0.70, spread 0.010. The share is NOT near 1 although the whole spout section is driven and no air is lost: the solver's slab figure (mean speed over the 1 mm force slab) reads about 45 % above the flow every section carries, see HANDOFF 1d
 Q_MAX_VALID, DP_MIN_VALID = 1.3, 30.0                            # unloaded-fan signature of a duct that is missing or leaking: Q about 1.4 L/s at about 21 Pa (a closed duct of this family runs at 0.8 to 1.0 L/s at 50 to 60 Pa)
 
 # ---------------------------------------------------------------- 1. before the loft

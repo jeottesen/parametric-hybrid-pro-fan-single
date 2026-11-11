@@ -56,7 +56,7 @@ class TestInvariants(unittest.TestCase):
             self.assertTrue(out and all(v.code == "DUCT_NOT_IN_GRID" for v in out), "lowest %.0f mm of the duct missing must be caught (fraction %.3f, weakest slice %.2f)" % (cut_mm, frac, ws))
     def test_mass_balance(self):
         self.assertEqual(self.I.mass_balance(0.43, 0.65, 0.008), [], "fan model 1: two thirds of the slab flow, stations within 1 %")
-        self.assertEqual(self.I.mass_balance(0.43, 0.65, 0.008, self.I.MIN_DUCT_SHARE[2])[0].code, "MASS_BALANCE", "fan model 2 drives the whole spout: two thirds would be a leak"); self.assertEqual(self.I.mass_balance(0.62, 0.65, 0.008, self.I.MIN_DUCT_SHARE[2]), [])
+        self.assertEqual(self.I.mass_balance(0.383, 0.551, 0.010, self.I.MIN_DUCT_SHARE[2]), [], "fan model 2, the settled fl05 run: share 0.70"); self.assertEqual(self.I.mass_balance(0.25, 0.551, 0.010, self.I.MIN_DUCT_SHARE[2])[0].code, "MASS_BALANCE")
         self.assertEqual(self.I.mass_balance(0.20, 0.65, 0.01)[0].code, "MASS_BALANCE"); self.assertEqual(self.I.mass_balance(0.43, 0.65, 0.20)[0].code, "MASS_BALANCE", "stations that disagree: a leak between them")
         self.assertEqual(self.I.mass_balance(float("nan"), 0.65, 0.0)[0].code, "MASS_BALANCE"); self.assertEqual(self.I.mass_balance(0.43, 0.65, float("nan"))[0].code, "MASS_BALANCE")
     def test_one_body_rule(self):
