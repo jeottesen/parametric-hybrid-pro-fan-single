@@ -1,13 +1,17 @@
 """Fit check of a parametric duct STL against the fixed assembly: overlap volume with the V6 parts, the base, the fan housing and the bed; also compares to the original BB Dual duct.
 usage: python -I duct/check_duct.py duct/out/<name>.stl"""
 
-import os, sys
+import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 os.chdir(ROOT)
-import numpy as np, trimesh, manifold3d as m3
+import manifold3d as m3
+import numpy as np
+import trimesh
+
 from designs import DESIGNS, load_parts
 
 
@@ -68,7 +72,9 @@ from scipy.spatial import cKDTree
 hb = [m for m in P["v6"] if 3000 < abs(m.volume) < 3300]
 hb = hb[0] if hb else P["v6"][0]
 nz = min(P["v6"], key=lambda m: abs(m.volume))
-S = lambda m, n: trimesh.sample.sample_surface(m, n)[0]
+S = lambda m, n: trimesh.sample.sample_surface(m, n, seed=0)[
+    0
+]  # seeded: the same design gives the same clearance every run (it varied by about 0.02 mm)
 dp = S(d, 150000)
 c_hb = cKDTree(S(hb, 60000)).query(dp)[0].min()
 c_nz = cKDTree(S(nz, 20000)).query(dp)[0].min()
