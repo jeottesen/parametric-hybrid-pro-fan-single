@@ -7,64 +7,165 @@ refuses the rest, and checks the build against the spec.
   frames(P, t), section(P, t, air), stations(P), shells(P)   the builder's functions for a live spec
   built_vs_spec(P) -> {"entry_offset_mm", "mouth_offset_mm", "mouth_cut_mm", "entry_vs_blower_mm"}; assert_built(P) raises ValueError when the entry or the mouth is not where the spec puts it
 Fixed geometry comes from named constants: the blower's spout and the base cut plane (sim/blower.py), the fit limits (geom/limits.py)."""
-import os, sys
+
+import os
+import sys
+
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..")); sys.path.insert(0, os.path.join(ROOT, "duct")); sys.path.insert(0, os.path.join(ROOT, "sim"))
-from geom import spec as SPEC, limits as LIM
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "duct"))
+sys.path.insert(0, os.path.join(ROOT, "sim"))
 import blower as BL
-ENTRY_TOL, MOUTH_TOL = 0.02, 0.15                # mm, as duct/check_v2.py
+
+from geom import spec as SPEC
+
+ENTRY_TOL, MOUTH_TOL = 0.02, 0.15  # mm, as duct/check_v2.py
+
+
 def unsupported(P):
-    pa = P.get("path", {}); S = P.get("section", {}); F = P.get("flange", {}); out = []
-    if pa.get("mode") != "bezier3d": out.append("path.mode %r (the legacy path is frozen)" % pa.get("mode", "legacy"))
-    if pa.get("lift") != "floor_cut": out.append("no path.lift floor_cut (the frozen whole-path lift moves the entry and the mouth)")
-    if (pa.get("waypoint") or {}).get("on"): out.append("path.waypoint")
-    if S.get("roll_deg"): out.append("section.roll_deg")
-    if (S.get("roof") or {}).get("style", "flat") != "flat": out.append("roof style %s" % S["roof"]["style"])
+    pa = P.get("path", {})
+    S = P.get("section", {})
+    F = P.get("flange", {})
+    out = []
+    if pa.get("mode") != "bezier3d":
+        out.append("path.mode %r (the legacy path is frozen)" % pa.get("mode", "legacy"))
+    if pa.get("lift") != "floor_cut":
+        out.append("no path.lift floor_cut (the frozen whole-path lift moves the entry and the mouth)")
+    if (pa.get("waypoint") or {}).get("on"):
+        out.append("path.waypoint")
+    if S.get("roll_deg"):
+        out.append("section.roll_deg")
+    if (S.get("roof") or {}).get("style", "flat") != "flat":
+        out.append("roof style %s" % S["roof"]["style"])
     for k in ("ears", "gusset"):
-        if F.get(k): out.append("flange.%s" % k)
-    if P.get("wall_profile"): out.append("wall_profile")
-    if (P.get("splitter") or {}).get("count"): out.append("splitter")
-    if P.get("smooth_loft"): out.append("smooth_loft")
-    if P.get("floor_ramp"): out.append("floor_ramp")
+        if F.get(k):
+            out.append("flange.%s" % k)
+    if P.get("wall_profile"):
+        out.append("wall_profile")
+    if (P.get("splitter") or {}).get("count"):
+        out.append("splitter")
+    if P.get("smooth_loft"):
+        out.append("smooth_loft")
+    if P.get("floor_ramp"):
+        out.append("floor_ramp")
     return out
+
+
 def require_live(P):
-    SPEC.validate(P); bad = unsupported(P)
-    if bad: raise SPEC.SpecError("MODE_INVALID", "outside the simulated builder surface (duct/geom/duct3d.py): " + "; ".join(bad))
+    SPEC.validate(P)
+    bad = unsupported(P)
+    if bad:
+        raise SPEC.SpecError(
+            "MODE_INVALID", "outside the simulated builder surface (duct/geom/duct3d.py): " + "; ".join(bad)
+        )
     return P
+
+
 def _b():
-    import base_v2_cq as b; return b
-def resolve(P): return _b().resolve_placement(require_live(P))
-def frames(P, t): return _b().frame_at(P, t)
-def section(P, t, **kw): return _b().section_pts(P, t, **kw)
-def stations(P): return _b().station_specs(P)
+    import base_v2_cq as b
+
+    return b
+
+
+def resolve(P):
+    return _b().resolve_placement(require_live(P))
+
+
+def frames(P, t):
+    return _b().frame_at(P, t)
+
+
+def section(P, t, **kw):
+    return _b().section_pts(P, t, **kw)
+
+
+def stations(P):
+    return _b().station_specs(P)
+
+
 def shells(P):
-    from geom import mesher; return mesher.shells(P)
+    from geom import mesher
+
+    return mesher.shells(P)
+
+
 def entry_vs_blower(P):
     """largest difference (mm) between the spec's entry and the blower's spout / base cut plane (sim/blower.py): 0 for a searched design; the hand-written and the earlier searched specs carry x -18.5..8.8, z 1.8..18.6"""
-    e = P["entry"]; w = BL.duct_entry(); return float(max(abs(e["y"] - w["y"]), max(abs(a - b) for a, b in zip(e["x"], w["x"])), max(abs(a - b) for a, b in zip(e["z"], w["z"]))))
+    e = P["entry"]
+    w = BL.duct_entry()
+    return float(
+        max(
+            abs(e["y"] - w["y"]),
+            max(abs(a - b) for a, b in zip(e["x"], w["x"])),
+            max(abs(a - b) for a, b in zip(e["z"], w["z"])),
+        )
+    )
+
+
 def built_vs_spec(P):
     """P with the placement solved. Entry: centre of the built section at t = 0 against the spec's entry. Mouth: centre of the built section at t = 1 against exit (x_center, y, z_center), and how far the tip clearance raised its floor"""
-    b = _b(); r = b.lift_report(P); e = P["exit"]; c1 = np.asarray(b.frame_at(P, 1.0)[0], float)
-    return {"entry_offset_mm": r["entry_offset_mm"], "mouth_offset_mm": float(np.linalg.norm(c1 - np.array([e["x_center"], e["y"], e["z_center"]]))), "mouth_cut_mm": r["cut_mouth_mm"], "entry_vs_blower_mm": entry_vs_blower(P)}
+    b = _b()
+    r = b.lift_report(P)
+    e = P["exit"]
+    c1 = np.asarray(b.frame_at(P, 1.0)[0], float)
+    return {
+        "entry_offset_mm": r["entry_offset_mm"],
+        "mouth_offset_mm": float(np.linalg.norm(c1 - np.array([e["x_center"], e["y"], e["z_center"]]))),
+        "mouth_cut_mm": r["cut_mouth_mm"],
+        "entry_vs_blower_mm": entry_vs_blower(P),
+    }
+
+
 def assert_built(P):
     r = built_vs_spec(P)
-    if r["entry_offset_mm"] > ENTRY_TOL: raise ValueError("ENTRY_MOVED: built entry %.2f mm from the spec's" % r["entry_offset_mm"])
-    if r["mouth_offset_mm"] > MOUTH_TOL or r["mouth_cut_mm"] > MOUTH_TOL: raise ValueError("MOUTH_MOVED: built mouth centre %.2f mm from the spec's, floor raised %.2f mm" % (r["mouth_offset_mm"], r["mouth_cut_mm"]))
+    if r["entry_offset_mm"] > ENTRY_TOL:
+        raise ValueError("ENTRY_MOVED: built entry %.2f mm from the spec's" % r["entry_offset_mm"])
+    if r["mouth_offset_mm"] > MOUTH_TOL or r["mouth_cut_mm"] > MOUTH_TOL:
+        raise ValueError(
+            "MOUTH_MOVED: built mouth centre %.2f mm from the spec's, floor raised %.2f mm"
+            % (r["mouth_offset_mm"], r["mouth_cut_mm"])
+        )
     return r
 
-MIN_INNER_MM, WALL_P1_MM, WALL_MIN_MM = 3.0, 0.8, 0.5      # as duct/check_v2.py (MIN_INNER; the 3D wall rule for bezier3d)
+
+MIN_INNER_MM, WALL_P1_MM, WALL_MIN_MM = 3.0, 0.8, 0.5  # as duct/check_v2.py (MIN_INNER; the 3D wall rule for bezier3d)
+
+
 def feasible(P):
     """the geometry gates of duct/check_v2.py that need no solid (about a second): fold-free loft, smallest passage dimension, 3D wall thickness, entry and mouth where the spec puts them. Returns (failures, numbers); failures empty = the design passes the check stage's rules
     (the check stage also builds the solids and tests that the air outline lies inside the outer one; the fit stage then tests clash, heater-block clearance and tip clearance)"""
     import base_v2_cq as b
+
     from geom import invariants as INV
-    SPEC.validate(P); P = b.resolve_placement(P); fails = []; fv, fw, wo = INV.fold_report(P)
-    if fv: fails.append("FOLD")
+
+    SPEC.validate(P)
+    P = b.resolve_placement(P)
+    fails = []
+    fv, fw, wo = INV.fold_report(P)
+    if fv:
+        fails.append("FOLD")
     n = {"fold_worst_mm": float(wo[0])}
     if not fv:
-        lr = b.lift_report(P); w0, h0 = b._entry(P)[2:]; mi = float(min(min(b.size_at(P, t, w0, h0)) for t in np.linspace(0, 1, 41))); wr = b.wall_report(P); n.update(min_inner_mm=mi, wall_p1_mm=float(wr["p1"]), wall_min_mm=float(wr["min"]), mouth_cut_mm=lr["cut_mouth_mm"], entry_offset_mm=lr["entry_offset_mm"], cut_max_mm=lr["cut_max_mm"])
-        if mi < MIN_INNER_MM: fails.append("INNER")
-        if wr["p1"] < WALL_P1_MM or wr["min"] < WALL_MIN_MM: fails.append("WALL")
-        if lr["entry_offset_mm"] > ENTRY_TOL: fails.append("ENTRY_MOVED")
-        if lr["cut_mouth_mm"] > MOUTH_TOL: fails.append("MOUTH_MOVED")
+        lr = b.lift_report(P)
+        w0, h0 = b._entry(P)[2:]
+        mi = float(min(min(b.size_at(P, t, w0, h0)) for t in np.linspace(0, 1, 41)))
+        wr = b.wall_report(P)
+        n.update(
+            min_inner_mm=mi,
+            wall_p1_mm=float(wr["p1"]),
+            wall_min_mm=float(wr["min"]),
+            mouth_cut_mm=lr["cut_mouth_mm"],
+            entry_offset_mm=lr["entry_offset_mm"],
+            cut_max_mm=lr["cut_max_mm"],
+        )
+        if mi < MIN_INNER_MM:
+            fails.append("INNER")
+        if wr["p1"] < WALL_P1_MM or wr["min"] < WALL_MIN_MM:
+            fails.append("WALL")
+        if lr["entry_offset_mm"] > ENTRY_TOL:
+            fails.append("ENTRY_MOVED")
+        if lr["cut_mouth_mm"] > MOUTH_TOL:
+            fails.append("MOUTH_MOVED")
     return fails, n

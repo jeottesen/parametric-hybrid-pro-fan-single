@@ -1,0 +1,28 @@
+# Linting and formatting (ruff). `scripts/lint.sh` checks, `scripts/lint.sh --fix` formats and applies the safe fixes.
+line-length = 120
+target-version = "py313"
+extend-exclude = ["archive", "designs", "third_party", "data", "runs", "duct/out"]    # frozen history, outputs and third-party files are not ours to reformat
+
+[lint]
+select = ["E", "F", "W", "I", "B", "C4", "SIM", "UP"]
+# Decided after the first run over the code of 2026-11 (5559 findings, 70 of 77 files not formatted):
+ignore = [
+    "E501",    # long lines: the formatter wraps code; what is left is long strings and comments, which are kept readable by hand, not by a rule
+    "UP031",   # %-formatting is used throughout (377 places); converting it all to f-strings is churn with no gain here
+    "E402",    # scripts put the repo's folders on sys.path before importing their own modules
+    "SIM115",  # json.load(open(path)) in short scripts
+    "E741",    # one-letter names (O origin, l line, I invariants) are domain notation in the geometry code; rename them when the code around them is touched
+    "B905",    # zip() without strict=
+    "E731",    # lambda assignments in the builder's small helpers
+    "C408",    # dict(...) calls
+]
+
+[lint.per-file-ignores]
+"tests/*" = [
+    "F403",  # `from helpers import *` is the shared test setup (paths, venvs, skip decorators)
+    "F405",
+    "I001",  # import ORDER matters in tests: helpers.py puts the repo folders on sys.path, so it is imported before the repo modules
+]
+
+[format]
+quote-style = "double"

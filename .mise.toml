@@ -3,3 +3,4 @@
 [tools]
 python = "3.13"
 uv = "0.13.6"
+"aqua:astral-sh/ruff" = "0.17.3"          # linter and formatter (ruff.toml); scripts/lint.sh
