@@ -101,6 +101,7 @@ class TestArtifacts(unittest.TestCase):
         (x0, x1), (z0, z1) = DS.fan_slab(2); self.assertLess(x0, DS.SPOUT_X_LO); self.assertGreater(x0, DS.SPOUT_X_LO - DS.SPOUT_WALL, "the box ends inside the -x wall"); self.assertLess(z0, DS.SPOUT_Z[0]); self.assertGreater(z1, DS.SPOUT_Z[1]); self.assertGreater(z0, 0.03); self.assertLess(z1, 19.98)
         for y in (-17.3, -18.3): self.assertTrue(DS.spout_x_hi(y) < x1 < DS.spout_x_hi(y) + 1.5, "at y %.1f the box must end inside the slanted +x wall (inside face %.2f, 1.5 mm thick)" % (y, DS.spout_x_hi(y)))
         e = DS.duct_entry(); self.assertEqual(e["y"], -20.5); self.assertEqual(e["z"], [1.2, 18.8]); self.assertAlmostEqual(e["x"][1], 8.47, delta=0.03)
+    @artifact("runs/duct_d0_0.5_g0.3.json")
     def test_run_base_falls_back_to_the_old_layout_for_frozen_designs(self):
         self.assertTrue(PA.run_base("d0", "flat").endswith("runs/duct_d0_0.5_g0.3"), "frozen pro_like designs have no design id: old flat files")
     def test_reference_designs_have_their_results_in_run_directories(self):

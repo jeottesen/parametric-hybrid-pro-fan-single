@@ -68,7 +68,7 @@ def occupied_vs_signed(V, F, name="mesh", dx=0.4):
     """a self-intersecting or inverted mesh has an even-odd occupied volume larger than its signed volume by twice the inverted volume (the signed volume hides it)"""
     vs = signed_volume(V, F); mask, vo, odd = raster_occupied(V, F, dx); out = []
     if vs <= 0: out.append(Violation("OCC_VS_SIGNED", "%s has non-positive signed volume %.0f mm3" % (name, vs)))
-    elif (vo - vs) / vs > OCC_TOL + (0.6 * dx * 0 + 0.0): out.append(Violation("OCC_VS_SIGNED", "%s: even-odd occupied volume %.0f mm3 vs signed volume %.0f mm3 (+%.1f %%): self-intersecting or inverted region of about %.0f mm3" % (name, vo, vs, 100 * (vo - vs) / vs, (vo - vs) / 2)))
+    elif (vo - vs) / vs > OCC_TOL: out.append(Violation("OCC_VS_SIGNED", "%s: even-odd occupied volume %.0f mm3 vs signed volume %.0f mm3 (+%.1f %%): self-intersecting or inverted region of about %.0f mm3" % (name, vo, vs, 100 * (vo - vs) / vs, (vo - vs) / 2)))
     return out, vs, vo
 
 # ---------------------------------------------------------------- 3. booleans

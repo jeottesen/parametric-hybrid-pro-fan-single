@@ -58,7 +58,6 @@ def validate(P, expect_name=None):
             if _get(P, k) is not None: raise SpecError("MODE_INVALID", "%s needs path.mode bezier3d (the legacy path ignores it)" % ".".join(k))
     S = P.get("section", {}); Fl = P.get("flange", {}); roof = S.get("roof", {})
     if Fl.get("gusset") and mode != "bezier3d": raise SpecError("MODE_INVALID", "flange.gusset needs path.mode bezier3d (the legacy sweep is frozen)")
-    if Fl.get("gusset") and Fl.get("ears") is None and Fl.get("side_lo") is not None and False: pass
     if S.get("n") and Fl.get("ears"): raise SpecError("MODE_INVALID", "flange.ears cannot be combined with section.n (superellipse)")
     if S.get("n") and roof.get("style", "flat") != "flat": raise SpecError("MODE_INVALID", "section.n (superellipse) needs roof.style flat")
     if roof.get("style", "flat") not in ("flat", "gable", "teardrop"): raise SpecError("MODE_INVALID", "roof.style must be flat, gable or teardrop")

@@ -266,12 +266,9 @@ def _level_floor(P, t, O, c, side, u, idx=(1, 2)):
         down = max(-u[2], 1e-6); cap = max(0.0, (pv[2] + NOZ[2] - zlim) / down) if u[2] < 0 else want                 # +u moves the vertex down in the world when u[2] < 0
         O[i][1] += min(want, cap)
     return O
-_PLATE = []
 def _plate_min():
-    """lowest print-frame coordinate (v . UP, assembly frame) of the fixed base: the plate the part rests on"""
-    if not _PLATE:
-        import trimesh; m = trimesh.load(os.path.join(ROOT, "data/alt/split/base_stock.stl")); _PLATE.append(float((m.vertices @ UP).min()))
-    return _PLATE[0]
+    """lowest print-frame coordinate of the fixed base (the plate the part rests on): the same number as _bed_s"""
+    return _bed_s()
 def _plate_clip(P, pts):
     """flange.plate_clip: a section whose outline would reach below the base plate in the print frame is moved up along print-up by the overrun, as a whole (rigid: the section and the flange face stay planar). The flange edge of trial 35 overruns the plate by 0.13 mm; its whole-path
     tip-clearance lift (1.5 mm) used to hide that. Off by default (earlier designs keep their geometry)."""
@@ -366,7 +363,7 @@ def wall_report(P, nt=90, ninterp=14, t_lo=0.03, t_hi=0.97):
             k = max(1, int(np.ceil(np.linalg.norm(b - a) / h))); out.append(a + (b - a) * (np.arange(k) / k)[:, None])
         return np.concatenate(out)
     for k in range(len(O) - 1):
-        if len(O[k]) != len(O[k + 1]): continue
+        if len(O[k]) != len(O[k + 1]): raise ValueError("WALL_STATIONS: stations %d and %d have different outline vertex counts (%d, %d): the wall between them cannot be measured" % (k, k + 1, len(O[k]), len(O[k + 1])))
         for a in np.linspace(0, 1, ninterp): pts.append(edges(O[k] + (O[k + 1] - O[k]) * a))
     tree = cKDTree(np.concatenate(pts)); Q = []
     for t in np.linspace(t_lo, t_hi, nt): Q.append(edges(np.array(section_pts(P, t)), 1.0))
@@ -384,7 +381,7 @@ def clearance_to_block(P, ninterp=8):
     from scipy.spatial import cKDTree
     so, sa = station_specs(P); O = [np.array(section_pts(P, t, **kw)) for t, kw in so]; pts = []
     for k in range(len(O) - 1):
-        if len(O[k]) != len(O[k + 1]): continue
+        if len(O[k]) != len(O[k + 1]): raise ValueError("CLEARANCE_STATIONS: stations %d and %d have different outline vertex counts (%d, %d): the clearance between them cannot be measured" % (k, k + 1, len(O[k]), len(O[k + 1])))
         for a in np.linspace(0, 1, ninterp, endpoint=False): A = O[k] + (O[k + 1] - O[k]) * a; B = np.roll(A, -1, axis=0); pts.append(np.concatenate([A + (B - A) * f for f in (0.0, 0.5)]))
     def dens(A, h=0.4):
         B = np.roll(A, -1, axis=0); return np.concatenate([a + (b - a) * (np.arange(max(1, int(np.ceil(np.linalg.norm(b - a) / h)))) / max(1, int(np.ceil(np.linalg.norm(b - a) / h))))[:, None] for a, b in zip(A, B)])
@@ -407,7 +404,7 @@ def resolve_placement(P, cache=True):
     def clr(y):
         Q = copy.deepcopy(P); Q["exit"]["y"] = float(y)
         try: return clearance_to_block(Q)
-        except Exception: return -1e9                                                  # an unbuildable path at this y (for example too close to vertical) counts as no clearance
+        except ValueError: return -1e9                                                 # an unbuildable path at this y (too close to vertical: the frame code raises ValueError) counts as no clearance; any other exception is a bug and propagates
     ys = np.linspace(lo, hi, 9); cs = [clr(y) for y in ys]; k = next((i for i, c in enumerate(cs) if c >= target), None)
     if k is None: raise ValueError("PLACE_INFEASIBLE: no exit distance in [%.1f, %.1f] mm reaches a clearance of %.2f mm (best %.2f)" % (lo, hi, target, max(cs)))
     y = ys[0] if k == 0 else None
