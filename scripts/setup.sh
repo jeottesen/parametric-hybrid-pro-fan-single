@@ -6,7 +6,7 @@ set -eu; cd "$(dirname "$0")/.."; ROOT=$PWD
 OLB_VERSION=1.9.0; OLB_URL="https://gitlab.com/openlb/release/-/archive/$OLB_VERSION/release-$OLB_VERSION.tar.gz"; OLB_SHA256=93d1b2eb9262c399ee893ea2e0a218b128cbaecc60eed1acb381495c0a9f5f38
 OLB_ROOT=${OLB_ROOT:-$ROOT/third_party/openlb-$OLB_VERSION}; JOBS=${JOBS:-2}      # g++ on OpenLB's templates takes about 1.5 GB per job: JOBS=2 fits a 6 GB machine
 say() { echo "== $*"; }
-if command -v mise >/dev/null 2>&1; then say "mise install"; mise trust -q .mise.toml 2>/dev/null || true; mise install; eval "$(mise env -s bash)"; fi
+if command -v mise >/dev/null 2>&1; then say "mise install"; mise trust -q .mise.toml 2>/dev/null || true; mise install python uv; eval "$(mise env -s bash)"; fi
 command -v uv >/dev/null || { echo "uv not found: install mise (https://mise.jdx.dev) and rerun"; exit 1; }
 for v in lbm opt cq; do
   if [ -x .venv-$v/bin/python ]; then say ".venv-$v exists"; else say "creating .venv-$v"; uv venv -q --python 3.13 .venv-$v; fi
