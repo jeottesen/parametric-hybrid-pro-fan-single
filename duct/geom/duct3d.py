@@ -51,3 +51,20 @@ def assert_built(P):
     if r["entry_offset_mm"] > ENTRY_TOL: raise ValueError("ENTRY_MOVED: built entry %.2f mm from the spec's" % r["entry_offset_mm"])
     if r["mouth_offset_mm"] > MOUTH_TOL or r["mouth_cut_mm"] > MOUTH_TOL: raise ValueError("MOUTH_MOVED: built mouth centre %.2f mm from the spec's, floor raised %.2f mm" % (r["mouth_offset_mm"], r["mouth_cut_mm"]))
     return r
+
+MIN_INNER_MM, WALL_P1_MM, WALL_MIN_MM = 3.0, 0.8, 0.5      # as duct/check_v2.py (MIN_INNER; the 3D wall rule for bezier3d)
+def feasible(P):
+    """the geometry gates of duct/check_v2.py that need no solid (about a second): fold-free loft, smallest passage dimension, 3D wall thickness, entry and mouth where the spec puts them. Returns (failures, numbers); failures empty = the design passes the check stage's rules
+    (the check stage also builds the solids and tests that the air outline lies inside the outer one; the fit stage then tests clash, heater-block clearance and tip clearance)"""
+    import base_v2_cq as b
+    from geom import invariants as INV
+    SPEC.validate(P); P = b.resolve_placement(P); fails = []; fv, fw, wo = INV.fold_report(P)
+    if fv: fails.append("FOLD")
+    n = {"fold_worst_mm": float(wo[0])}
+    if not fv:
+        lr = b.lift_report(P); w0, h0 = b._entry(P)[2:]; mi = float(min(min(b.size_at(P, t, w0, h0)) for t in np.linspace(0, 1, 41))); wr = b.wall_report(P); n.update(min_inner_mm=mi, wall_p1_mm=float(wr["p1"]), wall_min_mm=float(wr["min"]), mouth_cut_mm=lr["cut_mouth_mm"], entry_offset_mm=lr["entry_offset_mm"], cut_max_mm=lr["cut_max_mm"])
+        if mi < MIN_INNER_MM: fails.append("INNER")
+        if wr["p1"] < WALL_P1_MM or wr["min"] < WALL_MIN_MM: fails.append("WALL")
+        if lr["entry_offset_mm"] > ENTRY_TOL: fails.append("ENTRY_MOVED")
+        if lr["cut_mouth_mm"] > MOUTH_TOL: fails.append("MOUTH_MOVED")
+    return fails, n

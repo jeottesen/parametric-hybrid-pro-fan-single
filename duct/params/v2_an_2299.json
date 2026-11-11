@@ -1,0 +1,66 @@
+{
+ "name": "v2_an_2299",
+ "builder": "base_v2",
+ "note": "search design",
+ "wall": 2.2276192616003594,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.8,
+   8.47
+  ],
+  "z": [
+   1.2,
+   18.8
+  ]
+ },
+ "exit": {
+  "x_center": -1.5209176767828199,
+  "z_center": 4.180332157840352,
+  "w": 25.971667133375625,
+  "h": 3.4903725748845766,
+  "floor_wall": 1.465145870398064,
+  "place": {
+   "clearance_mm": 3.7924
+  },
+  "lip_r": 0.0087
+ },
+ "path": {
+  "lead_in": 15.062810797609963,
+  "lead_out": 6.289349970124514,
+  "shrink_start": 0.45670940853393943,
+  "mode": "bezier3d",
+  "aim": {
+   "elev": 6.405869660477592,
+   "az": 0
+  },
+  "shrink_exp": 1.2527169467519164,
+  "floor_blend": 0.2463,
+  "lift": "floor_cut"
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6,
+  "smooth": true,
+  "plate_clip": true
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.95,
+ "section": {
+  "r_floor": 0.0,
+  "roof": {
+   "style": "flat"
+  }
+ }
+}

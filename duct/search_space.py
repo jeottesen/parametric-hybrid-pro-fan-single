@@ -3,7 +3,7 @@ Ranges were narrowed after a fold census (120 random draws from the first, wider
 Design rules (DESIGN_REVIEW_opus.md, D2/D3): conditional parameters exist only when they act (roof parameters only for gable/teardrop, the superellipse exponent only for a flat roof and no ears), the lip radius is a FRACTION of the room the floor wall leaves
 (lip_r = frac x (floor_wall - 1.0), so a knife edge cannot be sampled), the path mode is bezier3d with an exit aim. Base design: v2_cmb_c20x.
 `suggest(x)` takes anything with suggest_float(name, lo, hi) and suggest_categorical(name, choices): an Optuna trial, or RandomSampler below."""
-import os, sys, json, copy, random
+import os, sys, json, copy, math, random
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, "sim"))
 import blower as BL
@@ -31,7 +31,7 @@ def build_spec(name, v, c, base=None):
     P = copy.deepcopy(base or base_spec()); P["name"] = name; P["note"] = "search design"; e = P["exit"]; P["entry"] = BL.duct_entry()      # the entry is the blower's spout (sim/blower.py), not a free field of the base design
     fw = min(v["floor_wall"], v["wall"]); zb = max(v["exit_z_bottom"], LIM.BUILD_TIP_MM + fw + 0.02)      # the mouth's floor cannot be lower than the tip limit plus its own wall: asking for less made the builder raise the mouth, so exit_z_bottom was not the mouth height
     e.pop("y", None); e.update(place={"clearance_mm": round(v["clearance_mm"], 4)}, z_center=zb + v["exit_h"] / 2, w=v["exit_w"], h=v["exit_h"], x_center=v["exit_x_center"])     # exit distance is SOLVED from the clearance target (base_v2_cq.resolve_placement), not searched
-    e["floor_wall"] = fw; e["lip_r"] = round(v["lip_frac"] * max(0.0, fw - 1.0), 4)
+    e["floor_wall"] = fw; e["lip_r"] = math.floor(v["lip_frac"] * max(0.0, fw - 1.0) * 1e4) / 1e4      # rounded DOWN: rounding to nearest could leave a floor lip of 0.99999 mm, which the spec rejects as a knife edge (v2_h08, 2026-11-11)
     P["z_min_above_tip"] = LIM.BUILD_TIP_MM                                                  # built to the fit limit (duct/geom/limits.py), not to the base design's 0.6
     P["wall"] = v["wall"]; P["path"].update(lead_in=v["lead_in"], lead_out=v["lead_out"], shrink_start=v["shrink_start"], shrink_exp=v["shrink_exp"], aim={"elev": v["aim_elev"], "az": 0}, floor_blend=round(v["floor_blend"], 4), lift="floor_cut")       # tip clearance by raising the floor where it is short: the path, the entry and the mouth stay where the spec puts them (the frozen whole-path lift moved the whole duct by up to 1.5 mm)
     P["flange"] = {k: x for k, x in P["flange"].items() if k not in ("ears",)}; P["flange"]["smooth"] = c["flange_smooth"]; P["flange"]["plate_clip"] = True                    # the flange edge may not reach below the base plate (it overran by 0.13 mm once the whole-path lift stopped hiding it)

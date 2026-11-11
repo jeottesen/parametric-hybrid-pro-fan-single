@@ -14,6 +14,7 @@ PASSAGE_TOL = float(os.environ["PASSAGE_TOL"]) if os.environ.get("PASSAGE_TOL") 
 WASH_LIMIT = float(os.environ["WASH_LIMIT"]) if os.environ.get("WASH_LIMIT") else None
 WASH_WEIGHT = float(os.environ.get("WASH_WEIGHT", 0.5))
 MASS_WEIGHT = float(os.environ.get("MASS_WEIGHT", 0.0))                              # off by default
+DUCT_FLOOR_M2 = float(os.environ.get("DUCT_FLOOR_M2", 0.33))                                 # L/s of duct flow, fan model 2
 DUCT_Q_MIN = float(os.environ["DUCT_Q_MIN"]) if os.environ.get("DUCT_Q_MIN") else None                 # optional floor on the flow the DUCT carries (sim/duct_flow.py; L/s). The fan-slab floor of 0.6 below stays until the owner replaces it: stored designs carry 0.37 to 0.45
 MAX_THICK = float(os.environ["MAX_THICK_MM3"]) if os.environ.get("MAX_THICK_MM3") else None
 DIRECTIONS = {"cooling_power": "max", "uniformity8": "max", "front_coverage": "max", "hotend_wash": "min", "clearance_mm": "max", "support_outside_mm2": "min"}      # reported objectives
@@ -72,6 +73,8 @@ def evaluate(name, scen="cone"):
     W = wash_of(M, name, scen); fc = M.get("front_coverage", {}).get("over_mean", float("nan"))
     obj = {"cooling_power": M["cooling_power_0.6"], "uniformity8": M["uniformity8"], "front_coverage": fc, "hotend_wash": W["ratio_to_band"], "clearance_mm": min(clr, 8.0), "support_outside_mm2": O["45"]["outside_mm2"]}
     con = geometry_constraints(O["30"]["passage_mm2"], O["45"]["passage_mm2"], clr, low, area); con["flow_Q_L_s"] = 0.6 - Q
+    if (M.get("run") or {}).get("fan_model", 1) >= 2:                                        # fan model 2: the solver's slab figure is about 45 % above the flow the duct carries (HANDOFF 1d), so the 0.6 L/s floor on it (set for model 1, whose slab figure read 0.61 to 0.68) is meaningless: the floor is on the duct's own flow, 0.33 L/s (fl05 carries 0.383 at 0.036 s, the old floor corresponded to about 0.37 for the earlier designs)
+        dq0 = M.get("duct_flow", {}).get("Q_L_s"); con["flow_Q_L_s"] = DUCT_FLOOR_M2 - dq0 if isinstance(dq0, (int, float)) and dq0 == dq0 else DUCT_FLOOR_M2
     if WASH_LIMIT is not None: con["hotend_wash"] = obj["hotend_wash"] - WASH_LIMIT
     inv = inv0; met = inv.get("metrics", {}) if isinstance(inv, dict) else {}
     net = M["cooling_power_0.6"] - WASH_WEIGHT * W["mean_cp06"] - MASS_WEIGHT * (met.get("duct_mm3", 4000.0) - 4000.0) / 1000.0

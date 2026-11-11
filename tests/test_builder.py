@@ -167,4 +167,24 @@ class TestTipClearance(unittest.TestCase):
         P = self.b.resolve_placement(params("v2_s1_t56_ll")); P = json.loads(json.dumps(P)); P["name"] = "zz_lift"; P["z_min_above_tip"] = 20.0            # a limit above the entry itself (about 15 mm above the tip): the cut is held at zero there, so it cannot be met
         with self.assertRaises(ValueError) as c: self.b._frames3d(P)
         self.assertIn("LIFT", str(c.exception))
+@need("numpy", "scipy")
+class TestFeasible(unittest.TestCase):
+    """duct3d.feasible: the check stage's rules without building solids (the search archive and the repair use it)"""
+    @classmethod
+    def setUpClass(cls):
+        from geom import duct3d as D3; cls.D3 = D3
+    def test_new_candidates_pass_every_rule(self):
+        for n in ("v2_h05", "v2_h13"):
+            f, num = self.D3.feasible(params(n)); self.assertEqual(f, [], n); self.assertEqual(self.D3.unsupported(params(n)), []); self.assertEqual(self.D3.entry_vs_blower(params(n)), 0.0); self.assertLess(num["mouth_cut_mm"], 0.15); self.assertEqual(num["entry_offset_mm"], 0.0)
+    def test_each_rule_catches_its_case(self):
+        # designs found fold-free in the first census that the check stage then rejected for the other rules (2026-11-10)
+        self.assertEqual(self.D3.feasible(params("v2_an_2112"))[0], ["INNER"], "passage under 3 mm"); self.assertIn("WALL", self.D3.feasible(params("v2_an_2016"))[0]); self.assertIn("MOUTH_MOVED", self.D3.feasible(params("v2_an_2299"))[0])
+        import search_space as SS; P = SS.sample_spec("zf", SS.RandomSampler(1000)); f, num = self.D3.feasible(P); self.assertEqual(f, ["FOLD"]); self.assertLess(num["fold_worst_mm"], 0)
+    def test_feasible_agrees_with_the_check_stage(self):
+        # the cheap proxies must not accept what the check stage rejects: an_2006 and an_2247 passed the whole stage, the other seven of the first nine did not
+        for n in ("v2_an_2006", "v2_an_2247"): self.assertEqual(self.D3.feasible(params(n))[0], [], n)
+        for n in ("v2_an_2016", "v2_an_2112", "v2_an_2299"): self.assertNotEqual(self.D3.feasible(params(n))[0], [], n)
+    def test_archive_entries_are_still_feasible(self):
+        import json, random, search_space as SS; A = json.load(open(os.path.join(ROOT, "duct/feasible_archive.json"))); self.assertGreater(len(A), 1000)
+        for a in random.Random(3).sample(A, 6): self.assertEqual(self.D3.feasible(SS.build_spec("fa", a["v"], a["c"]))[0], [], "the archive is stale: re-make it with duct/feasible_archive.py after a builder or space change")
 if __name__ == "__main__": unittest.main(verbosity=2)
