@@ -1,0 +1,2 @@
+# commits that only reformatted code: `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes git blame skip them
+875bc9ceb0bbd19e223c23f22e82020cefc7c095  # ruff format over the whole code base
