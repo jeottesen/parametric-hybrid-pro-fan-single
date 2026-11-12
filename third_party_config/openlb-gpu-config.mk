@@ -6,8 +6,8 @@ CXXFLAGS            := -O3 -std=c++20 -I/usr/local/cuda/include
 PARALLEL_MODE       := NONE
 PLATFORMS           := CPU_SISD GPU_CUDA
 CUDA_CXX            := nvcc
-CUDA_CXXFLAGS       := -ccbin g++-11
-CUDA_LDFLAGS        := -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs -lcuda -lcudart
+CUDA_CXXFLAGS       := -O3 -std=c++20 -ccbin g++-11                 # setting this replaces rules.mk defaults, so -O3 -std=c++20 must be repeated
+CUDA_LDFLAGS        := -L/usr/local/cuda/lib64 -L/usr/local/cuda/lib64/stubs
 CUDA_ARCH           := 61
 FLOATING_POINT_TYPE := float
 USE_EMBEDDED_DEPENDENCIES := ON
