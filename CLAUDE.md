@@ -21,11 +21,12 @@ The owner's engineering standards ask for more than `mise run check` enforces to
 | complexity, function length, nesting, naming, annotations, magic values, security (ruff) | `mise run debt:lint`, config `ruff.debt.toml` (to be merged into `ruff.toml`'s `select`) | about 1800 findings, mostly annotations and naming |
 | pyright basic, then strict | `mise run debt:types`, `debt:types-strict` (`pyrightconfig*.json`) | about 200 basic, about 6500 strict |
 | test coverage (`mise run coverage`, `.coveragerc`) | warns below 70 % (`COV_TARGET`), then fail `check` once reached | 37 % of `duct/` + `sim/` (4418 statements); render, post-processing and the numba solver scripts are at 0 %. |
-| API docs to gitignored `docs/api/` (`mise run docs`) | not set up | missing |
 
 CadQuery runs in a sibling container on this machine (`mise run cq:image` builds `tools/cadquery/Containerfile`; `tests/run_all.sh` uses `tools/cadquery/python` when there is no `.venv-cq`). Its OpenGL libraries are copied from the `cadquery/cadquery` image because apt (deb.debian.org) is not allowlisted; replace that with `apt-get install libgl1` if it ever is. Geometry stages (`quick_v2.sh`) still need a `.venv-cq` or a copy of a design's `duct/out/d/<id>/`.
 
 **Local CI, no GitHub Actions** (the owner has no CI minutes to spend): `mise run hooks` makes git run `.githooks/pre-commit` (`mise run check`, then `mise run audit`) before every commit. Run it once per clone. `SKIP_HOOKS=1` skips it for one commit; say why in the commit message. The old `.github/workflows/lint.yml` is not part of this.
+
+**API docs for agents:** `mise run docs` writes `docs/api/llms-full.txt` (every module's signatures and docstrings as Markdown, static analysis, nothing imported) and `llms.txt` (index); `HTML=1 mise run docs` adds an HTML site in `docs/api/html`. Mkdocs, mkdocstrings and mkdocs-llmstxt live in `.venv-docs` (`requirements/docs.txt`); the page generator is `tools/docs/gen_ref_pages.py`. Docs quality is only as good as the docstrings: many modules have one line, so write real docstrings (what, not how) in code you touch. Not part of `check`.
 
 Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, lint, fast tests, then the warnings above). `mise run audit` (pip-audit on `requirements/*.txt`, gitleaks) needs the network and is not part of `check`. Tools are pinned in `.mise.toml` (node only runs pyright).
 

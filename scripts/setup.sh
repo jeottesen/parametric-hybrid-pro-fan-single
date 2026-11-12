@@ -8,7 +8,7 @@ OLB_ROOT=${OLB_ROOT:-$ROOT/third_party/openlb-$OLB_VERSION}; JOBS=${JOBS:-2}    
 say() { echo "== $*"; }
 if command -v mise >/dev/null 2>&1; then say "mise install"; mise trust -q .mise.toml 2>/dev/null || true; mise install python uv; eval "$(mise env -s bash)"; fi
 command -v uv >/dev/null || { echo "uv not found: install mise (https://mise.jdx.dev) and rerun"; exit 1; }
-for v in lbm opt cq; do
+for v in lbm opt cq docs; do
   if [ -x .venv-$v/bin/python ]; then say ".venv-$v exists"; else say "creating .venv-$v"; uv venv -q --python 3.13 .venv-$v; fi
   uv pip install -q --python .venv-$v/bin/python -r requirements/$v.txt
 done

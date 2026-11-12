@@ -1,0 +1,12 @@
+#!/bin/bash
+#MISE description="API docs from the docstrings: Markdown for agents in docs/api/llms-full.txt (always), HTML in docs/api/html with HTML=1"
+set -eu
+[ -x .venv-docs/bin/mkdocs ] || { uv venv -q --python 3.13 .venv-docs; uv pip install -q --python .venv-docs/bin/python -r requirements/docs.txt; }
+site=$(mktemp -d)
+trap 'rm -rf "$site"' EXIT
+DISABLE_MKDOCS_2_WARNING=true .venv-docs/bin/mkdocs build -q -f mkdocs.yml -d "$site"
+rm -rf docs/api
+mkdir -p docs/api
+cp "$site"/llms.txt "$site"/llms-full.txt docs/api/
+[ -n "${HTML:-}" ] && cp -r "$site" docs/api/html
+echo "docs/api: $(ls docs/api | tr '\n' ' ')"
