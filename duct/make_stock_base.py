@@ -32,7 +32,8 @@ loc.vertices = (loc.vertices - t) @ R  # fan-local
 X = m3.Manifold(
     m3.Mesh(vert_properties=np.asarray(loc.vertices, np.float32), tri_verts=np.asarray(loc.faces, np.uint32))
 )
-assert X.status() == m3.Error.NoError
+if X.status() != m3.Error.NoError:
+    raise ValueError("the local stock mesh is not a valid manifold")
 base = X.trim_by_plane(
     [0, -1, 0], 20.5
 )  # keeps points with n.x >= offset  ->  -y >= 20.5 -> y <= -20.5 ; we want y > -20.5, so flip below

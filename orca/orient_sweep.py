@@ -35,7 +35,7 @@ rows = []
 for nm, up in dirs.items():
     t = time.time()
     tag = "%s_%s" % (label, nm.replace(" ", "_").replace("+", "p").replace("-", "m"))
-    r = subprocess.run(
+    r = subprocess.run(  # noqa: S603 - fixed argument list, the repo's own slice.py
         [PY, "-I", os.path.join(HERE, "slice.py"), tag, *stls, "--up=" + ",".join("%.5f" % v for v in up)]
         + (["--design", DES] if DES else []),
         capture_output=True,

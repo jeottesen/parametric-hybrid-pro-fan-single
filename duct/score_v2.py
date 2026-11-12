@@ -124,7 +124,7 @@ def read_fit(name, scen=None):
         try:
             rj = os.path.join(PA.run_dir(name, scen), "fit.json")
             fj = rj if os.path.exists(rj) else fj
-        except Exception:
+        except Exception:  # noqa: S110 - no run directory yet: use the design's own fit.json
             pass
     if os.path.exists(fj):
         j = jload(fj)

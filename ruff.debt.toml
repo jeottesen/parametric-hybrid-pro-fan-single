@@ -14,7 +14,6 @@ extend-select = [
     "PLR2004",  # magic values
     "N",        # naming
     "ANN",      # type annotations
-    "S",        # security
 ]
 preview = true
 explicit-preview-rules = true     # preview only for the rules named above, not every preview rule

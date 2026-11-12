@@ -168,7 +168,7 @@ def run_base(name, scenario, phys_t=None, cone_tag=None, P=None):
 
 
 def code_hash():
-    h = hashlib.sha1()
+    h = hashlib.sha1(usedforsecurity=False)
     for f in sorted(glob.glob(os.path.join(ROOT, "duct/geom/*.py"))) + [
         os.path.join(ROOT, p)
         for p in (

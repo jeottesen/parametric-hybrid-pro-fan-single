@@ -229,5 +229,6 @@ def _canon(x):
 def design_id(P):
     """geometry identity: sha1 of the canonical spec without name / note, first 12 hex digits"""
     return hashlib.sha1(
-        json.dumps(_canon({k: v for k, v in P.items() if k not in ("name", "note")}), sort_keys=True).encode()
+        json.dumps(_canon({k: v for k, v in P.items() if k not in ("name", "note")}), sort_keys=True).encode(),
+        usedforsecurity=False,
     ).hexdigest()[:12]

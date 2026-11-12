@@ -23,7 +23,8 @@ for kind in ("machine", "process", "filament"):
     ):
         try:
             d = json.load(open(f))
-        except Exception:
+        except (OSError, ValueError) as e:
+            print("skipping unreadable preset %s: %s" % (f, e), file=sys.stderr)
             continue
         if "name" in d:
             index.setdefault((kind, d["name"]), f)
@@ -31,7 +32,8 @@ for kind in ("machine", "process", "filament"):
 
 def flatten(kind, name, seen=()):
     f = index.get((kind, name))
-    assert f, "preset not found: %s %s" % (kind, name)
+    if not f:
+        raise KeyError("preset not found: %s %s" % (kind, name))
     d = json.load(open(f))
     parent = d.pop("inherits", None)
     base = flatten(kind, parent) if parent else {}

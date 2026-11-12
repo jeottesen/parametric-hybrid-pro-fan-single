@@ -16,7 +16,7 @@ G = np.load(nb + ".npz")
 M = json.load(open(nb + ".json"))
 solid = G["solid"]
 nx, ny, nz = solid.shape
-files = sorted(glob.glob(run + "/tmp/vtkData/data/stock_iT*iC*.vti"))
+files = sorted(glob.glob(run + "/tmp/vtkData/data/stock_iT*iC*.vti"))  # noqa: S108 - tmp/ inside the run directory
 print(len(files), "dumps to average")
 U = np.zeros((nx, ny, nz, 3))
 P = np.zeros((nx, ny, nz))

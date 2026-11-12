@@ -31,7 +31,7 @@ def mutate(v, rnd):
 
 def main():
     seed, minutes, out = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3]
-    rnd = random.Random(seed)
+    rnd = random.Random(seed)  # noqa: S311 - reproducible search sampling, not security
     arch = []
     tried = ok = 0
     for f in sys.argv[4:]:
@@ -59,7 +59,7 @@ def main():
         tried += 1
         try:
             fails, num = D3.feasible(SS.build_spec("fa", v, c))
-        except Exception:
+        except Exception:  # noqa: S112 - a sample the builder rejects is not feasible
             continue
         if not fails:
             ok += 1

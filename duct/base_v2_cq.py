@@ -158,7 +158,7 @@ _cache = {}
 
 def _key(P, *extra):
     return (
-        hashlib.md5(json.dumps(P, sort_keys=True, default=str).encode()).hexdigest(),
+        hashlib.md5(json.dumps(P, sort_keys=True, default=str).encode(), usedforsecurity=False).hexdigest(),
     ) + extra  # content hash: a new dict with the same content hits, a changed one misses (no id() reuse)
 
 

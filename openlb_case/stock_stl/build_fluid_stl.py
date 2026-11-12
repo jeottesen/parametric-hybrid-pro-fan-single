@@ -74,7 +74,8 @@ for n, m in parts:
         z = np.load(DUCT_MESH)
         vv = z["v"].astype(np.float32) + np.asarray(D.get("mount_shift", [0, 0, 0]), np.float32)
         man = m3.Manifold(m3.Mesh(vert_properties=vv, tri_verts=z["f"]))
-        assert man.status() == m3.Error.NoError and not man.is_empty(), "duct mesh npz not manifold"
+        if man.status() != m3.Error.NoError or man.is_empty():
+            raise ValueError("duct mesh npz not manifold")
         print(
             "%-45s exact mesh from %s manifold True volume %.0f mm3"
             % ("param_duct", os.path.basename(DUCT_MESH), man.volume())
@@ -92,7 +93,7 @@ for n, m in parts:
         for cand in (mm, trimesh.Trimesh(mm.vertices, mm.faces[mm.area_faces > 1e-10], process=False)):
             try:
                 man0 = manifold_of(cand)
-            except Exception:
+            except Exception:  # noqa: S112 - try the next candidate mesh
                 continue
             if (
                 man0.status() == m3.Error.NoError
@@ -116,7 +117,8 @@ for n, m in parts:
         man = manifold_of(mm)
     ok = man.status() == m3.Error.NoError and not man.is_empty()
     print("%-45s watertight %s (%s) manifold %s volume %.0f mm3" % (n[:45], mm.is_watertight, how, ok, abs(mm.volume)))
-    assert ok, "could not make %s manifold" % n
+    if not ok:
+        raise ValueError("could not make %s manifold" % n)
     sol.append(man)
 DXT = os.environ.get(
     "DX", "0.5"
@@ -132,7 +134,8 @@ if CONE:
     DROP = float(os.environ.get("BED_DROP", 12.0))
     SLOPE = float(os.environ.get("CONE_SLOPE", 45.0))
     R0 = float(os.environ.get("CONE_TOP_R", 2.5))
-    assert abs(DROP / dxm - round(DROP / dxm)) < 1e-9, "BED_DROP must be a multiple of dx"
+    if abs(DROP / dxm - round(DROP / dxm)) >= 1e-9:
+        raise ValueError("BED_DROP must be a multiple of dx")
     org[2] -= DROP
     nz += int(round(DROP / dxm))
     bed -= DROP

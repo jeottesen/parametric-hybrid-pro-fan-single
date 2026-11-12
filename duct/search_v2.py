@@ -98,8 +98,8 @@ def reason_code(text):
 
 def geometry(name, extra_env=None):
     """run the geometry stages of the loop; returns (ok, reason_code, info)"""
-    r = subprocess.run(
-        ["duct/quick_v2.sh", name, CORES, THREADS],
+    r = subprocess.run(  # noqa: S603 - fixed argument list, the repo's own script
+        ["duct/quick_v2.sh", name, CORES, THREADS],  # noqa: S607
         env=dict(os.environ, NO_SIM="1", SCENARIO=SC, **(extra_env or {})),
         capture_output=True,
         text=True,
@@ -198,8 +198,8 @@ def objective_full(trial):
         w[2] = info["o30"]
         clean(name)
         return tuple(w)  # the 3rd objective is the 30 degree passage overhang, known without a sim
-    r = subprocess.run(
-        ["duct/quick_v2.sh", name, CORES, THREADS],
+    r = subprocess.run(  # noqa: S603 - fixed argument list, the repo's own script
+        ["duct/quick_v2.sh", name, CORES, THREADS],  # noqa: S607
         env=dict(os.environ, SCENARIO=SC, PHYS_T=os.environ.get("PHYS_T", "0.036"), REUSE_GEOMETRY="1"),
         capture_output=True,
         text=True,
