@@ -20,7 +20,13 @@ os.environ.setdefault(
 
 
 def have(*mods):
-    return all(importlib.util.find_spec(m) is not None for m in mods)
+    """True when every module imports: find_spec alone says yes for CadQuery without its native libraries (libGL), and the builder then fails far from the cause"""
+    try:
+        for m in mods:
+            importlib.import_module(m)
+    except ImportError:
+        return False
+    return True
 
 
 def need(*mods):
@@ -70,6 +76,8 @@ def ensure_geometry(name):
         and os.path.exists(d + "/fit.json")
         and os.path.exists(d + "/duct_mesh.npz")
     ):
+        if not have("cadquery"):
+            raise unittest.SkipTest("geometry of %s is not built (duct/out) and CadQuery is not usable here" % name)
         r = subprocess.run(
             [os.path.join(ROOT, "duct/quick_v2.sh"), name, "0,1", "2"],
             env=dict(os.environ, NO_SIM="1", SCENARIO="cone"),
