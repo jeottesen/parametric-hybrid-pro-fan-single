@@ -1,0 +1,6 @@
+#!/bin/bash
+#MISE description="Format check, lint and tests: the definition of done (fast, offline)"
+set -eu
+ruff format --check
+ruff check
+tests/run_all.sh --fast

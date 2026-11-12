@@ -1,0 +1,6 @@
+#!/bin/bash
+#MISE description="Lint Python with ruff (given files, or everything); other file types are ignored"
+set -eu
+files=(); for f in "$@"; do [[ $f == *.py ]] && files+=("$f"); done
+[ $# -gt 0 ] && [ ${#files[@]} -eq 0 ] && exit 0
+exec ruff check "${files[@]}"

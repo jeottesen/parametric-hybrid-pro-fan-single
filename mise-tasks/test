@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="Unit tests (no sims); --fast skips the geometry pipeline file"
+exec tests/run_all.sh "$@"
