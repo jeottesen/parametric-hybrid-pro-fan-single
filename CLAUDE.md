@@ -20,7 +20,7 @@ The owner's engineering standards ask for more than `mise run check` enforces to
 |---|---|---|
 | complexity, function length, nesting, naming, annotations, magic values, security (ruff) | `mise run debt:lint`, config `ruff.debt.toml` (to be merged into `ruff.toml`'s `select`) | about 1800 findings, mostly annotations and naming |
 | pyright basic, then strict | `mise run debt:types`, `debt:types-strict` (`pyrightconfig*.json`) | about 200 basic, about 6500 strict |
-| test coverage | not set up | missing |
+| test coverage (`mise run coverage`, `.coveragerc`) | measured, no minimum set | 37 % of `duct/` + `sim/` (4418 statements); render, post-processing and the numba solver scripts are at 0 %. Pick a minimum with the owner, then fail `check` below it |
 | API docs to gitignored `docs/api/` (`mise run docs`) | not set up | missing |
 
 CadQuery runs in a sibling container on this machine (`mise run cq:image` builds `tools/cadquery/Containerfile`; `tests/run_all.sh` uses `tools/cadquery/python` when there is no `.venv-cq`). Its OpenGL libraries are copied from the `cadquery/cadquery` image because apt (deb.debian.org) is not allowlisted; replace that with `apt-get install libgl1` if it ever is. Geometry stages (`quick_v2.sh`) still need a `.venv-cq` or a copy of a design's `duct/out/d/<id>/`.

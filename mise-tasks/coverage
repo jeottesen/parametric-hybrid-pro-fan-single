@@ -1,0 +1,8 @@
+#!/bin/bash
+#MISE description="Test coverage of duct/ and sim/ (reported, no minimum yet): runs the fast tests with coverage, combines the per-venv data"
+set -eu
+rm -f .coverage .coverage.*
+COV=1 tests/run_all.sh --fast
+coverage combine -q
+coverage report --skip-covered | tail -n 25
+coverage html -q -d htmlcov && echo "html report: htmlcov/index.html"

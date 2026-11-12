@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run the whole suite, each file under the venv that has its dependencies (about 2 minutes, no sims). usage: tests/run_all.sh [--fast]   (--fast skips tests/test_pipeline.py, about 1.5 minutes)
 cd "$(dirname "$0")/.."; G=/home/claude/workspace/bin/guard; HERO=${HERO_PY:-.venv-cq/bin/python}; LBM=.venv-lbm/bin/python; OPT=.venv-opt/bin/python; [ -x "$HERO" ] || ! podman image exists localhost/hybrid-fan-cq 2>/dev/null || HERO=tools/cadquery/python; fail=0
-run() { local label=$1 py=$2 file=$3; printf "%-22s " "$label"; out=$($G -q --mem 3000 --time 900 --cpus 0,1 --threads 2 -- $py -I $file 2>&1); rc=$?; echo "$out" | grep -E "^(Ran|OK|FAILED)" | tr '\n' ' '; echo; if [ $rc -ne 0 ]; then fail=1; echo "$out" | grep -E "^(FAIL|ERROR)|Error|assert" | head -8; fi; }
+run() { local label=$1 py=$2 file=$3; printf "%-22s " "$label"; out=$($G -q --mem 3000 --time 900 --cpus 0,1 --threads 2 -- $py -I ${COV:+-m coverage run --rcfile=.coveragerc} $file 2>&1); rc=$?; echo "$out" | grep -E "^(Ran|OK|FAILED)" | tr '\n' ' '; echo; if [ $rc -ne 0 ]; then fail=1; echo "$out" | grep -E "^(FAIL|ERROR)|Error|assert" | head -8; fi; }
 run "spec / search space" $LBM tests/test_spec.py
 run "invariants (mesh)" $LBM tests/test_invariants.py
 run "direct mesher" $LBM tests/test_mesher.py
