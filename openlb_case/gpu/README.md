@@ -22,6 +22,19 @@ fl05 (`v2_fs_t35_fl05`, cone, 0.5 mm, 0.06 s = 6000 steps, fan model 1, same flu
 | front_coverage over_mean | 0.560 | 0.577 | +3.0 % |
 | single sector speeds | | | -9 % to +14 % |
 
-Totals agree within about 1 %. Single sectors move by up to 14 % in both directions while their sum stays put, i.e. the jet's footprint shifts a little between sectors. Whether that is the flow's own unsteadiness (the average covers only six snapshots in the last quarter) or a GPU/CPU difference is not settled yet. `radial_aim.sector_low_share[5]` reads 0.77 against 0 because that sector's inward flux is about 1e-6 L/s in both runs (a ratio of noise).
+Totals agree within about 1 %. Single sectors move by up to 14 % in both directions while their sum stays put, i.e. the jet's footprint shifts a little between sectors.
+
+**Where the sector differences come from (2026-11-12).**
+- Not averaging noise: the seven snapshots of each run differ by under 1 % per sector (`snapshot_spread.sh`).
+- Not an unsettled run: a 0.24 s GPU run moves further from the CPU (sector 4: 3.25 at 0.06 s, 3.35 at 0.18-0.24 s and still rising; CPU 2.84). The flow has a slow mode, so sector values at 0.06 s are not fully settled on any platform.
+- Same source on both sides (stock_fan.cpp unchanged since 2026-11-03, identical run headers). The fan-flow histories run parallel with the GPU about 0.6 % low from the first readings, which looks like a systematic difference rather than chaos.
+- The GPU binary on OpenLB's plain CPU path (`OLB_PLATFORM=sisd`, one core, stopped after 600 steps) matches the GPU, not the stored CPU run:
+
+| t | GPU | CPU_SISD (same binary) | stored CPU run (CPU_SIMD build) |
+|---|---|---|---|
+| 0.003 s | 0.0741935 L/s | 0.0741915 (-0.003 %) | 0.0742848 (+0.12 %) |
+| 0.006 s | 0.244839 | 0.244649 (-0.08 %) | 0.245671 (+0.34 %) |
+
+So the stored CPU results are the outlier, and the GPU agrees with OpenLB's reference scalar path. The CPU build differs in three ways: the vectorised CPU_SIMD collision, `FLOATING_POINT_TYPE=double` for the host-side arithmetic (the unit converter, functors, the fan force), and `-march=native`. Which one causes it is still open. Either way, single-sector metrics (and front_coverage, which is built from them) move by around 10 % on implementation details alone; the totals do not. `radial_aim.sector_low_share[5]` reads 0.77 against 0 because that sector's inward flux is about 1e-6 L/s in both runs (a ratio of noise).
 
 Of the GPU wall time, about 45 s are the six VTK dumps (the host writes them single-threaded); the stepping alone runs at about 207 MLUPS, 9x the CPU.
