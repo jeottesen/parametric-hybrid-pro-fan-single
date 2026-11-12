@@ -46,6 +46,9 @@ def params(name):
 
 LBM = os.path.join(ROOT, ".venv-lbm/bin/python")
 HERO = os.environ.get("HERO_PY") or os.path.join(ROOT, ".venv-cq/bin/python")
+if not os.path.exists(HERO):
+    # no local CadQuery venv: the sibling-container interpreter (tools/cadquery/python), used when tests/run_all.sh runs this file there
+    HERO = os.path.join(ROOT, "tools/cadquery/python")
 OPT = os.path.join(ROOT, ".venv-opt/bin/python")
 
 

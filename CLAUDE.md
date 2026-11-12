@@ -23,7 +23,8 @@ The owner's engineering standards ask for more than `mise run check` enforces to
 | test coverage | not set up | missing |
 | API docs to gitignored `docs/api/` (`mise run docs`) | not set up | missing |
 | pre-commit running `check` and `audit` | not set up | missing |
-| CadQuery tests in a sibling container | blocked: needs `libgl1` from deb.debian.org (not on the allowlist) | 20 builder tests skip on this machine |
+
+CadQuery runs in a sibling container on this machine (`mise run cq:image` builds `tools/cadquery/Containerfile`; `tests/run_all.sh` uses `tools/cadquery/python` when there is no `.venv-cq`). Its OpenGL libraries are copied from the `cadquery/cadquery` image because apt (deb.debian.org) is not allowlisted; replace that with `apt-get install libgl1` if it ever is. Geometry stages (`quick_v2.sh`) still need a `.venv-cq` or a copy of a design's `duct/out/d/<id>/`.
 
 Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, lint, fast tests, then the warnings above). `mise run audit` (pip-audit on `requirements/*.txt`, gitleaks) needs the network and is not part of `check`. Tools are pinned in `.mise.toml` (node only runs pyright).
 
