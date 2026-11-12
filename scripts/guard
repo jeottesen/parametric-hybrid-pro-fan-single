@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Portable stand-in for the workspace watchdog (/home/claude/workspace/bin/guard): the pipeline scripts call `scripts/guard`.
+
+usage: scripts/guard [-q] [--mem MB] [--time SECONDS] [--cpus 0,1] [--threads N] -- command [args ...]
+
+Hands over to the workspace watchdog when it is installed; otherwise (a CI runner, a fresh clone) runs the command itself with a wall-time limit, a
+core list, a thread count and a resident-memory limit summed over the command's process tree, polled (no address-space limit: it breaks numpy/CUDA).
+Prints `guard: exit=<code> reason=<ok|time|mem> peak_rss_mb=<n> wall_s=<s>` like the original and exits with the command's status (124 on a limit).
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+WORKSPACE_GUARD = Path("/home/claude/workspace/bin/guard")
+POLL_SECONDS = 0.5
+TIMEOUT_EXIT_CODE = 124
+
+
+def tree_rss_mb(root_pid: int) -> float:
+    """Resident memory in MB of a process and all its descendants (Linux /proc)."""
+    children: dict[int, list[int]] = {}
+    rss_kb: dict[int, int] = {}
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            fields = (entry / "stat").read_text().rsplit(")", 1)[1].split()
+            children.setdefault(int(fields[1]), []).append(int(entry.name))
+            for line in (entry / "status").read_text().splitlines():
+                if line.startswith("VmRSS:"):
+                    rss_kb[int(entry.name)] = int(line.split()[1])
+        except (OSError, IndexError, ValueError):
+            continue  # the process ended while it was read
+    total_kb, pending = 0, [root_pid]
+    while pending:
+        pid = pending.pop()
+        total_kb += rss_kb.get(pid, 0)
+        pending.extend(children.get(pid, []))
+    return total_kb / 1024
+
+
+def run_limited(command: list[str], mem_mb: float, time_s: float, cpus: str | None, threads: int | None) -> tuple[int, str, float, float]:
+    """Run `command` in its own process group under the limits; returns (exit code, reason, peak RSS in MB, wall seconds)."""
+    env = dict(os.environ)
+    if threads:
+        for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"):
+            env[name] = str(threads)
+    cpu_set = {int(c) for c in cpus.split(",")} if cpus else None
+
+    def pin() -> None:
+        if cpu_set:
+            os.sched_setaffinity(0, cpu_set)
+
+    started = time.monotonic()
+    proc = subprocess.Popen(command, env=env, start_new_session=True, preexec_fn=pin)  # noqa: PLW1509 - affinity must be set in the child before exec
+    peak, reason = 0.0, "ok"
+    while proc.poll() is None:
+        peak = max(peak, tree_rss_mb(proc.pid))
+        if peak > mem_mb:
+            reason = "mem"
+        elif time.monotonic() - started > time_s:
+            reason = "time"
+        if reason != "ok":
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+            break
+        time.sleep(POLL_SECONDS)
+    code = proc.returncode if reason == "ok" else TIMEOUT_EXIT_CODE
+    return code, reason, peak, time.monotonic() - started
+
+
+def main(argv: list[str]) -> int:
+    if WORKSPACE_GUARD.exists() and not os.environ.get("GUARD_FALLBACK"):
+        os.execv(WORKSPACE_GUARD, [str(WORKSPACE_GUARD), *argv])
+    parser = argparse.ArgumentParser(prog="guard")
+    parser.add_argument("-q", action="store_true")
+    parser.add_argument("--mem", type=float, default=3000, help="resident memory limit in MB")
+    parser.add_argument("--time", type=float, default=3600, help="wall-time limit in seconds")
+    parser.add_argument("--cpus")
+    parser.add_argument("--threads", type=int)
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args(argv)
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    if not command:
+        parser.error("no command given")
+    code, reason, peak, wall = run_limited(command, args.mem, args.time, args.cpus, args.threads)
+    print(f"guard: exit={code} reason={reason} peak_rss_mb={peak:.0f} wall_s={wall:.1f}", file=sys.stderr)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

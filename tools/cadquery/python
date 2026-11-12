@@ -6,5 +6,11 @@ set -eu
 [ -n "${IN_CQ_CONTAINER:-}" ] && exec python "$@"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd -P)
 WS=/home/claude/workspace
+# the caller's environment goes along (scripts run `env FIT_JSON=... python ...`), except what belongs to the host
+ENVS=()
+while IFS='=' read -r k _; do
+  case $k in PATH|HOME|HOSTNAME|PWD|OLDPWD|SHLVL|_|TERM|USER|LOGNAME|SHELL|LD_LIBRARY_PATH|CONTAINER_HOST|container|XDG_*|MISE_*|*[Pp][Rr][Oo][Xx][Yy]|DBUS_*) continue ;; esac
+  ENVS+=(-e "$k")
+done < <(env | grep -E '^[A-Za-z_][A-Za-z0-9_]*=')
 exec podman run --rm --userns=keep-id --network=none --memory="${CQ_MEM:-2500m}" --memory-swap="${CQ_MEM:-2500m}" --cpuset-cpus="${CQ_CPUS:-0,1}" \
-  -v "$WS":"$WS" -w "$PWD" -e PYTHONDONTWRITEBYTECODE=1 -e IN_CQ_CONTAINER=1 --entrypoint python localhost/hybrid-fan-cq "$@"
+  -v "$WS":"$WS" -w "$PWD" -e PYTHONDONTWRITEBYTECODE=1 -e IN_CQ_CONTAINER=1 "${ENVS[@]}" --entrypoint python localhost/hybrid-fan-cq "$@"
