@@ -1,6 +1,7 @@
 """Shared test setup. Tests are stdlib unittest (no install needed; pytest also collects them). Each file declares which venv it needs; tests/run_all.sh runs every file under the right interpreter.
 Run one file:  <venv python> -I tests/test_x.py   (the -I means the repo root is added here, not by the shell)."""
 
+import functools
 import importlib.util
 import json
 import os
@@ -71,6 +72,12 @@ FOLDED_SEEDS = (
 FIXTURES = os.path.join(ROOT, "tests/fixtures")
 
 
+@functools.cache
+def hero_has_cadquery():
+    """whether the CadQuery interpreter (HERO: a venv, or the sibling container) can import it; the test's own interpreter usually cannot"""
+    return subprocess.run([HERO, "-I", "-c", "import cadquery"], capture_output=True).returncode == 0
+
+
 def ensure_geometry(name):
     """the geometry stages of a design (fit.json, overhang.json, meshes: about 20 s the first time, then cached in duct/out/d/<id>/); the scoring and flow tests read them next to a stored result"""
     d = design_dir(name)
@@ -79,7 +86,7 @@ def ensure_geometry(name):
         and os.path.exists(d + "/fit.json")
         and os.path.exists(d + "/duct_mesh.npz")
     ):
-        if not have("cadquery"):
+        if not hero_has_cadquery():
             raise unittest.SkipTest("geometry of %s is not built (duct/out) and CadQuery is not usable here" % name)
         r = subprocess.run(
             [os.path.join(ROOT, "duct/quick_v2.sh"), name, "0,1", "2"],
