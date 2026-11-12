@@ -47,3 +47,4 @@ openlb_case/stock_crop_gpu/*.d
 openlb_case/stock_crop_gpu/build/
 openlb_case/stock_crop_gpu/libolbcuda.so
 openlb_case/stock_crop_gpu/stock_crop
+.cache/
