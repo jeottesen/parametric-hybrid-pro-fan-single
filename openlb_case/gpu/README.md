@@ -88,3 +88,19 @@ The GPU binary on OpenLB's plain scalar path (`OLB_PLATFORM=sisd`, one core, 2 M
 | 1800 | -0.02 % | +3.01 % |
 
 Kinetic energy: SISD tracks the GPU, the SIMD build is the outlier (as in the full domain). Mean density is different: SISD settles at 1.00207, like the SIMD build (1.00206), while the GPU settles at 1.0018, about 0.3e-3 lower (roughly 1 Pa). So there are two deviations: the SIMD build carries more kinetic energy, and the GPU's mean pressure level is lower than both CPU paths. Which of them drives the -10 % band mean needs the finished SISD metrics (`post_run.sh`).
+
+### The crop gap: the GPU matches OpenLB's plain CPU path, the CPU SIMD build is the outlier (2026-11-12)
+
+The GPU binary run on the plain scalar CPU path (`OLB_PLATFORM=sisd`, one core, 6000 steps in 79 min, same fluid domain and inlet profile) tracks the GPU from the first readings (energy at step 600: SISD 2.695e-06, GPU 2.700e-06, SIMD 2.730e-06; mean density 1.00025, 1.00024, 1.00043) and gives the same final metrics:
+
+| fl05 crop wxyz, 0.5 mm | CPU SIMD build | GPU | plain CPU path (SISD) |
+|---|---|---|---|
+| band mean speed | 1.946 | 1.743 | 1.747 |
+| cooling power 0.6 | 1.333 | 1.243 | 1.245 |
+| duct flow (L/s) | 0.3669 | 0.3614 | 0.3615 |
+| nozzle wash speed | 0.2720 | 0.2677 | 0.2704 |
+| sector speeds 1-4 | 2.88 2.51 2.67 3.16 | 2.22 2.05 2.40 2.85 | 2.22 2.04 2.40 2.85 |
+
+So the GPU port agrees with OpenLB's reference scalar code, in the full domain and in the crop, and the difference lies in the build the stored results were made with. What is not separated: that build differs from the GPU tree in three ways at once, the vectorised CPU_SIMD collision, `FLOATING_POINT_TYPE double` for the host-side arithmetic (the GPU tree is float), and `-march=native`. Rebuilding the CPU case with only one of these changed would tell which; it is not needed to trust the GPU numbers.
+
+Consequence for the results already stored: the CPU SIMD crop reads about 10 % higher band mean speed than the reference scalar path. The ranking of designs may not change, but absolute crop numbers and sector-level metrics depend on the build, so do not compare across builds (hence the `_gpu` run directories).
