@@ -1,6 +1,7 @@
 #!/bin/bash
 # Run python with CadQuery in the sibling container (image: tools/cadquery/Containerfile, build with `mise run cq:image`): tools/cadquery/python -I file.py
-# Same mount path as on the host, no network, memory and cores capped (the machine has 6 GB and 4 cores).
+# Same mount path as on the host, no network, memory and cores capped by podman, wall time by `timeout` inside (CQ_TIME, default 30 min: killing the podman
+# client from outside, as scripts/guard would, leaves the container running) (the machine has 6 GB and 4 cores).
 set -eu
 # tests that run inside the container call this wrapper again for their subprocesses: there the interpreter is local
 [ -n "${IN_CQ_CONTAINER:-}" ] && exec python "$@"
@@ -13,4 +14,4 @@ while IFS='=' read -r k _; do
   ENVS+=(-e "$k")
 done < <(env | grep -E '^[A-Za-z_][A-Za-z0-9_]*=')
 exec podman run --rm --userns=keep-id --network=none --memory="${CQ_MEM:-2500m}" --memory-swap="${CQ_MEM:-2500m}" --cpuset-cpus="${CQ_CPUS:-0,1}" \
-  -v "$WS":"$WS" -w "$PWD" -e PYTHONDONTWRITEBYTECODE=1 -e IN_CQ_CONTAINER=1 "${ENVS[@]}" --entrypoint python localhost/hybrid-fan-cq "$@"
+  -v "$WS":"$WS" -w "$PWD" -e PYTHONDONTWRITEBYTECODE=1 -e IN_CQ_CONTAINER=1 "${ENVS[@]}" --entrypoint timeout localhost/hybrid-fan-cq "${CQ_TIME:-1800}" python "$@"
