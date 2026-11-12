@@ -22,9 +22,10 @@ The owner's engineering standards ask for more than `mise run check` enforces to
 | pyright basic, then strict | `mise run debt:types`, `debt:types-strict` (`pyrightconfig*.json`) | about 200 basic, about 6500 strict |
 | test coverage | not set up | missing |
 | API docs to gitignored `docs/api/` (`mise run docs`) | not set up | missing |
-| pre-commit running `check` and `audit` | not set up | missing |
 
 CadQuery runs in a sibling container on this machine (`mise run cq:image` builds `tools/cadquery/Containerfile`; `tests/run_all.sh` uses `tools/cadquery/python` when there is no `.venv-cq`). Its OpenGL libraries are copied from the `cadquery/cadquery` image because apt (deb.debian.org) is not allowlisted; replace that with `apt-get install libgl1` if it ever is. Geometry stages (`quick_v2.sh`) still need a `.venv-cq` or a copy of a design's `duct/out/d/<id>/`.
+
+**Local CI, no GitHub Actions** (the owner has no CI minutes to spend): `mise run hooks` makes git run `.githooks/pre-commit` (`mise run check`, then `mise run audit`) before every commit. Run it once per clone. `SKIP_HOOKS=1` skips it for one commit; say why in the commit message. The old `.github/workflows/lint.yml` is not part of this.
 
 Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, lint, fast tests, then the warnings above). `mise run audit` (pip-audit on `requirements/*.txt`, gitleaks) needs the network and is not part of `check`. Tools are pinned in `.mise.toml` (node only runs pyright).
 

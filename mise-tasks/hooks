@@ -1,0 +1,5 @@
+#!/bin/bash
+#MISE description="Install the local CI: git runs .githooks/pre-commit (check and audit) before every commit"
+set -eu
+git config core.hooksPath .githooks
+echo "core.hooksPath = .githooks (applies to every worktree of this repo that has the folder)"
