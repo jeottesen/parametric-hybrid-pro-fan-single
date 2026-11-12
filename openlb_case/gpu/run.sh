@@ -8,7 +8,7 @@ C=$1; D=$(mkdir -p "$2" && cd "$2" && pwd); shift 2; [ "${1:-}" = "--" ] && shif
 B=openlb_case/$C; [ -x $B/${C%_gpu} ] || { echo "no binary $B/${C%_gpu}: build with openlb_case/gpu/build.sh $C"; exit 1; }
 for id in $(podman ps -q); do podman inspect $id --format '{{range .HostConfig.Devices}}{{.PathOnHost}} {{end}}' | grep -q nvidia && { echo "another container is using the GPU: $(podman inspect $id --format '{{.Name}}')"; exit 1; }; done
 mkdir -p $D/tmp; cp $B/${C%_gpu} $B/libolbcuda.so $D/
-ENVS=(); for v in $(env | grep -oE "^(FAN_[A-Z_]+|DUMP_[A-Z]+|LATTICE_U|OLB_PLATFORM)="); do ENVS+=(-e "${v%=}"); done
+ENVS=(); for v in $(env | grep -oE "^(FAN_[A-Z_]+|DUMP_[A-Z]+|LATTICE_U|OLB_PLATFORM|INLET_[A-Z]+|CLOSE_YMAX|NO_BOUZIDI)="); do ENVS+=(-e "${v%=}"); done
 RUN=(podman run --rm); [ -n "${NAME:-}" ] && RUN=(podman run -d --name "$NAME")
 "${RUN[@]}" --userns=keep-id --device nvidia.com/gpu=all --security-opt=label=disable --network=none --entrypoint= \
   --memory=${MEM:-2500m} --memory-swap=${MEM:-2500m} --cpuset-cpus=${CPUS:-2,3} -v /home/claude/workspace:/home/claude/workspace -w "$D" \

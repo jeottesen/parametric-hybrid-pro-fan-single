@@ -52,8 +52,12 @@ fi
 [ -n "${STOP_BEFORE_SOLVER:-}" ] && { log "solver: skipped (STOP_BEFORE_SOLVER); fluid domain built, duct volume in it matches ($FV vs $BV mm3)"; exit 0; }
 why=$($LP -I duct/geom/paths.py same-run $R ${NU:-3e-4} "${CROP:+${FULL_DX:-0.5}}") || { log "FAILED at sim: $why (a different viscosity or inlet needs its own run directory; FORCE_RERUN=1 replaces the stored result)"; [ -n "${FORCE_RERUN:-}" ] || exit 1; }
 for f in $R/res.metrics_v2*.json; do [ -f "$f" ] && mv "$f" "$R/prev.$(basename $f)"; done   # a failed re-run must not leave the previous run's metrics where the score reads them (they are kept, renamed)
-d=$R/solver; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/$BIN/$BIN $d/
+d=$R/solver; rm -rf $d; mkdir -p $d/tmp; [ -n "${GPU:-}" ] || cp openlb_case/$BIN/$BIN $d/
+if [ -n "${GPU:-}" ]; then   # GPU=1: the same case on the GPU (openlb_case/gpu/README.md); host memory limit SOLVER_MEM MB, one GPU job at a time
+  FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 MEM=${SOLVER_MEM:-2500}m TIME=${SOLVER_TIME:-3600} CPUS=$C openlb_case/gpu/run.sh ${BIN}_gpu $d -- --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} || { log "FAILED at GPU sim: see $d/run.log"; exit 1; }
+else
 ( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem ${SOLVER_MEM:-2500} --time ${SOLVER_TIME:-3600} --stall ${SOLVER_STALL:-600} --cpus $C --threads $T --status status.txt -- ./$BIN --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
+fi
 step post $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
 DID=$(basename $D)
 step post3 $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/duct_mesh.npz --air-mesh $D/parts/air_mesh.npz --spec $D/spec.json --nu ${NU:-3e-4} --fan-model $FAN_MODEL ${FULL_DX:+--inlet-dx $FULL_DX} --shift $SHIFT
@@ -63,5 +67,5 @@ $LP -I duct/score_v2.py $n $SC | tee -a $S
 $LP -I duct/manifest.py $n $SC | tee -a $S
 # scratch (fluid-domain STLs, solver VTK dumps) is deleted once the metrics exist; KEEP_SCRATCH=1 keeps it. The grid (res_res.npz) stays: pictures are drawn from it.
 $LP -I duct/artifacts.py stamp $n $SC > /dev/null
-[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan $R/solver/stock_crop && $LP -I duct/artifacts.py stamp $n $SC > /dev/null
+[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan $R/solver/stock_crop $R/solver/libolbcuda.so && $LP -I duct/artifacts.py stamp $n $SC > /dev/null
 exit 0

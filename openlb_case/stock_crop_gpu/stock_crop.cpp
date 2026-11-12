@@ -1,0 +1,1 @@
+../stock_crop/stock_crop.cpp

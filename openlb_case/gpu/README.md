@@ -48,3 +48,19 @@ So the stored CPU results are the outlier, and the GPU agrees with OpenLB's refe
 
 - fl05 at 0.5 mm (3.4 M cells): host 550 MB fixed (CUDA context and libraries) plus about 290 MB, VRAM 775 MB.
 - fl05 at 0.25 mm (27 M cells, 312 x 416 x 209): VRAM was 2.7 GB during setup (the 8 GB card is not the limit), but host memory reached 3.65 GB and the run was killed (OOM) during lattice setup at limits of 3.5 GB and 4.5 GB, before step 0. OpenLB's setup (geometry, STL reader, Bouzidi walls) peaks above 4.5 GB on the host, which this 5.8 GB machine cannot give it next to the Claude container. So the full 0.25 mm domain does not run here, on the GPU or the CPU; the cropped window (`stock_crop`) is the route for fine grids.
+
+## Cropped runs on the GPU (2026-11-12)
+
+`stock_crop_gpu` builds `stock_crop.cpp` like `stock_fan_gpu`; `GPU=1` in front of `duct/run_crop.sh` or `duct/quick_v2.sh` runs the solver stage on the GPU (host memory limit `SOLVER_MEM`, `CPUS` from the core argument; the inlet and crop variables pass into the container). fl05, cone, window wxyz, 0.5 mm, 0.06 s: 64 s of solver time on the GPU against 279 s (stored) and 563 s (rerun on 2 busy threads) on the CPU, 100 s for the whole `run_crop.sh`.
+
+Agreement with the CPU is looser than for the full domain. With the same fluid domain and the same inlet profile (the stored CPU full run's), the rerun of the CPU binary reproduces the stored CPU crop exactly, and the GPU crop differs from it:
+
+| | CPU crop | GPU crop |
+|---|---|---|
+| duct flow | 0.367 L/s | 0.361 L/s (-1.5 %) |
+| band mean speed | 1.946 m/s | 1.743 (-10.5 %) |
+| cooling power 0.6 | 1.333 | 1.243 (-6.7 %) |
+| nozzle wash speed | 0.272 | 0.268 (-1.6 %) |
+| sector speeds 1 / 2 / 3 / 4 | 2.88 / 2.51 / 2.67 / 3.16 | 2.23 / 2.05 / 2.40 / 2.85 |
+
+Flow and wash agree; the split of the jet between sectors differs by up to 23 %. Open: whether this is the same CPU SIMD effect seen in the full domain or something specific to the crop case on the GPU (the check that would tell is the GPU binary on the plain CPU path, `OLB_PLATFORM=sisd`, which `stock_crop.cpp` does not have yet and which runs for hours on 2 cores). Until then, compare crop results made on the GPU only with other GPU crops. (The first GPU crop, with the inlet profile from the GPU full run, gave the same picture: band mean -11.5 %.)

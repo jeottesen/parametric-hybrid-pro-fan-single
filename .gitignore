@@ -40,3 +40,8 @@ openlb_case/stock_fan_gpu/*.o
 openlb_case/stock_fan_gpu/*.d
 openlb_case/stock_fan_gpu/build/
 openlb_case/stock_fan_gpu/libolbcuda.so
+openlb_case/stock_crop_gpu/*.o
+openlb_case/stock_crop_gpu/*.d
+openlb_case/stock_crop_gpu/build/
+openlb_case/stock_crop_gpu/libolbcuda.so
+openlb_case/stock_crop_gpu/stock_crop
