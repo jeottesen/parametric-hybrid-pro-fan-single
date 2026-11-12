@@ -1,6 +1,7 @@
 # Runs only when a PR is merged (a push to main), so it costs a few minutes a month, not a run per PR push. The local pre-commit hook (.githooks) is the main gate.
 # Written for Forgejo Actions as well: plain shell steps on a stock Linux runner, only actions/checkout from the marketplace, tools come from mise (.mise.toml).
-# Not run here yet: tests need the venvs and the watchdog at /home/claude/workspace/bin/guard (see the PR checklist).
+# The same sequence was run on a clean clone of the branch (libGL supplied from the CadQuery image instead of apt): scripts/guard stands in for the
+# workspace watchdog when that is absent, and the geometry stages build with the .venv-cq that scripts/setup.sh creates.
 name: merge-check
 on:
   push:
@@ -16,12 +17,11 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/mise" trust .mise.toml
           "$HOME/.local/bin/mise" install
-      - name: Format and lint
-        run: |
-          eval "$(mise env -s bash)"
-          ruff format --check
-          ruff check
-      - name: Audit
-        run: |
-          eval "$(mise env -s bash)"
-          mise run audit
+      - name: System library CadQuery needs
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1
+      - name: Virtual environments
+        run: mise exec -- scripts/setup.sh --no-openlb
+      - name: Check (format, lint, tests, warnings)
+        run: mise run check
+      - name: Audit (dependencies, secrets)
+        run: mise run audit
