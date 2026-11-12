@@ -5,6 +5,8 @@
 - `build.sh [case ...]`: builds the core, its embedded zlib/tinyxml2 and the cases (default `stock_fan_gpu`) inside the image. `NAME=<job>` runs it detached with a log in `/home/claude/workspace/<job>.log`. The core and deps rebuild when the image or the config changes (libraries built against another glibc break the final link).
 - `run.sh <case> <run dir> -- <solver args>`: runs a GPU case with the GPU passed through, log in `<run dir>/run.log`; refuses to start while another container uses the GPU.
 - `compare_metrics.py <ref.json> <cand.json>`: every metric of two `res.metrics_v2.json` files side by side, largest relative difference first.
+- `snapshot_spread.sh <design> <run dir> [solver dir]`: post-processes every dump of a run on its own (how steady the averaged metrics are).
+- `run.sh` and `build.sh` take `NAME=<job>` to run detached.
 - `../stock_fan_gpu/`: the `stock_fan` case built for the GPU (its `stock_fan.cpp` is a symlink to the CPU case).
 
 ## Check against the CPU (2026-11-12)
@@ -13,7 +15,7 @@ fl05 (`v2_fs_t35_fl05`, cone, 0.5 mm, 0.06 s = 6000 steps, fan model 1, same flu
 
 | | CPU (2 threads, float) | GPU | difference |
 |---|---|---|---|
-| wall time | 845 s | 164 s | 5.2x faster |
+| wall time | 845 s | 164 s (144 s with uncompressed dumps) | 5.2x (5.9x) faster |
 | solver throughput | 23.6 MLUPS | 137 MLUPS average, about 207 between VTK dumps | |
 | fan Q / dP | 0.626 L/s / 70.19 Pa | 0.622 L/s / 70.34 Pa | -0.6 % / +0.2 % |
 | duct flow | 0.373 L/s | 0.369 L/s | -1.2 % |
@@ -37,4 +39,7 @@ Totals agree within about 1 %. Single sectors move by up to 14 % in both directi
 
 So the stored CPU results are the outlier, and the GPU agrees with OpenLB's reference scalar path. The CPU build differs in three ways: the vectorised CPU_SIMD collision, `FLOATING_POINT_TYPE=double` for the host-side arithmetic (the unit converter, functors, the fan force), and `-march=native`. Which one causes it is still open. Either way, single-sector metrics (and front_coverage, which is built from them) move by around 10 % on implementation details alone; the totals do not. `radial_aim.sector_low_share[5]` reads 0.77 against 0 because that sector's inward flux is about 1e-6 L/s in both runs (a ratio of noise).
 
-Of the GPU wall time, about 45 s are the six VTK dumps (the host writes them single-threaded); the stepping alone runs at about 207 MLUPS, 9x the CPU.
+**Repeatability and speed.**
+- The GPU is repeatable, not bit-identical: two identical runs give the same fan state to six digits and every metric within 0.05 % (largest single-cell difference about 0.5 % of the peak speed; the reductions sum in a different order). Compare GPU results with GPU results.
+- The VTK dumps were zlib-compressed by default, which took about 4 of the 7 s per dump and saved only a quarter of the disk (376 MB against 508 MB for seven dumps). `DUMP_COMPRESS` is now off by default (`=1` turns it back on; post-processing reads both and gives the same metrics). fl05 at 0.06 s: 144 s wall instead of 164 s, of which about 22 s setup (STL and curved walls), 97 s stepping (about 200 MLUPS, 9x the CPU) and 20 s dumps. Averaging on the device would save at most about 17 s more, so that was not done.
+- Switches in `stock_fan.cpp` (defaults keep the old behaviour, except compression): `DUMP_FROM` (start of the dumps as a fraction of the run, default 0.75), `DUMP_DIV` (one dump every nT / DUMP_DIV steps, 24), `DUMP_COMPRESS` (0), `OLB_PLATFORM=sisd` (plain CPU path in any build). The fan ramps over the first quarter of the run, so runs of different length are not continuations of each other.
