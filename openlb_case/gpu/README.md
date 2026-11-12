@@ -5,7 +5,6 @@
 - `build.sh [case ...]`: builds the core, its embedded zlib/tinyxml2 and the cases (default `stock_fan_gpu`) inside the image. `NAME=<job>` runs it detached with a log in `/home/claude/workspace/<job>.log`. The core and deps rebuild when the image or the config changes (libraries built against another glibc break the final link).
 - `run.sh <case> <run dir> -- <solver args>`: runs a GPU case with the GPU passed through, log in `<run dir>/run.log`; refuses to start while another container uses the GPU.
 - `compare_metrics.py <ref.json> <cand.json>`: every metric of two `res.metrics_v2.json` files side by side, largest relative difference first.
-- `snapshot_spread.sh <design> <run dir> [solver dir]`: post-processes every dump of a run on its own (how steady the averaged metrics are).
 - `run.sh` and `build.sh` take `NAME=<job>` to run detached.
 - `../stock_fan_gpu/`: the `stock_fan` case built for the GPU (its `stock_fan.cpp` is a symlink to the CPU case).
 
@@ -27,7 +26,7 @@ fl05 (`v2_fs_t35_fl05`, cone, 0.5 mm, 0.06 s = 6000 steps, fan model 1, same flu
 Totals agree within about 1 %. Single sectors move by up to 14 % in both directions while their sum stays put, i.e. the jet's footprint shifts a little between sectors.
 
 **Where the sector differences come from (2026-11-12).**
-- Not averaging noise: the seven snapshots of each run differ by under 1 % per sector (`snapshot_spread.sh`).
+- Not averaging noise: the seven snapshots of each run differ by under 1 % per sector (each dump post-processed on its own with the post steps of `duct/quick_v2.sh`).
 - Not an unsettled run: a 0.24 s GPU run moves further from the CPU (sector 4: 3.25 at 0.06 s, 3.35 at 0.18-0.24 s and still rising; CPU 2.84). The flow has a slow mode, so sector values at 0.06 s are not fully settled on any platform.
 - Same source on both sides (stock_fan.cpp unchanged since 2026-11-03, identical run headers). The fan-flow histories run parallel with the GPU about 0.6 % low from the first readings, which looks like a systematic difference rather than chaos.
 - The GPU binary on OpenLB's plain CPU path (`OLB_PLATFORM=sisd`, one core, stopped after 600 steps) matches the GPU, not the stored CPU run:
@@ -87,7 +86,7 @@ The GPU binary on OpenLB's plain scalar path (`OLB_PLATFORM=sisd`, one core, 2 M
 | 1200 | -0.25 % | +3.55 % |
 | 1800 | -0.02 % | +3.01 % |
 
-Kinetic energy: SISD tracks the GPU, the SIMD build is the outlier (as in the full domain). Mean density is different: SISD settles at 1.00207, like the SIMD build (1.00206), while the GPU settles at 1.0018, about 0.3e-3 lower (roughly 1 Pa). So there are two deviations: the SIMD build carries more kinetic energy, and the GPU's mean pressure level is lower than both CPU paths. Which of them drives the -10 % band mean needs the finished SISD metrics (`post_run.sh`).
+Kinetic energy: SISD tracks the GPU, the SIMD build is the outlier (as in the full domain). Mean density is different: SISD settles at 1.00207, like the SIMD build (1.00206), while the GPU settles at 1.0018, about 0.3e-3 lower (roughly 1 Pa). So there are two deviations: the SIMD build carries more kinetic energy, and the GPU's mean pressure level is lower than both CPU paths. Which of them drives the -10 % band mean needed the finished SISD metrics (next section).
 
 ### The crop gap: the GPU matches OpenLB's plain CPU path, the CPU SIMD build is the outlier (2026-11-12)
 
