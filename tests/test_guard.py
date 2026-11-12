@@ -1,8 +1,9 @@
-"""scripts/guard (the portable watchdog): exit codes pass through, limits kill and say why. Would have caught: a CI runner without the workspace guard failing every pipeline step."""
+"""scripts/guard (the repo's watchdog): exit codes pass through, limits kill and say why. Would have caught: a CI runner without the workspace guard failing every pipeline step."""
 
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,8 +13,7 @@ GUARD = os.path.join(ROOT, "scripts/guard")
 
 
 def guard(*args: str) -> subprocess.CompletedProcess[str]:
-    env = dict(os.environ, GUARD_FALLBACK="1")  # the fallback, even where the workspace guard exists
-    return subprocess.run([GUARD, *args], capture_output=True, text=True, env=env, timeout=60)
+    return subprocess.run([GUARD, *args], capture_output=True, text=True, timeout=60)
 
 
 class TestGuard(unittest.TestCase):
@@ -32,6 +32,23 @@ class TestGuard(unittest.TestCase):
         r = guard("--mem", "30", "--", sys.executable, "-c", "x = bytearray(300 * 2**20); import time; time.sleep(5)")
         self.assertEqual(r.returncode, 124)
         self.assertIn("reason=mem", r.stderr)
+
+    def test_stalled_command_is_killed(self) -> None:
+        r = guard("--stall", "2", "--", "sleep", "30")  # sleeping uses no CPU
+        self.assertEqual(r.returncode, 124)
+        self.assertIn("reason=stall", r.stderr)
+
+    def test_busy_command_is_not_a_stall(self) -> None:
+        r = guard(
+            "--stall", "5", "--", sys.executable, "-c", "import time; t = time.time()\nwhile time.time() - t < 3: pass"
+        )
+        self.assertEqual(r.returncode, 0)
+
+    def test_status_file_gets_the_guard_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            status = os.path.join(d, "status.txt")
+            guard("--status", status, "--", "true")
+            self.assertIn("reason=ok", open(status).read())
 
     def test_cpus_and_threads_reach_the_command(self) -> None:
         code = "import os; print(sorted(os.sched_getaffinity(0)), os.environ['OMP_NUM_THREADS'])"

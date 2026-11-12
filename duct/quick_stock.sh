@@ -2,7 +2,7 @@
 # LEGACY: old loop for pro_like designs (no invariants, no design ids); use duct/quick_v2.sh. See duct/LEGACY.md.
 # STOCK-STYLE variant of quick.sh (duct/stock_like_cq.py + build_stock_like.py, stock design pose, stock baselines).
 # Quick-and-dirty loop for one duct design: build -> watertight base+duct -> Orca sweep -> fluid STL -> short OpenLB run (0.036 s) -> metrics.
-# usage: duct/quick.sh <name> [cores=0,1] [threads=2]    (params in duct/params/<name>.json; everything runs under bin/guard; results in duct/out/<name>_summary.txt)
+# usage: duct/quick.sh <name> [cores=0,1] [threads=2]    (params in duct/params/<name>.json; everything runs under scripts/guard; results in duct/out/<name>_summary.txt)
 set -u; cd "$(dirname "$0")/.."; n=$1; C=${2:-0,1}; T=${3:-2}; G=scripts/guard; HP=${HERO_PY:-.venv-cq/bin/python}; [ -x "$HP" ] || HP=tools/cadquery/python; LP=.venv-lbm/bin/python
 export MPLCONFIGDIR=${TMPDIR:-/tmp}/mpl; S=duct/out/${n}_summary.txt; : > $S; log() { echo "$*" | tee -a $S; }
 step() { local what=$1; shift; "$@" > duct/out/${n}_${what}.log 2>&1 || { log "FAILED at $what (see duct/out/${n}_${what}.log): $(tail -n1 duct/out/${n}_${what}.log)"; exit 1; }; }

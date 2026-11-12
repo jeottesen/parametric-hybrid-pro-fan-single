@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Portable stand-in for the workspace watchdog (/home/claude/workspace/bin/guard): the pipeline scripts call `scripts/guard`.
+"""The repo's own watchdog for pipeline steps (it replaces the workspace guard; nothing outside the repo is needed): the scripts call `scripts/guard`.
 
-usage: scripts/guard [-q] [--mem MB] [--time SECONDS] [--cpus 0,1] [--threads N] -- command [args ...]
+usage: scripts/guard [-q] [--mem MB] [--time SECONDS] [--stall SECONDS] [--cpus 0,1] [--threads N] [--status FILE] -- command [args ...]
 
-Hands over to the workspace watchdog when it is installed; otherwise (a CI runner, a fresh clone) runs the command itself with a wall-time limit, a
-core list, a thread count and a resident-memory limit summed over the command's process tree, polled (no address-space limit: it breaks numpy/CUDA).
-Prints `guard: exit=<code> reason=<ok|time|mem> peak_rss_mb=<n> wall_s=<s>` like the original and exits with the command's status (124 on a limit).
+Runs the command with a wall-time limit, a stall limit (no CPU time used by the process tree for that long), a core list, a thread count and a
+resident-memory limit summed over the process tree, polled (no address-space limit: it breaks numpy/CUDA).
+Prints `guard: exit=<code> reason=<ok|time|mem|stall> peak_rss_mb=<n> wall_s=<s>` (also written to the --status file) and exits with the
+command's status (124 on a limit). Heavy native stacks (CadQuery, CUDA) run in sibling containers, which bring their own limits.
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ import sys
 import time
 from pathlib import Path
 
-WORKSPACE_GUARD = Path("/home/claude/workspace/bin/guard")
 POLL_SECONDS = 0.5
 TIMEOUT_EXIT_CODE = 124
 
@@ -46,7 +46,34 @@ def tree_rss_mb(root_pid: int) -> float:
     return total_kb / 1024
 
 
-def run_limited(command: list[str], mem_mb: float, time_s: float, cpus: str | None, threads: int | None) -> tuple[int, str, float, float]:
+def tree_cpu_seconds(root_pid: int) -> float:
+    """CPU time (user + system) used so far by a process and its descendants; the stall check watches it advance."""
+    ticks = os.sysconf("SC_CLK_TCK")
+    total, pending, seen = 0.0, [root_pid], set()
+    children: dict[int, list[int]] = {}
+    cpu: dict[int, float] = {}
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            fields = (entry / "stat").read_text().rsplit(")", 1)[1].split()
+            children.setdefault(int(fields[1]), []).append(int(entry.name))
+            cpu[int(entry.name)] = (int(fields[11]) + int(fields[12]) + int(fields[13]) + int(fields[14])) / ticks
+        except (OSError, IndexError, ValueError):
+            continue
+    while pending:
+        pid = pending.pop()
+        if pid in seen:
+            continue
+        seen.add(pid)
+        total += cpu.get(pid, 0.0)
+        pending.extend(children.get(pid, []))
+    return total
+
+
+def run_limited(
+    command: list[str], mem_mb: float, time_s: float, stall_s: float | None, cpus: str | None, threads: int | None
+) -> tuple[int, str, float, float]:
     """Run `command` in its own process group under the limits; returns (exit code, reason, peak RSS in MB, wall seconds)."""
     env = dict(os.environ)
     if threads:
@@ -59,14 +86,22 @@ def run_limited(command: list[str], mem_mb: float, time_s: float, cpus: str | No
             os.sched_setaffinity(0, cpu_set)
 
     started = time.monotonic()
-    proc = subprocess.Popen(command, env=env, start_new_session=True, preexec_fn=pin)  # noqa: PLW1509 - affinity must be set in the child before exec
+    proc = subprocess.Popen(command, env=env, start_new_session=True, preexec_fn=pin)  # noqa: S603 - running the given command is the point; the affinity is set in the child before exec
     peak, reason = 0.0, "ok"
+    last_cpu, last_progress = 0.0, started
     while proc.poll() is None:
         peak = max(peak, tree_rss_mb(proc.pid))
+        now = time.monotonic()
+        if stall_s:
+            cpu_now = tree_cpu_seconds(proc.pid)
+            if cpu_now > last_cpu + 0.01:
+                last_cpu, last_progress = cpu_now, now
         if peak > mem_mb:
             reason = "mem"
-        elif time.monotonic() - started > time_s:
+        elif now - started > time_s:
             reason = "time"
+        elif stall_s and now - last_progress > stall_s:
+            reason = "stall"
         if reason != "ok":
             os.killpg(proc.pid, signal.SIGKILL)
             proc.wait()
@@ -77,12 +112,12 @@ def run_limited(command: list[str], mem_mb: float, time_s: float, cpus: str | No
 
 
 def main(argv: list[str]) -> int:
-    if WORKSPACE_GUARD.exists() and not os.environ.get("GUARD_FALLBACK"):
-        os.execv(WORKSPACE_GUARD, [str(WORKSPACE_GUARD), *argv])
     parser = argparse.ArgumentParser(prog="guard")
     parser.add_argument("-q", action="store_true")
     parser.add_argument("--mem", type=float, default=3000, help="resident memory limit in MB")
     parser.add_argument("--time", type=float, default=3600, help="wall-time limit in seconds")
+    parser.add_argument("--stall", type=float, help="kill after this many seconds without CPU progress")
+    parser.add_argument("--status", help="file that gets the final guard line")
     parser.add_argument("--cpus")
     parser.add_argument("--threads", type=int)
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -90,8 +125,11 @@ def main(argv: list[str]) -> int:
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         parser.error("no command given")
-    code, reason, peak, wall = run_limited(command, args.mem, args.time, args.cpus, args.threads)
-    print(f"guard: exit={code} reason={reason} peak_rss_mb={peak:.0f} wall_s={wall:.1f}", file=sys.stderr)
+    code, reason, peak, wall = run_limited(command, args.mem, args.time, args.stall, args.cpus, args.threads)
+    line = f"guard: exit={code} reason={reason} peak_rss_mb={peak:.0f} wall_s={wall:.1f}"
+    print(line, file=sys.stderr)
+    if args.status:
+        Path(args.status).write_text(line + "\n")
     return code
 
 
