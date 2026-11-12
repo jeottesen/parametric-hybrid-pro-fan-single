@@ -71,7 +71,7 @@ def slot_mm(slot=None):
     return float(slot if slot is not None else os.environ.get("SLOT_MM", 0) or 0)
 
 
-def solver_platform(platform=None):
+def solver_platform(platform: str | None = None) -> str:
     """cpu | gpu: where the solver ran (or will run). SOLVER_PLATFORM env, else gpu when GPU is set (the switch of duct/quick_v2.sh and duct/run_crop.sh), else cpu.
     The CPU and GPU builds of OpenLB agree on totals but not on the jet's split between sectors (openlb_case/gpu/README.md), so their results are never interchangeable."""
     p = platform or os.environ.get("SOLVER_PLATFORM") or ("gpu" if os.environ.get("GPU") else "cpu")
