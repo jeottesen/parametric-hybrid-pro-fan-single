@@ -247,6 +247,41 @@ class TestArtifacts(unittest.TestCase):
         finally:
             os.environ.pop("FAN_MODEL", None) if old is None else os.environ.__setitem__("FAN_MODEL", old)
 
+    def test_gpu_run_has_its_own_run_directory_and_is_not_mixed_with_cpu_results(self):
+        env = {k: os.environ.get(k) for k in ("SOLVER_PLATFORM", "GPU", "FAN_MODEL", "CROP_TAG")}
+        try:
+            for k in ("SOLVER_PLATFORM", "GPU", "CROP_TAG"):
+                os.environ.pop(k, None)
+            os.environ["FAN_MODEL"] = "1"
+            self.assertEqual(PA.scen_key("cone", "cone12"), "cone12", "CPU keeps the names of every stored result")
+            self.assertEqual(PA.scen_key("cone", "cone12", platform="gpu"), "cone12_gpu")
+            self.assertEqual(PA.scen_key("cone", "cone12", 0, 0.25, fan=2, platform="gpu"), "cone12_d0.25_f2_gpu")
+            os.environ["GPU"] = "1"
+            self.assertEqual(PA.solver_platform(), "gpu", "GPU=1 is the switch of quick_v2.sh and run_crop.sh")
+            self.assertTrue(PA.run_dir("v2_cmb_c20x", "cone", 0.06).endswith("cone12_gpu_t060"))
+            os.environ["SOLVER_PLATFORM"] = "cpu"
+            self.assertEqual(PA.solver_platform(), "cpu", "an explicit platform wins over GPU")
+            os.environ["SOLVER_PLATFORM"] = "tpu"
+            self.assertRaises(ValueError, PA.solver_platform)
+            d = tempfile.mkdtemp()
+            with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
+                json.dump({"run": {"nu": 3e-4, "fan_model": 1}}, f)
+            self.assertIn(
+                "CPU", PA.same_run(d, 3e-4, fan_model=1, platform="gpu"), "a result without a platform is CPU"
+            )
+            self.assertIsNone(PA.same_run(d, 3e-4, fan_model=1, platform="cpu"))
+            with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
+                json.dump({"run": {"nu": 3e-4, "fan_model": 1, "platform": "gpu"}}, f)
+            self.assertIn("GPU", PA.same_run(d, 3e-4, fan_model=1, platform="cpu"))
+            self.assertIsNone(PA.same_run(d, 3e-4, fan_model=1, platform="gpu"))
+        finally:
+            for k, v in env.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+    def test_gpu_solver_files_are_scratch(self):
+        for f in ("solver/libolbcuda.so", "solver/stock_crop", "solver/stock_fan"):
+            self.assertEqual(AR.classify(f, AR.RUN_RULES), "scratch", f)
+
     def test_fan_slab_boxes(self):
         import designs as DS
 
