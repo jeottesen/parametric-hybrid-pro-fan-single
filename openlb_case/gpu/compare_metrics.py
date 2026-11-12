@@ -22,7 +22,12 @@ def flat(d, p=""):
 
 
 a = argparse.ArgumentParser()
-a.add_argument("ref"), a.add_argument("cand"), a.add_argument("--tol", type=float, default=0.05), a.add_argument("--floor", type=float, default=0.05)
+(
+    a.add_argument("ref"),
+    a.add_argument("cand"),
+    a.add_argument("--tol", type=float, default=0.05),
+    a.add_argument("--floor", type=float, default=0.05),
+)
 o = a.parse_args()
 R, C = dict(flat(json.load(open(o.ref)))), dict(flat(json.load(open(o.cand))))
 rows = []
@@ -32,7 +37,9 @@ for k in sorted(set(R) & set(C)):
     rows.append((abs(rel) if abs(r) >= o.floor else 0.0, k, r, c, rel))
 rows.sort(reverse=True)
 bad = [x for x in rows if x[0] > o.tol]
-print(f"{len(rows)} common metrics, {len(bad)} beyond {o.tol:.0%} (reference magnitude >= {o.floor}); only in reference: {len(set(R) - set(C))}, only in candidate: {len(set(C) - set(R))}")
+print(
+    f"{len(rows)} common metrics, {len(bad)} beyond {o.tol:.0%} (reference magnitude >= {o.floor}); only in reference: {len(set(R) - set(C))}, only in candidate: {len(set(C) - set(R))}"
+)
 print(f"{'metric':44s} {'reference':>11s} {'candidate':>11s} {'rel':>8s}")
 for _, k, r, c, rel in rows:
     print(f"{k:44s} {r:11.4g} {c:11.4g} {rel:+8.1%}")
