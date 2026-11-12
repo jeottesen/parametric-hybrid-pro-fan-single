@@ -1,0 +1,27 @@
+# Runs only when a PR is merged (a push to main), so it costs a few minutes a month, not a run per PR push. The local pre-commit hook (.githooks) is the main gate.
+# Written for Forgejo Actions as well: plain shell steps on a stock Linux runner, only actions/checkout from the marketplace, tools come from mise (.mise.toml).
+# Not run here yet: tests need the venvs and the watchdog at /home/claude/workspace/bin/guard (see the PR checklist).
+name: merge-check
+on:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mise and the pinned tools
+        run: |
+          curl -fsSL https://mise.run | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/mise" trust .mise.toml
+          "$HOME/.local/bin/mise" install
+      - name: Format and lint
+        run: |
+          eval "$(mise env -s bash)"
+          ruff format --check
+          ruff check
+      - name: Audit
+        run: |
+          eval "$(mise env -s bash)"
+          mise run audit
