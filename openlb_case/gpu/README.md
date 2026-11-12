@@ -75,3 +75,16 @@ Flow and wash agree; the split of the jet between sectors differs by up to 23 %.
 ### Results are filed by platform
 
 A GPU run of a design lands in its own run directory (`sim/cone12_gpu_t060`, `..._cwxyz_gpu_t060`: `_gpu` is the last suffix), its metrics record `"run": {"platform": "gpu"}`, and `paths.same_run` refuses to write a run into a directory holding a result from the other platform (results from before 2026-11-12 count as CPU). `GPU=1` (or `SOLVER_PLATFORM=gpu`) selects it for `duct/quick_v2.sh`, `duct/run_crop.sh` and every script that looks up a run directory, so score a GPU run with `GPU=1 python -I duct/score_v2.py <name> cone`. A GPU crop takes its inlet from the GPU full run of the same design (`cone12_gpu_t060`); compare results only within one platform (issue #5 tolerances of about 1 % hold within a platform, not across: crops differ by about 10 % band mean).
+
+### Crop gap, plain CPU path as referee (2026-11-12)
+
+The GPU binary on OpenLB's plain scalar path (`OLB_PLATFORM=sisd`, one core, 2 MLUPS; `stock_crop.cpp` has the switch now) against the GPU and the stored CPU SIMD crop, same fluid domain and inlet (global energy from the run logs):
+
+| step | SISD - GPU | SIMD - GPU |
+|---|---|---|
+| 600 | -0.20 % | +1.09 % |
+| 900 | -0.38 % | +1.95 % |
+| 1200 | -0.25 % | +3.55 % |
+| 1800 | -0.02 % | +3.01 % |
+
+Kinetic energy: SISD tracks the GPU, the SIMD build is the outlier (as in the full domain). Mean density is different: SISD settles at 1.00207, like the SIMD build (1.00206), while the GPU settles at 1.0018, about 0.3e-3 lower (roughly 1 Pa). So there are two deviations: the SIMD build carries more kinetic energy, and the GPU's mean pressure level is lower than both CPU paths. Which of them drives the -10 % band mean needs the finished SISD metrics (`post_run.sh`).
