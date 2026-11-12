@@ -54,7 +54,7 @@ why=$($LP -I duct/geom/paths.py same-run $R ${NU:-3e-4} "${CROP:+${FULL_DX:-0.5}
 for f in $R/res.metrics_v2*.json; do [ -f "$f" ] && mv "$f" "$R/prev.$(basename $f)"; done   # a failed re-run must not leave the previous run's metrics where the score reads them (they are kept, renamed)
 d=$R/solver; rm -rf $d; mkdir -p $d/tmp; [ -n "${GPU:-}" ] || cp openlb_case/$BIN/$BIN $d/
 if [ -n "${GPU:-}" ]; then   # GPU=1: the same case on the GPU (openlb_case/gpu/README.md); host memory limit SOLVER_MEM MB, one GPU job at a time
-  FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=${LATTICE_U:-0.06} MEM=${SOLVER_MEM:-2500}m TIME=${SOLVER_TIME:-3600} CPUS=$C openlb_case/gpu/run.sh ${BIN}_gpu $d -- --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} || { log "FAILED at GPU sim: see $d/run.log"; exit 1; }
+  FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=${LATTICE_U:-0.06} MEM=${SOLVER_MEM:-2500}m TIME=${SOLVER_TIME:-3600} CPUS=$C mise-tasks/gpu/run ${BIN}_gpu $d -- --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} || { log "FAILED at GPU sim: see $d/run.log"; exit 1; }
 else
 ( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=${LATTICE_U:-0.06} $G -q --mem ${SOLVER_MEM:-2500} --time ${SOLVER_TIME:-3600} --stall ${SOLVER_STALL:-600} --cpus $C --threads $T --status status.txt -- ./$BIN --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
 fi

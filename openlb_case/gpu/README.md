@@ -2,10 +2,10 @@
 
 `third_party/openlb-1.9.0-gpu` is a second copy of the OpenLB 1.9.0 release, configured by `third_party_config/openlb-gpu-config.mk`: `CPU_SISD GPU_CUDA`, float, `CUDA_ARCH=61`, mixed mode (g++-11 compiles the case, nvcc compiles the CUDA kernels it needs into `libolbcuda.so`). Everything builds and runs in `docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04`, the last CUDA major that supports Pascal, which already ships g++-11, make and nm (Ubuntu's apt mirrors are not on this machine's allowlist).
 
-- `build.sh [case ...]`: builds the core, its embedded zlib/tinyxml2 and the cases (default `stock_fan_gpu`) inside the image. `NAME=<job>` runs it detached with a log in `/home/claude/workspace/<job>.log`. The core and deps rebuild when the image or the config changes (libraries built against another glibc break the final link).
-- `run.sh <case> <run dir> -- <solver args>`: runs a GPU case with the GPU passed through, log in `<run dir>/run.log`; refuses to start while another container uses the GPU.
+- `mise run gpu:build [case ...]`: builds the core, its embedded zlib/tinyxml2 and the cases (default `stock_fan_gpu`) inside the image. `NAME=<job>` runs it detached with a log in `/home/claude/workspace/<job>.log`. The core and deps rebuild when the image or the config changes (libraries built against another glibc break the final link).
+- `mise run gpu:run <case> <run dir> -- <solver args>`: runs a GPU case with the GPU passed through, log in `<run dir>/run.log`; refuses to start while another container uses the GPU.
 - `compare_metrics.py <ref.json> <cand.json>`: every metric of two `res.metrics_v2.json` files side by side, largest relative difference first.
-- `run.sh` and `build.sh` take `NAME=<job>` to run detached.
+- `gpu:run` and `gpu:build` take `NAME=<job>` to run detached.
 - `../stock_fan_gpu/`: the `stock_fan` case built for the GPU (its `stock_fan.cpp` is a symlink to the CPU case).
 
 ## Check against the CPU (2026-11-12)
