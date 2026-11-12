@@ -1,4 +1,0 @@
-# Toolchain for the GPU OpenLB build and runs: CUDA 12.4 (last major with Pascal sm_61 support) + g++-12 as nvcc host compiler.
-# Build: podman build -t hfa-openlb-gpu openlb_case/gpu   (needs the network; see openlb_case/gpu/build.sh)
-FROM docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04
-RUN apt-get update && apt-get install -y --no-install-recommends g++-12 make && rm -rf /var/lib/apt/lists/*
