@@ -9,7 +9,7 @@ grep -q '"builder": "base_v2"' duct/params/$n.json || { echo "quick_v2.sh handle
 D=$($LP -I duct/geom/paths.py $n) || { echo "spec error for $n: $($LP -I -c "import sys; sys.path.insert(0,'duct'); from geom import spec; spec.load_spec('duct/params/$n.json')" 2>&1 | tail -n1)"; exit 1; }
 S=$D/summary_${SC}.txt; REUSE=""; [ -n "${REUSE_GEOMETRY:-}" ] && [ -f $D/overhang.json ] && [ -f $S ] && REUSE=1; [ -z "$REUSE" ] && : > $S; log() { echo "$*" | tee -a $S; }
 L=$D; step() { local what=$1; shift; "$@" > $L/${what}.log 2>&1 || { log "FAILED at $what (see $L/${what}.log): $(tail -n1 $L/${what}.log)"; exit 1; }; }
-export STAGE_DIR=$D FAN_MODEL=${FAN_MODEL:-2}   # fan model (sim/designs.py): 2 = the slab over the whole spout section; 1 = the 27 x 18 mm rectangle of every result before 2026-11-10
+export STAGE_DIR=$D FAN_MODEL=${FAN_MODEL:-2} SOLVER_PLATFORM=$([ -n "${GPU:-}" ] && echo gpu || echo cpu)   # fan model (sim/designs.py): 2 = the slab over the whole spout section; 1 = the 27 x 18 mm rectangle of every result before 2026-11-10
 # the fit verdict is the "violations" list duct/check_duct.py writes into fit.json (limits live there), not a search of its printed text
 fitstop() { local v; v=$($LP -I -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))['violations']))" $1) || { log "FAILED at fit: no verdict in $1"; return 1; }
   case " $v " in *" LOW "*) log "STOPPED: $2duct lowest point is under the tip-clearance limit (duct/geom/limits.py)"; return 1;; esac
@@ -60,7 +60,7 @@ else
 fi
 step post $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
 DID=$(basename $D)
-step post3 $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/duct_mesh.npz --air-mesh $D/parts/air_mesh.npz --spec $D/spec.json --nu ${NU:-3e-4} --fan-model $FAN_MODEL ${FULL_DX:+--inlet-dx $FULL_DX} --shift $SHIFT
+step post3 $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- $LP -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/duct_mesh.npz --air-mesh $D/parts/air_mesh.npz --spec $D/spec.json --nu ${NU:-3e-4} --fan-model $FAN_MODEL --platform $SOLVER_PLATFORM ${FULL_DX:+--inlet-dx $FULL_DX} --shift $SHIFT
 grep -a "INVALID RESULT" $R/post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 $R/post3.log | cut -c1-300)"
 $LP -I duct/score_v2.py $n $SC | tee -a $S

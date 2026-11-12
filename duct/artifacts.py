@@ -31,6 +31,8 @@ RUN_RULES = [
     ("fluid", "scratch"),
     ("solver/tmp*", "scratch"),
     ("solver/stock_fan", "scratch"),
+    ("solver/stock_crop", "scratch"),
+    ("solver/libolbcuda.so", "scratch"),
     ("res.npz", "regenerable"),
     ("res_res.npz", "regenerable"),
 ]  # everything else in a run directory is keep

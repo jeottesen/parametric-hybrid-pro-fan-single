@@ -59,6 +59,12 @@ ap.add_argument(
 )
 ap.add_argument("--nu", type=float, help="viscosity the solver ran with (recorded)")
 ap.add_argument(
+    "--platform",
+    choices=("cpu", "gpu"),
+    default="cpu",
+    help="where the solver ran (recorded): the CPU and GPU builds give different jet splits, so results of the two are not interchangeable",
+)
+ap.add_argument(
     "--fan-model",
     type=int,
     default=1,
@@ -272,6 +278,7 @@ out["run"] = {
     "inlet_dx": a.inlet_dx,
     "nu": a.nu,
     "fan_model": a.fan_model,
+    "platform": a.platform,
 }  # what the numbers were made with: a cropped run takes its inlet from a full run of another grid, and the viscosity changes with the grid
 out["design_id"] = a.design_id
 out["invalid"] = [{"code": v.code, "message": v.message} for v in viol]
