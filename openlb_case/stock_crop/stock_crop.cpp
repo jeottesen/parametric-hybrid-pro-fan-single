@@ -196,7 +196,10 @@ int main(int argc, char* argv[]) {
     params.set<MAX_PHYS_T>(0.1);
   }
   params.fromCLI(argc, argv);
-  Mesh mesh = createMesh(params); MyCase myCase(params, mesh);
+  Mesh mesh = createMesh(params);
+  if (const char* p = std::getenv("OLB_PLATFORM"); p && std::string(p) == "sisd")                    // OLB_PLATFORM=sisd: plain CPU code path in any build (platform cross-checks)
+    for (int iC = 0; iC < mesh.getLoadBalancer().size(); ++iC) mesh.getLoadBalancer().setPlatform(iC, Platform::CPU_SISD);
+  MyCase myCase(params, mesh);
   prepareGeometry(myCase); prepareLattice(myCase); setInitialValues(myCase); simulate(myCase);
   return 0;
 }
