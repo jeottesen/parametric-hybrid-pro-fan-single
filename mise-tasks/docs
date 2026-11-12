@@ -1,5 +1,5 @@
 #!/bin/bash
-#MISE description="API docs from the docstrings: Markdown for agents in docs/api/llms-full.txt (always), HTML in docs/api/html with HTML=1"
+#MISE description="API docs from the docstrings: Markdown for agents in docs/api (llms-full.txt, llms.txt and one .md per module; always), HTML in docs/api/html with HTML=1"
 set -eu
 [ -x .venv-docs/bin/mkdocs ] || { uv venv -q --python 3.13 .venv-docs; uv pip install -q --python .venv-docs/bin/python -r requirements/docs.txt; }
 site=$(mktemp -d)
@@ -8,5 +8,7 @@ DISABLE_MKDOCS_2_WARNING=true .venv-docs/bin/mkdocs build -q -f mkdocs.yml -d "$
 rm -rf docs/api
 mkdir -p docs/api
 cp "$site"/llms.txt "$site"/llms-full.txt docs/api/
+(cd "$site" && find reference -name '*.md' -exec cp --parents {} "$OLDPWD/docs/api/" \;)   # one Markdown file per module, linked from llms.txt
+sed -i 's#http://localhost/api/##' docs/api/llms.txt     # site_url in mkdocs.yml is a placeholder the plugin insists on: make the links relative
 [ -n "${HTML:-}" ] && cp -r "$site" docs/api/html
 echo "docs/api: $(ls docs/api | tr '\n' ' ')"

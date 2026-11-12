@@ -1,7 +1,7 @@
 # API documentation: `mise run docs`. The Markdown for agents is docs/api/llms-full.txt (llms.txt is its index); the HTML site is optional (HTML=1 mise run docs -> docs/api/html).
 site_name: parametric-hybrid-pro-fan-design
 docs_dir: docs_src
-site_url: http://localhost/api/    # llmstxt needs one; the links in llms.txt are relative to it, nothing is published
+site_url: http://localhost/api/    # the llmstxt plugin insists on one; mise run docs rewrites the links in llms.txt to relative paths, nothing is published
 plugins:
   - search
   - gen-files:
