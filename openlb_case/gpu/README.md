@@ -64,3 +64,10 @@ Agreement with the CPU is looser than for the full domain. With the same fluid d
 | sector speeds 1 / 2 / 3 / 4 | 2.88 / 2.51 / 2.67 / 3.16 | 2.23 / 2.05 / 2.40 / 2.85 |
 
 Flow and wash agree; the split of the jet between sectors differs by up to 23 %. Open: whether this is the same CPU SIMD effect seen in the full domain or something specific to the crop case on the GPU (the check that would tell is the GPU binary on the plain CPU path, `OLB_PLATFORM=sisd`, which `stock_crop.cpp` does not have yet and which runs for hours on 2 cores). Until then, compare crop results made on the GPU only with other GPU crops. (The first GPU crop, with the inlet profile from the GPU full run, gave the same picture: band mean -11.5 %.)
+
+### Is the crop gap sensitivity or systematic? (2026-11-12)
+
+- **Not sensitivity.** Four more GPU crops with `LATTICE_U` changed by +-0.1 to 0.2 % (0.06006, 0.05994, 0.06012, 0.05988; `LATTICE_U` is now overridable in `quick_v2.sh`) agree with the 0.06 run and with each other to better than 0.1 % on every metric (band mean 1.743, cooling power 1.243, sectors identical to two decimals). This flow does not amplify small perturbations, so the -10 % band mean against the CPU is a systematic, deterministic difference between the builds.
+- **It starts early.** Global energy in the run logs differs from the CPU run by -1 % at step 600 and -3 % at step 1200 (in the start-up ramp); the mean density settles at 1.00169 on the GPU against 1.00206 on the CPU (about 1 Pa of 60). That points at something platform dependent in the domain (the pressure/outflow boundaries are the first suspects), not at turbulence.
+- **Not yet known which side is off.** In the full-domain case the GPU matched OpenLB's plain CPU path (`OLB_PLATFORM=sisd`) and the SIMD build was the outlier. The same check for the crop (SISD for about 1200 steps, enough to compare the energy history; about 30 min on one core) needs `OLB_PLATFORM` in `stock_crop.cpp`.
+- A web search found no published tolerance and no known OpenLB issue; general advice there matches the diagnostics above (precision, compiler flags, boundary paths).
