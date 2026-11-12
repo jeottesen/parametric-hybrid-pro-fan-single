@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="Dependency audit (pip-audit on requirements/*.txt) and secret scan (gitleaks); needs the network, not part of check"
+set -u
+rc=0
+for f in requirements/*.txt; do pip-audit --disable-pip --no-deps -r "$f" || rc=1; done
+gitleaks dir --no-banner . || rc=1
+exit $rc

@@ -4,7 +4,7 @@ Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid prin
 
 ## Rules
 - **Ask before starting sims or searches** (`duct/run_search.sh`, `quick_v2.sh` with a sim, `run_screen_check.sh`): they take hours and cost the owner's credits. Geometry-only runs (`NO_SIM=1`) and the tests are fine.
-- **Run `scripts/lint.sh` and `tests/run_all.sh` after every edit** to code in `duct/`, `sim/` or `tests/` (no sims; `--fast` skips the pipeline file). Formatting is ruff's (`scripts/lint.sh --fix`, line length 120, config in `ruff.toml`); write one statement per line, no `a; b` chains, and keep functions short enough to read. CI runs the same check on pull requests. Import ORDER matters in `tests/` (`from helpers import *` first: it sets the paths), which is why the import sorter is off there. Never do quick `sed` edits on Python: use the Edit tool or a script that asserts its match.
+- **Run `mise run check` after every edit** to code in `duct/`, `sim/` or `tests/` (it runs the ruff format check, `scripts/lint.sh`-style lint and `tests/run_all.sh --fast`: no sims, `--fast` skips the pipeline file). Formatting is ruff's (`mise run fmt`, or `scripts/lint.sh --fix`, line length 120, config in `ruff.toml`); write one statement per line, no `a; b` chains, and keep functions short enough to read. CI runs the same check on pull requests. Import ORDER matters in `tests/` (`from helpers import *` first: it sets the paths), which is why the import sorter is off there. Never do quick `sed` edits on Python: use the Edit tool or a script that asserts its match.
 - **Interpreters:** always `python -I`. `.venv-lbm` (mesh, boolean, score, spec, tests), `.venv-cq` (CadQuery, shapely, matplotlib, vtk: `base_v2_cq.py`, renders, post-processing), `.venv-opt` (Optuna); all from `requirements/*.txt` by `scripts/setup.sh`, which also builds OpenLB (a fresh machine: run it first). `tests/run_all.sh` shows which file uses which.
 - **Heavy jobs** (CAD builds, solver runs, anything with unmeasured memory use) go through a memory/time watchdog; the pipeline scripts already do. This machine has 4 cores and 6 GB (a cropped 0.25 mm run, about 5 GB, no longer fits): at most two solver jobs at once, on separate core pairs. Start long jobs as background tasks, never `( cmd & )`.
 - **Do not commit outputs.** `duct/out/` (per-design working directories), `runs/*.npz`, solver dumps and G-code are ignored. Commit code, specs (`duct/params/*.json`), tests, write-ups and small result JSON.
@@ -12,6 +12,20 @@ Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid prin
 - **Deleting files:** only through `duct/artifacts.py` (`gc`, `prune`; dry run by default). It acts on file classes (keep / regenerable / scratch), never on filename patterns. A pattern-based clean-up once deleted the reference designs' grids.
 - **Write-ups:** every file in `designs/split_duct_v0/reports/` starts with front-matter (status, date, designs, data, supersedes). After adding or editing one: `python -I duct/docs_index.py write` (rebuilds `designs/INDEX.md`) and `verify`. Report outcomes as they are: a failed check, a skipped step and a known mistake are stated, not smoothed over.
 - Keep `designs/HANDOFF.md` current when state changes, and the test count in `tests/README.md`.
+
+## Checks we want to enforce, and do not yet (ENABLE THESE ASAP)
+The owner's engineering standards ask for more than `mise run check` enforces today. The missing checks run as **warnings only** so they are visible, and every one of them is meant to become a failing check. **When you touch a file, fix the findings in the code you touch, and move a rule into the enforced set as soon as its count reaches zero.** Never raise a threshold or add a blanket suppression to make a count go down; thresholds change only with the owner's OK.
+
+| check | where | now |
+|---|---|---|
+| complexity, function length, nesting, naming, annotations, magic values, security (ruff) | `mise run debt:lint`, config `ruff.debt.toml` (to be merged into `ruff.toml`'s `select`) | about 1800 findings, mostly annotations and naming |
+| pyright basic, then strict | `mise run debt:types`, `debt:types-strict` (`pyrightconfig*.json`) | about 200 basic, about 6500 strict |
+| test coverage | not set up | missing |
+| API docs to gitignored `docs/api/` (`mise run docs`) | not set up | missing |
+| pre-commit running `check` and `audit` | not set up | missing |
+| CadQuery tests in a sibling container | blocked: needs `libgl1` from deb.debian.org (not on the allowlist) | 20 builder tests skip on this machine |
+
+Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, lint, fast tests, then the warnings above). `mise run audit` (pip-audit on `requirements/*.txt`, gitleaks) needs the network and is not part of `check`. Tools are pinned in `.mise.toml` (node only runs pyright).
 
 ## Map
 | path | what |
