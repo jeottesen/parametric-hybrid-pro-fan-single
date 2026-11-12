@@ -10,6 +10,6 @@ for id in $(podman ps -q); do podman inspect $id --format '{{range .HostConfig.D
 mkdir -p $D/tmp; cp $B/${C%_gpu} $B/libolbcuda.so $D/
 ENVS=(); for v in $(env | grep -oE "^(FAN_[A-Z_]+|DUMP_[A-Z]+|LATTICE_U|OLB_PLATFORM)="); do ENVS+=(-e "${v%=}"); done
 RUN=(podman run --rm); [ -n "${NAME:-}" ] && RUN=(podman run -d --name "$NAME")
-"${RUN[@]}" --userns=keep-id --device nvidia.com/gpu=all --security-opt=label=disable --network=none \
+"${RUN[@]}" --userns=keep-id --device nvidia.com/gpu=all --security-opt=label=disable --network=none --entrypoint= \
   --memory=${MEM:-2500m} --memory-swap=${MEM:-2500m} --cpuset-cpus=${CPUS:-2,3} -v /home/claude/workspace:/home/claude/workspace -w "$D" \
   -e LD_LIBRARY_PATH=. "${ENVS[@]}" $IMG bash -c 'exec timeout '${TIME:-3600}' "$@" > run.log 2>&1' _ ./${C%_gpu} "$@"

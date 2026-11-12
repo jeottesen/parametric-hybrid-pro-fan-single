@@ -128,11 +128,11 @@ void getResults(MyCase& myCase, util::Timer<MyCase::value_t>& timer, std::size_t
     std::cout << "[FAN] t=" << converter.getPhysTime(iT) << " s  Q=" << FAN.Q * 1e3 << " L/s  slab speed=" << FAN.uMean << " m/s  dP commanded=" << FAN.dPcmd << " Pa" << std::endl;
     if (std::isnan(lattice.getStatistics().getAverageRho())) { std::cerr << "NaN - stopping" << std::endl; std::exit(2); }
   }
-  // fields for the time average: seven dumps in the last quarter of the run (DUMP_FROM = start as a fraction of the run, DUMP_DIV: one dump every nT / DUMP_DIV steps, DUMP_COMPRESS=0: no zlib)
+  // fields for the time average: seven dumps in the last quarter of the run (DUMP_FROM = start as a fraction of the run, DUMP_DIV: one dump every nT / DUMP_DIV steps, DUMP_COMPRESS=1: zlib, off by default: it took about 4 of the 7 s per dump and saved only a quarter of the disk)
   const std::size_t every = std::max<std::size_t>(1, nT / (std::size_t)envd("DUMP_DIV", 24)), from = (std::size_t)(nT * envd("DUMP_FROM", 0.75));
   if (iT >= from && (iT - from) % every == 0) {
     lattice.setProcessingContext(ProcessingContext::Evaluation);
-    SuperVTMwriter3D<T> vtm("stock", 1, true, envd("DUMP_COMPRESS", 1) != 0); SuperLatticePhysVelocity3D<T, DESCRIPTOR> velocity(lattice, converter); SuperLatticePhysPressure3D<T, DESCRIPTOR> pressure(lattice, converter);
+    SuperVTMwriter3D<T> vtm("stock", 1, true, envd("DUMP_COMPRESS", 0) != 0); SuperLatticePhysVelocity3D<T, DESCRIPTOR> velocity(lattice, converter); SuperLatticePhysPressure3D<T, DESCRIPTOR> pressure(lattice, converter);
     vtm.addFunctor(velocity); vtm.addFunctor(pressure); if (iT == from) vtm.createMasterFile(); vtm.write(iT);
   }
 }
