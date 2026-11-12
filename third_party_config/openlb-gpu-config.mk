@@ -2,7 +2,7 @@
 # Lives in its own tree (third_party/openlb-1.9.0-gpu) so its objects never mix with the CPU (OMP, double) build. Built inside the CUDA image by openlb_case/gpu/build.sh.
 CXX                 := g++-11
 CC                  := gcc-11
-CXXFLAGS            := -O3 -std=c++20
+CXXFLAGS            := -O3 -std=c++20 -I/usr/local/cuda/include
 PARALLEL_MODE       := NONE
 PLATFORMS           := CPU_SISD GPU_CUDA
 CUDA_CXX            := nvcc
