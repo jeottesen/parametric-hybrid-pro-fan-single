@@ -1,6 +1,0 @@
-# CadQuery test image: python 3.13 with the repo's cq requirements, for `mise run test:cq`, tools/cadquery/python and the geometry stages.
-# CadQuery's OCP wheel links libGL.so.1, which comes from the Debian package libgl1 (apt needs deb.debian.org, via the proxy given as build args).
-FROM docker.io/library/python:3.13-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 && rm -rf /var/lib/apt/lists/*
-COPY cq.txt /tmp/cq.txt
-RUN pip install --no-cache-dir --root-user-action=ignore -r /tmp/cq.txt

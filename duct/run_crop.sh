@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/.."; n=${1:?name}; sc=${2:?flat|cone}; tag=${3:?window tag w1|w2|w3}; C=${4:-0,1,2,3}; T=${5:-4}; PT=${PHYS_T:-0.06}
 case $tag in w0) W="-58,20,-39,64,-14,38";; wz) W="-58,20,-39,64,-14,26";; wx) W="-44,20,-39,64,-14,38";; wy) W="-58,20,-30,64,-14,38";; wb) W="-58,20,-39,46,-14,38";; wxyz) W="-44,20,-30,56,-14,30";; w1) W="-44,20,-39,46,-14,26";; w2) W="-44,14,-30,46,-13,24";; w3) W="-42,12,-26,46,-13,22";; *) echo "unknown window tag $tag"; exit 1;; esac
 export FULL_DX=${FULL_DX:-0.5}   # recorded in the metrics and, when it is not 0.5, in the run directory name (_i<dx>)
-FULL=$(env -u CROP_TAG DX=$FULL_DX SCENARIO=$sc PHYS_T=$PT .venv-lbm/bin/python -I -c "import sys; sys.path.insert(0,'duct'); from geom import paths as P; print(P.run_base('$n', '$sc', $PT))") || exit 1
+FULL=$(env -u CROP_TAG DX=$FULL_DX SCENARIO=$sc PHYS_T=$PT scripts/py -I -c "import sys; sys.path.insert(0,'duct'); from geom import paths as P; print(P.run_base('$n', '$sc', $PT))") || exit 1
 [ -f $FULL.json ] || { echo "no full 0.5 mm run of $n ($sc, $PT s) at $FULL"; exit 1; }
 export INLET_FULL=1 INLET_SHIFT=${INLET_SHIFT:--1.3}   # the inlet plane: 1.3 mm downstream of the actuator slab, where the full run has its undisturbed pressure (61 Pa; mid-slab it is 25 Pa, upstream about -5)
 [ -n "${CLOSE_YMAX:-}" ] && export CLOSE_YMAX || unset CLOSE_YMAX                                       # CLOSE_YMAX=1 closes the window's back face (the solver tests only whether the variable exists)

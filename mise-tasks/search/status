@@ -1,3 +1,3 @@
 #!/bin/bash
 #MISE description="Progress of the search: the last lines of its log, and whether a stop is pending"
-OUT=$(.venv-lbm/bin/python -I duct/geom/paths.py root); tail -n 15 "$OUT/search_v2.log" 2>/dev/null || echo "no search log yet"; [ -f "$OUT/STOP" ] && echo "(STOP file is set)"; exit 0
+OUT=$(scripts/py -I duct/geom/paths.py root); tail -n 15 "$OUT/search_v2.log" 2>/dev/null || echo "no search log yet"; [ -f "$OUT/STOP" ] && echo "(STOP file is set)"; exit 0

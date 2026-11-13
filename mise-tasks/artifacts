@@ -6,6 +6,6 @@
 #USAGE flag "--apply" help="gc only: actually delete (the default is a dry run)"
 #USAGE long_about "Results live in one artifact root shared by all worktrees (<git dir>/artifacts, printed by `root`; ARTIFACT_ROOT overrides it). gc and prune act on file classes (keep, regenerable, scratch), never on filename patterns (see duct/artifacts.py)."
 case $usage_command in
-  root) exec .venv-lbm/bin/python -I duct/geom/paths.py root ;;
-  *) exec .venv-lbm/bin/python -I duct/artifacts.py "$usage_command" ${usage_apply:+--apply} ;;
+  root) exec scripts/py -I duct/geom/paths.py root ;;
+  *) exec scripts/py -I duct/artifacts.py "$usage_command" ${usage_apply:+--apply} ;;
 esac

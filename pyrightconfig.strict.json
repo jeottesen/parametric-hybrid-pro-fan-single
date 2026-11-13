@@ -4,6 +4,6 @@
   "extraPaths": ["duct", "sim", "tests", "openlb_case/stock"],
   "pythonVersion": "3.13",
   "venvPath": ".",
-  "venv": ".venv-lbm",
+  "venv": ".venv-py",
   "typeCheckingMode": "strict"
 }

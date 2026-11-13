@@ -51,12 +51,9 @@ def params(name):
         return json.load(f)
 
 
-LBM = os.path.join(ROOT, ".venv-lbm/bin/python")
-HERO = subprocess.run(
-    [os.path.join(ROOT, "scripts/cq-python")], capture_output=True, text=True
-).stdout.strip()  # the interpreter with CadQuery: a venv or the container
-if not os.path.isabs(HERO):
-    HERO = os.path.join(ROOT, HERO)
+LBM = HERO = os.path.join(
+    ROOT, "scripts/py"
+)  # python with the repo dependencies: the container, or .venv-py (scripts/py decides)
 OPT = os.path.join(ROOT, ".venv-opt/bin/python")
 
 

@@ -8,7 +8,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PY = os.environ.get("HERO_PY") or os.path.join(os.path.dirname(HERE), ".venv-cq/bin/python")
+PY = os.environ.get("HERO_PY") or os.path.join(os.path.dirname(HERE), "scripts/py")
 label, stls = sys.argv[1], sys.argv[2:]
 DES = os.environ.get("ORCA_DESIGN")
 sys.path.insert(0, os.path.join(HERE, "..", "duct"))
