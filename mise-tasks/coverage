@@ -1,5 +1,5 @@
 #!/bin/bash
-#MISE description="Test coverage of duct/ and sim/ (warns below 70 %, never fails): runs the fast tests with coverage, combines the per-venv data"
+#MISE description="Test coverage of duct/ and sim/ (warns below 70 %, never fails)"
 set -eu
 rm -f .coverage .coverage.*
 COV=1 tests/run_all.sh --fast

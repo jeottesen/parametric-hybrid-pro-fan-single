@@ -1,5 +1,7 @@
 #!/bin/bash
-#MISE description="Check the dev environment (tools, venvs, git hook, container images, solver binaries); `mise run doctor --fix` repairs what is missing (--gpu adds the GPU image)"
+#MISE description="Check the dev environment and, with --fix, repair it (tools, venvs, git hook, container images, solver binaries)"
+#USAGE flag "--fix" help="run the fix command of every missing item, one at a time"
+#USAGE flag "--gpu" help="also check the GPU image and solver binaries"
 # Each check prints ok or the command that fixes it. --fix runs those commands in order, one at a time (the image builds each need most of the machine's RAM).
 set -u; cd "$(dirname "$0")/.."
 FIX=; GPU=; for a in "$@"; do case $a in --fix) FIX=1 ;; --gpu) GPU=1 ;; *) echo "usage: mise run doctor [--fix] [--gpu]"; exit 2 ;; esac; done

@@ -1,5 +1,7 @@
 #!/bin/bash
 #MISE description="Compile the GPU solver cases in the OpenLB GPU image (binary and libolbcuda.so land in openlb_case/<case>/)"
+#USAGE arg "[cases]..." help="GPU cases (default: stock_fan_gpu stock_crop_gpu)"
+#USAGE long_about "Compiles in the OpenLB GPU image (mise run gpu:image first); needs no GPU device. Env JOBS (2), MEM (3500m), CPUS (0,1), NAME (run detached)."
 # usage: mise run gpu:build [case ...]   (default: stock_fan_gpu stock_crop_gpu)   env: JOBS (default 2, about 1.5 GB per g++ job), MEM (default 3500m), CPUS (default 0,1)
 #   NAME=<job>: run detached as container <job>, output in /home/claude/workspace/<job>.log
 # Needs the image (mise run gpu:image). No network and no GPU device: nvcc only compiles.

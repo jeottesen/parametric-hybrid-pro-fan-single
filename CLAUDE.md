@@ -46,16 +46,5 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `data/`, `runs/` | model files (`data/NOTES.md`) and the first numba solver runs: inputs and earlier results, not part of the current loop |
 | `archive/` | earlier phases kept for provenance (`archive/ARCHIVE.md`); do not extend |
 
-## Common commands (`mise tasks` lists all; each wraps the script named in its description)
-```
-mise run check                                       # format, lint, tests (no sims), then the warning-only checks
-mise run design <name>                               # geometry stages for duct/params/<name>.json (env SCENARIO, default cone)
-mise run sim <name>                                  # plus the solver in a container (ask first); env SCENARIO flat|cone, PHYS_T (0.06 = settled), GPU=1, SLOT_MM=0|2|4|6 (mount height)
-mise run score <name> flat|cone                      # score a finished run (GPU=1 for a GPU run)
-mise run crop <name> <flat|cone> wxyz                # cropped fine sim (DX=0.25 FULL_DX=0.3 NU=1.5e-4: 70 min, 5 GB; needs a full run first; ask first; the run directory carries _i<FULL_DX> unless it is 0.5, a stored result with another viscosity or inlet is refused: FORCE_RERUN=1)
-mise run fine <name> <flat|cone>                     # the most detailed sim that fits (0.3 mm cells, the whole machine, 1 to 2 h; ask first)
-mise run search:start <total_trials> [chunk_minutes] # the Optuna search, two workers (ask first); search:status, search:stop (clean stop)
-mise run artifacts list|verify|gc                    # design artifacts (gc is a dry run unless --apply)
-mise run reports                                     # rebuild and verify designs/INDEX.md after adding or editing a write-up
-```
-Other batch scripts (`duct/run_slot_check.sh`, `run_shortlist.sh`, `run_refold_sims.sh`, `run_screen_check.sh`) run several designs or slots; ask first.
+## Commands
+Everything is a mise task, and the documentation lives in the task file itself: `mise tasks` lists them, `mise run <task> --help` shows the arguments, flags, env knobs and warnings (which ones are long-running and need the owner's OK). The design loop is `design`, `sim`, `score`, `crop`, `fine`, `search:start|status|stop`, `artifacts` and `reports`; the checks are `check`, `test`, `fmt`, `lint`, `coverage`, `docs` and `audit`. The scripts under `duct/` and `tests/` are what the tasks call; prefer the tasks. Batch scripts (`duct/run_slot_check.sh`, `run_shortlist.sh`, `run_refold_sims.sh`, `run_screen_check.sh`) have no task: ask first.

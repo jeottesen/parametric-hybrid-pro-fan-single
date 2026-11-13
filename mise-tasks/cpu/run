@@ -1,5 +1,9 @@
 #!/bin/bash
-#MISE description="Run a CPU solver case in the gcc container with memory, cores and wall time limited"
+#MISE description="Run a CPU solver case in the OpenLB CPU image with memory, cores and wall time limited"
+#USAGE arg "<case>" help="solver case, for example stock_fan"
+#USAGE arg "<run_dir>" help="run directory: the binary is copied there, tmp/ gets the VTK output, run.log and status.txt are written"
+#USAGE arg "[solver_args]..." help="after --: the solver arguments, for example --GEOM_DIR <dir> --MAX_PHYS_T 0.06"
+#USAGE long_about "Runs in the OpenLB CPU image with memory, cores and wall time limited. Env MEM (2500m), CPUS (0,1), THREADS (2), TIME (3600 s), NAME (run detached). FAN_*, DUMP_*, LATTICE_U, OLB_PLATFORM, INLET_*, CLOSE_YMAX and NO_BOUZIDI pass into the container."
 # usage: mise run cpu:run <case> <run dir> -- <solver args>      e.g. mise run cpu:run stock_fan duct/out/d/<id>/sim/<run>/solver -- --GEOM_DIR <abs fluid dir> --MAX_PHYS_T 0.06
 # Copies the binary into <run dir> (tmp/ there gets the VTK output), log in <run dir>/run.log, the outcome (exit code, OOM kill, time limit) in <run dir>/status.txt.
 # The FAN_*, DUMP_*, LATTICE_U, OLB_PLATFORM, INLET_*, CLOSE_YMAX and NO_BOUZIDI variables pass through.

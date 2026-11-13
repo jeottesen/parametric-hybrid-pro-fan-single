@@ -1,5 +1,5 @@
 #!/bin/bash
-#MISE description="Build the OpenLB GPU image (CUDA 12.4 devel + OpenLB 1.9.0 core for sm_61, tools/openlb/ (target gpu)); needs gitlab.com"
+#MISE description="Build the OpenLB GPU image (CUDA 12.4 + OpenLB 1.9.0 core for sm_61; tools/openlb/ target gpu)"
 # env: NAME=<job> runs it detached, log in /home/claude/workspace/<job>.log
 set -e; cd "$(dirname "$0")/../.."
 CMD=(podman build --memory=3500m --memory-swap=3500m --cpuset-cpus=0,1 --network=pasta:-T,3128

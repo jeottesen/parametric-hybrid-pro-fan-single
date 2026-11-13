@@ -1,3 +1,8 @@
 #!/bin/bash
-#MISE description="Design artifacts: mise run artifacts list | verify | gc (gc is a dry run unless --apply)"
-exec .venv-lbm/bin/python -I duct/artifacts.py "$@"
+#MISE description="Design artifacts: list, verify, or clean up by file class"
+#USAGE arg "<command>" help="what to do" {
+#USAGE   choices "list" "verify" "gc"
+#USAGE }
+#USAGE flag "--apply" help="gc only: actually delete (the default is a dry run)"
+#USAGE long_about "gc and prune act on file classes (keep, regenerable, scratch), never on filename patterns (see duct/artifacts.py)."
+exec .venv-lbm/bin/python -I duct/artifacts.py "$usage_command" ${usage_apply:+--apply}

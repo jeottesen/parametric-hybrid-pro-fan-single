@@ -1,5 +1,9 @@
 #!/bin/bash
-#MISE description="Run a GPU solver case in the CUDA 12.4 image (GPU passed through)"
+#MISE description="Run a GPU solver case in the OpenLB GPU image (GPU passed through)"
+#USAGE arg "<case>" help="GPU case, for example stock_fan_gpu"
+#USAGE arg "<run_dir>" help="run directory: binary and libolbcuda.so are copied there, tmp/ gets the VTK output, run.log is written"
+#USAGE arg "[solver_args]..." help="after --: the solver arguments"
+#USAGE long_about "One GPU container at a time (it refuses to start otherwise). Env MEM (2500m, host side), CPUS (2,3), TIME (3600 s), NAME (run detached). FAN_*, DUMP_*, LATTICE_U, OLB_PLATFORM, INLET_*, CLOSE_YMAX and NO_BOUZIDI pass through."
 # Run a GPU solver case in the CUDA 12.4 image with the GPU passed through: mise run gpu:run <case> <run dir> -- <solver args>
 # e.g. mise run gpu:run stock_fan_gpu duct/out/d/<id>/sim/<run>/solver_gpu -- --GEOM_DIR <abs fluid dir> --MAX_PHYS_T 0.06 --PHYS_CHAR_VISCOSITY 3e-4
 # Copies the binary and libolbcuda.so into <run dir> (tmp/ there gets the VTK output), log in <run dir>/run.log. The FAN_*, DUMP_*, LATTICE_U and OLB_PLATFORM variables pass through.

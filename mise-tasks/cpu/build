@@ -1,5 +1,7 @@
 #!/bin/bash
 #MISE description="Compile the CPU solver cases in the OpenLB image (binaries land in openlb_case/<case>/<case>)"
+#USAGE arg "[cases]..." help="solver cases (default: stock stock_fan stock_stl stock_crop)"
+#USAGE long_about "Compiles in the OpenLB CPU image (mise run cpu:image first). Env JOBS (default 2, about 1.5 GB per job), MEM (3500m), CPUS (0,1). Binaries land in openlb_case/<case>/<case>."
 # usage: mise run cpu:build [case ...]   (default: stock stock_fan stock_stl stock_crop)   env: JOBS (default 2, about 1.5 GB per g++ job), MEM (default 3500m), CPUS (default 0,1)
 # Needs the image (mise run cpu:image). No network. Only the case target is made (the image already holds the built core; the default target would rewrite files in /opt/openlb). The binaries also run on the host (same glibc).
 set -e; cd "$(dirname "$0")/../.."; ROOT=$(pwd); IMG=localhost/hybrid-fan-openlb
