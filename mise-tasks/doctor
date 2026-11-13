@@ -3,13 +3,27 @@
 #USAGE flag "--fix" help="run the fix command of every missing item, one at a time"
 #USAGE flag "--gpu" help="also check the GPU image and solver binaries"
 # Each check prints ok or the command that fixes it. --fix runs those commands in order, one at a time (the image builds each need most of the machine's RAM).
-set -u; cd "$(dirname "$0")/.."
-FIX=; GPU=; for a in "$@"; do case $a in --fix) FIX=1 ;; --gpu) GPU=1 ;; *) echo "usage: mise run doctor [--fix] [--gpu]"; exit 2 ;; esac; done
+set -u
+cd "$(dirname "$0")/.." || exit 1
+FIX=
+GPU=
+for a in "$@"; do case $a in --fix) FIX=1 ;; --gpu) GPU=1 ;; *)
+  echo "usage: mise run doctor [--fix] [--gpu]"
+  exit 2
+  ;;
+esac done
 bad=0
-check() {  # check <label> <test command> <fix command>
-  if (eval "$2") >/dev/null 2>&1; then printf "ok       %s\n" "$1"; return; fi
-  if [ -n "$FIX" ]; then printf "fixing   %s: %s\n" "$1" "$3"; if eval "$3"; then return; fi; fi
-  printf "MISSING  %s: run %s\n" "$1" "$3"; bad=1
+check() { # check <label> <test command> <fix command>
+  if (eval "$2") >/dev/null 2>&1; then
+    printf "ok       %s\n" "$1"
+    return
+  fi
+  if [ -n "$FIX" ]; then
+    printf "fixing   %s: %s\n" "$1" "$3"
+    if eval "$3"; then return; fi
+  fi
+  printf "MISSING  %s: run %s\n" "$1" "$3"
+  bad=1
 }
 check "pinned tools (.mise.toml)" '[ -z "$(mise ls --current --missing 2>/dev/null)" ]' 'mise trust -q && mise install'
 check "python environments (.venv-py, -opt, -docs)" 'for v in py opt docs; do [ -x .venv-$v/bin/python ] || exit 1; done' 'scripts/setup.sh'
@@ -22,4 +36,7 @@ if [ -n "$GPU" ]; then
   check "OpenLB GPU image" 'podman image exists localhost/hybrid-fan-openlb-gpu' 'mise run gpu:image'
   check "OpenLB GPU solver binaries" '[ -x openlb_case/stock_fan_gpu/stock_fan ] && [ -x openlb_case/stock_crop_gpu/stock_crop ]' 'mise run gpu:build'
 fi
-[ $bad -eq 0 ] && echo "environment ready" || { [ -n "$FIX" ] && echo "some fixes failed" || echo "run: mise run doctor --fix"; exit 1; }
+[ $bad -eq 0 ] && echo "environment ready" || {
+  [ -n "$FIX" ] && echo "some fixes failed" || echo "run: mise run doctor --fix"
+  exit 1
+}

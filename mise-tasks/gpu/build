@@ -5,10 +5,21 @@
 # usage: mise run gpu:build [case ...]   (default: stock_fan_gpu stock_crop_gpu)   env: JOBS (default 2, about 1.5 GB per g++ job), MEM (default 3500m), CPUS (default 0,1)
 #   NAME=<job>: run detached as container <job>, output in /home/claude/workspace/<job>.log
 # Needs the image (mise run gpu:image). No network and no GPU device: nvcc only compiles.
-set -e; cd "$(dirname "$0")/../.."; ROOT=$(pwd); IMG=localhost/hybrid-fan-openlb-gpu
-podman image exists $IMG || { echo "no image $IMG: build it with mise run gpu:image"; exit 1; }
+set -e
+cd "$(dirname "$0")/../.."
+ROOT=$(pwd)
+IMG=localhost/hybrid-fan-openlb-gpu
+podman image exists $IMG || {
+  echo "no image $IMG: build it with mise run gpu:image"
+  exit 1
+}
 CASES=${*:-stock_fan_gpu stock_crop_gpu}
-RUN=(podman run --rm); LOG=/dev/stdout; [ -n "${NAME:-}" ] && { RUN=(podman run -d --name "$NAME"); LOG=/home/claude/workspace/$NAME.log; }
+RUN=(podman run --rm)
+LOG=/dev/stdout
+[ -n "${NAME:-}" ] && {
+  RUN=(podman run -d --name "$NAME")
+  LOG=/home/claude/workspace/$NAME.log
+}
 exec "${RUN[@]}" --userns=keep-id --network=none --memory=${MEM:-3500m} --memory-swap=${MEM:-3500m} --cpuset-cpus=${CPUS:-0,1} \
   -v "$ROOT":"$ROOT" -w "$ROOT" $IMG timeout 5400 bash -c "
   exec > $LOG 2>&1; set -ex; date

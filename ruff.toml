@@ -1,4 +1,4 @@
-# Linting and formatting (ruff). `scripts/lint.sh` checks, `scripts/lint.sh --fix` formats and applies the safe fixes.
+# Linting and formatting (ruff): `mise run lint` checks, `mise run fmt` formats; `check` runs both.
 line-length = 120
 target-version = "py313"
 extend-exclude = ["archive", "designs", "third_party", "data", "runs", "duct/out"]    # frozen history, outputs and third-party files are not ours to reformat

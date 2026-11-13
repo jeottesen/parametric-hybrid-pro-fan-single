@@ -1,7 +1,11 @@
 #!/bin/bash
-#MISE description="Lint Python with ruff (given files, or everything); other file types are ignored"
-#USAGE arg "[paths]..." help="files to lint (default: everything); files that are not Python are ignored"
+#MISE description="Lint Python (ruff) and shell (shellcheck, warnings and errors); given files, or everything"
+#USAGE arg "[paths]..." help="files to lint (default: everything); files that are neither Python nor shell are ignored"
 set -eu
-files=(); for f in "$@"; do [[ $f == *.py ]] && files+=("$f"); done
-[ $# -gt 0 ] && [ ${#files[@]} -eq 0 ] && exit 0
-exec ruff check "${files[@]}"
+py=()
+for f in "$@"; do [[ $f == *.py ]] && py+=("$f"); done
+mapfile -t sh < <(scripts/shellfiles "$@")
+rc=0
+if [ $# -eq 0 ]; then ruff check || rc=1; elif [ ${#py[@]} -gt 0 ]; then ruff check "${py[@]}" || rc=1; fi
+if [ ${#sh[@]} -gt 0 ]; then shellcheck -x -S warning "${sh[@]}" || rc=1; fi
+exit $rc
