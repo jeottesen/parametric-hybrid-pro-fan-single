@@ -2,5 +2,5 @@
 #MISE description="Build the CadQuery test image (python 3.13 + requirements/cq.txt, libGL libraries from the cadquery/cadquery image)"
 set -eu
 exec podman build --memory=3g --memory-swap=3g --cpuset-cpus=0,1 --network=pasta:-T,3128 \
-  --build-arg HTTP_PROXY=http://127.0.0.1:3128 --build-arg HTTPS_PROXY=http://127.0.0.1:3128 \
+  --build-arg HTTP_PROXY=http://127.0.0.1:3128 --build-arg HTTPS_PROXY=http://127.0.0.1:3128 --build-arg http_proxy=http://127.0.0.1:3128 --build-arg https_proxy=http://127.0.0.1:3128 \
   -t hybrid-fan-cq -f tools/cadquery/Containerfile requirements
