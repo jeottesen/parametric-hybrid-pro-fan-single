@@ -141,6 +141,25 @@ class TestPipeline(unittest.TestCase):
             os.path.exists(R + "/fluid/fluid.stl"), "the fluid domain is in the run directory, not in openlb_case"
         )
 
+    def test_a_base_grid_that_cannot_be_built_stops_the_run(self):
+        # the cone base used to be built with its failure swallowed (stdout to /dev/null, no exit), and the run went on without it
+        r = subprocess.run(
+            [os.path.join(ROOT, "duct/quick_v2.sh"), "v2_d0_flat", "0,1", "2"],
+            env=dict(
+                os.environ,
+                SCENARIO="cone",
+                CONE_TAG="nosuchbase",
+                BED_DROP="not-a-number",
+                STOP_BEFORE_SOLVER="1",
+                **OLD_TIP,
+            ),
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+        )
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("FAILED at inputs", r.stdout)
+
     def test_fan_model_2_slab_covers_the_whole_spout_section(self):
         # the cells that carry the fan force are the fluid cells inside the box of inlet.txt: for model 2 they must be the whole spout section (about 510 mm2) and nothing outside the spout; model 1 left a 30 mm2 margin for backflow
         d = D("v2_d0_flat")
