@@ -5,4 +5,5 @@
 #USAGE arg "[threads]" default="2" help="threads per step"
 #USAGE flag "--scenario <scenario>" default="cone" help="flat or cone (the cone scenario is the reference)"
 #USAGE long_about "Runs the check, mesh, boolean, fit and overhang stages of duct/quick_v2.sh and prints the stage summary. Results go to the design's directory under duct/out/d/<design id>/ (see duct/geom/paths.py)."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
 NO_SIM=1 SCENARIO=$usage_scenario exec duct/quick_v2.sh "$usage_name" "$usage_cores" "$usage_threads"

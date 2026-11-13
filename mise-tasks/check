@@ -1,13 +1,23 @@
 #!/bin/bash
-#MISE description="Format check, lint and tests (they fail the task), then the not-yet-enforced checks (warnings only)"
+#MISE description="Format check, lint (Python and shell) and tests (they fail the task), then the not-yet-enforced checks (warnings only)"
 set -eu
+# tools wiped by a rebuilt container (only the workspace and ~/.claude survive) would otherwise show up as raw "command not found" errors
+[ -z "$(mise ls --current --missing 2>/dev/null)" ] || {
+  echo "pinned tools are missing: run 'mise run doctor --fix'" >&2
+  exit 1
+}
+mapfile -t sh < <(scripts/shellfiles)
 ruff format --check
+shfmt -i 2 -ci -d "${sh[@]}"
 ruff check
+shellcheck -x -S warning "${sh[@]}"
 tests/run_all.sh --fast
 echo
 echo "== NOT ENFORCED YET (warnings, see 'Checks we want to enforce' in CLAUDE.md) =="
 echo "-- ruff debt rules (mise run debt:lint for the list):"
 ruff check --config ruff.debt.toml --exit-zero --statistics | tail -n 1
+echo "-- shellcheck down to style (mise run debt:shell):"
+mise run debt:shell 2>/dev/null | tail -n 1
 echo "-- pyright basic / strict (mise run debt:types, debt:types-strict):"
 pyright | tail -n 1 || true
 pyright --project pyrightconfig.strict.json | tail -n 1 || true

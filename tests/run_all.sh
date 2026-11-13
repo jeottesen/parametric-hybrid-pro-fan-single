@@ -1,7 +1,23 @@
 #!/bin/bash
 # Run the whole suite, each file under the interpreter that has its dependencies (scripts/py: the container or .venv-py; the search tests: .venv-opt) (about 2 minutes, no sims). usage: tests/run_all.sh [--fast]   (--fast skips tests/test_pipeline.py, about 1.5 minutes)
-cd "$(dirname "$0")/.."; LBM=scripts/py; HERO=scripts/py; OPT=.venv-opt/bin/python; fail=0
-run() { local label=$1 py=$2 file=$3; printf "%-22s " "$label"; if [ "$py" = scripts/py ]; then pre="env PY_MEM=3000m PY_TIME=900 PY_CPUS=0,1 PY_THREADS=2"; else pre="env OMP_NUM_THREADS=2 timeout 900"; fi; out=$($pre $py -I ${COV:+-m coverage run --rcfile=.coveragerc} $file 2>&1); rc=$?; echo "$out" | grep -E "^(Ran|OK|FAILED)" | tr '\n' ' '; echo; if [ $rc -ne 0 ]; then fail=1; echo "$out" | grep -E "^(FAIL|ERROR)|Error|assert" | head -8; fi; }
+cd "$(dirname "$0")/.." || exit 1
+LBM=scripts/py
+HERO=scripts/py
+OPT=.venv-opt/bin/python
+fail=0
+run() {
+  local label=$1 py=$2 file=$3
+  printf "%-22s " "$label"
+  if [ "$py" = scripts/py ]; then pre="env PY_MEM=3000m PY_TIME=900 PY_CPUS=0,1 PY_THREADS=2"; else pre="env OMP_NUM_THREADS=2 timeout 900"; fi
+  out=$($pre $py -I ${COV:+-m coverage run --rcfile=.coveragerc} $file 2>&1)
+  rc=$?
+  echo "$out" | grep -E "^(Ran|OK|FAILED)" | tr '\n' ' '
+  echo
+  if [ $rc -ne 0 ]; then
+    fail=1
+    echo "$out" | grep -E "^(FAIL|ERROR)|Error|assert" | head -8
+  fi
+}
 run "spec / search space" $LBM tests/test_spec.py
 run "invariants (mesh)" $LBM tests/test_invariants.py
 run "direct mesher" $LBM tests/test_mesher.py
@@ -14,4 +30,7 @@ run "duct flow" $LBM tests/test_flow.py
 run "builder (cadquery)" $HERO tests/test_builder.py
 run "search driver" $OPT tests/test_search.py
 [ "${1:-}" != "--fast" ] && run "pipeline (geometry)" $LBM tests/test_pipeline.py
-[ $fail -eq 0 ] && echo "ALL TESTS PASSED" || { echo "SOME TESTS FAILED"; exit 1; }
+[ $fail -eq 0 ] && echo "ALL TESTS PASSED" || {
+  echo "SOME TESTS FAILED"
+  exit 1
+}

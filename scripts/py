@@ -5,20 +5,27 @@
 # PY_TIME (seconds, default 1800: the container is stopped from inside, killing the podman client would leave it running), PY_CPUS (default 0,1), PY_THREADS (default 2).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
-WS=${PY_MOUNT:-/home/claude/workspace}   # the folder holding the worktree and the repository's git directory (results live there); same path inside the container
-T=${PY_TIME:-1800}; THREADS=${PY_THREADS:-2}; CPUS=${PY_CPUS:-0,1}
+WS=${PY_MOUNT:-/home/claude/workspace} # the folder holding the worktree and the repository's git directory (results live there); same path inside the container
+T=${PY_TIME:-1800}
+THREADS=${PY_THREADS:-2}
+CPUS=${PY_CPUS:-0,1}
 if [ -n "${IN_PY_CONTAINER:-}" ]; then exec timeout "$T" python "$@"; fi
 if command -v podman >/dev/null 2>&1 && podman image exists localhost/hybrid-fan-py 2>/dev/null; then
   # the caller's environment goes along (scripts run `env FIT_JSON=... scripts/py ...`), except what belongs to the host
   ENVS=()
   while IFS='=' read -r k _; do
-    case $k in PATH|HOME|HOSTNAME|PWD|OLDPWD|SHLVL|_|TERM|USER|LOGNAME|SHELL|LD_LIBRARY_PATH|CONTAINER_HOST|container|XDG_*|MISE_*|*[Pp][Rr][Oo][Xx][Yy]|DBUS_*|PY_*) continue ;; esac
+    case $k in PATH | HOME | HOSTNAME | PWD | OLDPWD | SHLVL | _ | TERM | USER | LOGNAME | SHELL | LD_LIBRARY_PATH | CONTAINER_HOST | container | XDG_* | MISE_* | *[Pp][Rr][Oo][Xx][Yy] | DBUS_* | PY_*) continue ;; esac
     ENVS+=(-e "$k")
   done < <(env | grep -E '^[A-Za-z_][A-Za-z0-9_]*=')
   exec podman run --rm --userns=keep-id --network=none --memory="${PY_MEM:-2500m}" --memory-swap="${PY_MEM:-2500m}" --cpuset-cpus="$CPUS" \
     -v "$WS":"$WS" -w "$PWD" -e PYTHONDONTWRITEBYTECODE=1 -e IN_PY_CONTAINER=1 -e OMP_NUM_THREADS="$THREADS" -e OPENBLAS_NUM_THREADS="$THREADS" "${ENVS[@]}" \
     --entrypoint timeout localhost/hybrid-fan-py "$T" python "$@"
 fi
+PYBIN="$ROOT/.venv-py/bin/python"
+if [ ! -x "$PYBIN" ]; then # a rebuilt container wipes the mise-installed Python the venv points at; the message names the fix
+  echo "scripts/py: no Python environment here (no usable hybrid-fan-py container and no working .venv-py): run 'mise run doctor --fix'" >&2
+  exit 127
+fi
 export OMP_NUM_THREADS=$THREADS OPENBLAS_NUM_THREADS=$THREADS
-if command -v taskset >/dev/null 2>&1; then exec taskset -c "$CPUS" timeout "$T" "$ROOT/.venv-py/bin/python" "$@"; fi
-exec timeout "$T" "$ROOT/.venv-py/bin/python" "$@"
+if command -v taskset >/dev/null 2>&1; then exec taskset -c "$CPUS" timeout "$T" "$PYBIN" "$@"; fi
+exec timeout "$T" "$PYBIN" "$@"
