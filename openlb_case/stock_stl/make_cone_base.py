@@ -8,7 +8,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 os.chdir(ROOT)
+sys.path.insert(0, os.path.join(ROOT, "duct"))
 import numpy as np
+from geom import paths as PA
 
 design = sys.argv[1] if len(sys.argv) > 1 else "stock_owner7_s0"
 drop = float(sys.argv[2]) if len(sys.argv) > 2 else 12.0
@@ -16,8 +18,8 @@ slope = float(sys.argv[3]) if len(sys.argv) > 3 else 45.0
 r0 = float(sys.argv[4]) if len(sys.argv) > 4 else 2.5
 tag = sys.argv[5] if len(sys.argv) > 5 else "cone%d" % round(drop)
 DXT = os.environ.get("DX", "0.5")
-src = "runs/%s_%s_g0.3" % (design, DXT)
-dst = "runs/%s_%s_%s" % (design, tag, DXT)
+src = "%s/%s_%s_g0.3" % (PA.BASE_DIR, design, DXT)
+dst = "%s/%s_%s_%s" % (PA.BASE_DIR, design, tag, DXT)
 M = json.load(open(src + ".json"))
 G = np.load(src + ".npz")
 k = int(round(drop / M["dx"]))

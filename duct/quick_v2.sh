@@ -31,10 +31,10 @@ fi
 [ -n "${NO_SIM:-}" ] && { log "sim: skipped (NO_SIM)"; exit 0; }
 TAG=${CONE_TAG:-cone12}; PT=${PHYS_T:-0.036}; DXT=${DX:-0.5}; export DX=$DXT;   # DX: grid spacing in mm (default 0.5; a finer one needs its base grid from sim/build_scene.py <design> <DX> 0.3 and, for the memory, SOLVER_MEM / POST_MEM / SOLVER_TIME / NU)
  SLOT=${SLOT_MM:-0}; DES=stock_owner7_s$SLOT; SHIFT=$(awk -v s=$SLOT 'BEGIN{printf "0,%.5f,%.5f", s*0.42262, s*0.90631}')   # SLOT_MM: mount height, travel along the clamp slots (0 = lowest = stock); mount, fan and duct move together
-# required inputs: the base grids in runs/ are gitignored and rebuilt from data/ in seconds; a missing one is built here, and a failure stops the run (it used to be swallowed)
-STOCKBASE=runs/${DES}_${DXT}_g0.3
+# required inputs: the base grids (in the artifact root, not in git) are rebuilt from data/ in seconds; a missing one is built here, and a failure stops the run (it used to be swallowed)
+BASEDIR=$($LP -I duct/geom/paths.py base) || exit 1; STOCKBASE=$BASEDIR/${DES}_${DXT}_g0.3
 [ -f $STOCKBASE.npz ] || $LP -I sim/build_scene.py $DES $DXT 0.3 > $D/inputs.log 2>&1 || { log "FAILED at inputs: the stock base grid $STOCKBASE could not be built (see $D/inputs.log)"; exit 1; }
-if [ $SC = cone ]; then BASE=runs/${DES}_${TAG}_${DXT}
+if [ $SC = cone ]; then BASE=$BASEDIR/${DES}_${TAG}_${DXT}
   [ -f $BASE.npz ] || $LP -I openlb_case/stock_stl/make_cone_base.py $DES ${BED_DROP:-12} ${CONE_SLOPE:-45} ${CONE_TOP_R:-2.5} $TAG > $D/inputs.log 2>&1 || { log "FAILED at inputs: the cone base $BASE could not be built (see $D/inputs.log)"; exit 1; }
 else BASE=$STOCKBASE; fi
 R=$($LP -I duct/geom/paths.py $n run $SC) || exit 1; L=$R; OUTB=$R/res; mkdir -p $R

@@ -32,10 +32,10 @@ CORES = sys.argv[4] if len(sys.argv) > 4 else "0,1"
 THREADS = sys.argv[5] if len(sys.argv) > 5 else "2"
 WORKER = int(os.environ.get("SEARCH_WORKER", 0))
 SC = os.environ.get("SCENARIO", "cone")
-LOG = "duct/out/search_v2.log"
+LOG = os.path.join(PA.OUT, "search_v2.log")
 TAG = os.environ.get("STUDY_TAG", "")
 STUDY = "full_" + SC + ("_" + TAG if TAG else "")
-SPEC_DIR = "duct/out/search/%s" % ("geometry" if STAGE == "geometry" else STUDY)
+SPEC_DIR = os.path.join(PA.OUT, "search/%s") % ("geometry" if STAGE == "geometry" else STUDY)
 
 
 def log(msg):
@@ -250,7 +250,7 @@ def stopper(study, trial):
     if len(study.get_trials(deepcopy=False)) >= TOTAL:
         log("total of %d trials reached (running ones included): worker %s stops" % (TOTAL, WORKER))
         study.stop()  # shared across parallel workers
-    if os.path.exists("duct/out/STOP"):
+    if os.path.exists(os.path.join(PA.OUT, "STOP")):
         log("STOP file found, ending the chunk")
         study.stop()
     if shutil.disk_usage(".").free < 5e9:
@@ -272,10 +272,15 @@ if __name__ == "__main__":
         dirs = ["maximize" if d == "max" else "minimize" for d in score_v2.SEARCH_OBJECTIVES.values()]
         fn, name, cons = objective_full, STUDY, True
     st = optuna.create_study(
-        study_name=name, storage="sqlite:///duct/out/search_v2.db", directions=dirs, load_if_exists=True
+        study_name=name,
+        storage="sqlite:///" + os.path.join(PA.OUT, "search_v2.db"),
+        directions=dirs,
+        load_if_exists=True,
     )
     study = optuna.load_study(
-        study_name=name, storage="sqlite:///duct/out/search_v2.db", sampler=make_sampler(len(st.trials), cons)
+        study_name=name,
+        storage="sqlite:///" + os.path.join(PA.OUT, "search_v2.db"),
+        sampler=make_sampler(len(st.trials), cons),
     )
     if len(study.get_trials(deepcopy=False)) == 0:
         for tr in SS.warm_start_trials():

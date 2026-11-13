@@ -13,6 +13,9 @@ sys.path.insert(0, HERE)
 os.chdir(os.path.dirname(HERE))
 import memcap
 
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "duct"))
+from geom import paths as PA
+
 memcap.apply()
 import numpy as np
 import trimesh
@@ -125,8 +128,8 @@ meta = dict(
     solid_fraction=float(solid.mean()),
     body_cells=body_cells,
 )
-os.makedirs("runs", exist_ok=True)
-out = f"runs/{name}_{sys.argv[2]}_g{sys.argv[3] if len(sys.argv) > 3 else 0.3}"
+os.makedirs(PA.BASE_DIR, exist_ok=True)
+out = f"{PA.BASE_DIR}/{name}_{sys.argv[2]}_g{sys.argv[3] if len(sys.argv) > 3 else 0.3}"
 np.savez_compressed(out + ".npz", solid=solid, inlet=inlet, origin=org, dx=DX, uin=uin)
 json.dump(meta, open(out + ".json", "w"), indent=1)
 print(json.dumps({k: v for k, v in meta.items() if k != "body_cells"}, indent=1))

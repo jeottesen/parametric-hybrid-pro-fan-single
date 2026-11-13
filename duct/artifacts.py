@@ -80,7 +80,7 @@ def entries(root, rules):
 
 
 def designs():
-    return sorted(d for d in glob.glob(os.path.join(ROOT, "duct/out/d/*")) if os.path.isdir(d))
+    return sorted(d for d in glob.glob(os.path.join(PA.OUT, "d/*")) if os.path.isdir(d))
 
 
 def runs_of(d):

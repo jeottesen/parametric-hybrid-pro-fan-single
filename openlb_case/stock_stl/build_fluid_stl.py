@@ -21,6 +21,9 @@ from pymeshfix import MeshFix
 
 from designs import DESIGNS, OUT_FACE_Y, fan_frame, fan_model, fan_slab, load_parts
 
+sys.path.insert(0, os.path.join(ROOT, "duct"))
+from geom import paths as PA
+
 OUT_X, OUT_Z = fan_slab()  # the actuator slab's box for FAN_MODEL (sim/designs.py; default 2 = the whole spout section)
 out = sys.argv[1]
 FAN = sys.argv[2] if len(sys.argv) > 2 else "solid"
@@ -124,7 +127,7 @@ DXT = os.environ.get(
     "DX", "0.5"
 )  # DX: grid spacing in mm (default 0.5; the base grid runs/<design>_<DX>_g0.3 comes from sim/build_scene.py)
 dxm = float(DXT)
-B = json.load(open("runs/%s_%s_g0.3.json" % (DESIGN, DXT)))
+B = json.load(open("%s/%s_%s_g0.3.json" % (PA.BASE_DIR, DESIGN, DXT)))
 org = np.array(B["origin"], float)
 nx, ny, nz = B["shape"]
 bed = float(B["bed_z"])

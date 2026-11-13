@@ -17,6 +17,9 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+from geom import paths as _PA
+
 ap = argparse.ArgumentParser()
 ap.add_argument("name")
 ap.add_argument("--print", dest="stl")
@@ -26,8 +29,8 @@ ap.add_argument("--angles", default="30,45")
 ap.add_argument("--json")
 ap.add_argument("--tol", type=float, default=0.3, help="mm: max distance to the air surface for a PASSAGE face")
 a = ap.parse_args()
-stl = a.stl or os.path.join(ROOT, "duct/out/%s_print.stl" % a.name)
-airf = a.air or os.path.join(ROOT, "duct/out/%s_parts/air.stl" % a.name)
+stl = a.stl or os.path.join(_PA.OUT, "%s_print.stl" % a.name)
+airf = a.air or os.path.join(_PA.OUT, "%s_parts/air.stl" % a.name)
 if a.up:
     up = np.array([float(v) for v in a.up.split(",")])
 else:
@@ -92,8 +95,6 @@ if a.json:
 print(json.dumps(res))
 if os.environ.get("STAGE_DIR"):
     sys.path.insert(0, os.path.join(ROOT, "duct"))
-    from geom import paths as _PA
-
     _PA.write_stage(
         os.environ["STAGE_DIR"],
         "overhang",

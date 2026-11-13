@@ -15,6 +15,12 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 for p in (ROOT, os.path.join(ROOT, "duct"), os.path.join(ROOT, "sim")):
     sys.path.insert(0, p)
 os.chdir(ROOT)
+if (
+    "ARTIFACT_ROOT" not in os.environ
+):  # tests never touch the results of real runs: their own folder next to them, kept between runs so the geometry is built once
+    from geom import artroot
+
+    os.environ["ARTIFACT_ROOT"] = os.path.join(artroot.default_root(ROOT), "tests")
 os.environ.setdefault(
     "FAN_MODEL", "1"
 )  # every stored result the tests read was made with fan model 1 (sim/designs.py); the default outside the tests is 2, whose runs carry _f2. Tests of model 2 set it themselves

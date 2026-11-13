@@ -18,15 +18,16 @@ from designs import DESIGNS, fan_frame
 
 sys.path.insert(0, os.path.join(HERE))
 from geom import invariants as INV
+from geom import paths as _PA
 
 VIOL = []  # stage invariants (duct/geom/invariants.py): collected, printed, written to duct/out/<name>_invariants.json; a violation stops the run unless ALLOW_INVALID=1
 _a = [x for x in sys.argv[1:] if not x.startswith("--")]
 name = _a[0]
 DIR = sys.argv[sys.argv.index("--dir") + 1] if "--dir" in sys.argv else None
-pd = os.path.join(DIR, "parts") if DIR else "duct/out/%s_parts" % name
+pd = os.path.join(DIR, "parts") if DIR else os.path.join(_PA.OUT, "%s_parts" % name)
 R, t = fan_frame(DESIGNS["stock_owner7_s0"])
 OUT = lambda new, legacy: (
-    os.path.join(DIR, new) if DIR else "duct/out/%s%s" % (name, legacy)
+    os.path.join(DIR, new) if DIR else os.path.join(_PA.OUT, "%s%s" % (name, legacy))
 )  # output path in the design directory or the frozen flat layout
 import time as _time
 

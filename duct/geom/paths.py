@@ -1,4 +1,4 @@
-"""Where a design's artifacts live (DESIGN_REVIEW_opus.md, E2): duct/out/d/<design id>/ , keyed by the geometry identity (geom/spec.design_id), so a changed spec gets a NEW directory and old results can never be mixed with new geometry.
+"""Where a design's artifacts live (DESIGN_REVIEW_opus.md, E2): <artifact root>/d/<design id>/ (the root is outside the working tree: see artifact_root()), keyed by the geometry identity (geom/spec.design_id), so a changed spec gets a NEW directory and old results can never be mixed with new geometry.
 Layout of a design directory:
   spec.json                    the validated spec this directory was built from
   parts/                       outer_mesh.npz air_mesh.npz [fins_mesh.npz] (exact meshes, authoritative), outer.stl air.stl (for tools), assembly_frame     [CadQuery path: parts/*.stl only]
@@ -8,7 +8,7 @@ Layout of a design directory:
   sim/<scenario>_<fidelity>/   one directory per simulation run (scenario = flat | the cone tag, fidelity = t036 for PHYS_T 0.036): res.json res.npz res_res.npz (grid), res.metrics_v2.json, pictures, run.json (what each file is: keep | regenerable | scratch),
                                fluid/ solver/ (scratch: the fluid-domain STLs and the OpenLB VTK dumps, deleted after post-processing), logs.  Classes and clean-up: duct/artifacts.py
   slice/<label>/               OrcaSlicer results for this design (orca/slice.py --design <name>): result.json orca.log process.json (keep), plate_1.gcode part.stl (regenerable)
-Frozen legacy designs (d0 to d4 ...) keep the old flat files duct/out/<name>_*; art() finds either.
+Frozen legacy designs (d0 to d4 ...) keep the old flat files <artifact root>/<name>_*; art() finds either.
 usage: python -I duct/geom/paths.py <name>   -> prints the design directory (creates it)"""
 
 import glob
@@ -21,7 +21,20 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "duct"))
+from geom import artroot as ARTROOT
 from geom import spec as SPEC
+
+
+def artifact_root() -> str:
+    """Where results live, outside the code tree: ARTIFACT_ROOT if set (the tests use their own), else the shared default of geom/artroot.py."""
+    explicit = os.environ.get("ARTIFACT_ROOT")
+    return os.path.abspath(explicit) if explicit else ARTROOT.default_root(ROOT)
+
+
+OUT = artifact_root()
+BASE_DIR = os.path.join(
+    OUT, "base"
+)  # base grids of the solver cases (rebuilt from data/ in seconds by sim/build_scene.py and make_cone_base.py)
 
 
 def _load(name):
@@ -30,9 +43,9 @@ def _load(name):
 
 
 def design_dir(name, create=True, P=None):
-    """duct/out/d/<id>/ for the design with this name (id from duct/params/<name>.json unless the spec P is given)"""
+    """<artifact root>/d/<id>/ for the design with this name (id from duct/params/<name>.json unless the spec P is given)"""
     P = P or _load(name)
-    d = os.path.join(ROOT, "duct/out/d", SPEC.design_id(P))
+    d = os.path.join(OUT, "d", SPEC.design_id(P))
     if create:
         os.makedirs(os.path.join(d, "parts"), exist_ok=True)
         sp = os.path.join(d, "spec.json")
@@ -48,8 +61,8 @@ def art(name, new, legacy, P=None):
     p = os.path.join(d, new)
     return (
         p
-        if os.path.exists(p) or not os.path.exists(os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy)))
-        else os.path.join(ROOT, "duct/out/%s_%s" % (name, legacy))
+        if os.path.exists(p) or not os.path.exists(os.path.join(OUT, "%s_%s" % (name, legacy)))
+        else os.path.join(OUT, "%s_%s" % (name, legacy))
     )
 
 
@@ -221,5 +234,10 @@ if __name__ == "__main__":
         print(
             run_dir(sys.argv[1], sys.argv[3], create=True)
         )  # paths.py <name> run <scenario>  -> the run directory (created)
+    elif sys.argv[1] == "root":  # paths.py root  -> the artifact root (for the shell scripts)
+        print(OUT)
+    elif sys.argv[1] == "base":  # paths.py base  -> the base grid directory (created)
+        os.makedirs(BASE_DIR, exist_ok=True)
+        print(BASE_DIR)
     else:
         print(design_dir(sys.argv[1]))

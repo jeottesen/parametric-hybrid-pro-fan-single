@@ -165,8 +165,7 @@ def evaluate(name, scen="cone"):
             % (name, M["design_id"], inv0["design_id"])
         )
     if (
-        P.get("builder") == "base_v2"
-        and os.sep + os.path.join("duct", "out", "d") + os.sep in os.path.abspath(base_path(name, scen))
+        P.get("builder") == "base_v2" and os.path.join(PA.OUT, "d") + os.sep in os.path.abspath(base_path(name, scen))
     ):  # design-directory layout: the spec, the geometry files and the metrics must all carry the id of the spec as written (a missing id used to skip the comparison); the frozen flat files predate ids
         from geom import spec as SPEC
 
