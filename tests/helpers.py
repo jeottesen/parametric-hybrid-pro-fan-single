@@ -1,6 +1,7 @@
 """Shared test setup. Tests are stdlib unittest (no install needed; pytest also collects them). Each file declares which venv it needs; tests/run_all.sh runs every file under the right interpreter.
 Run one file:  <venv python> -I tests/test_x.py   (the -I means the repo root is added here, not by the shell)."""
 
+import functools
 import importlib.util
 import json
 import os
@@ -14,13 +15,25 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 for p in (ROOT, os.path.join(ROOT, "duct"), os.path.join(ROOT, "sim")):
     sys.path.insert(0, p)
 os.chdir(ROOT)
+if (
+    "ARTIFACT_ROOT" not in os.environ
+):  # tests never touch the results of real runs: their own folder next to them, kept between runs so the geometry is built once
+    from geom import artroot
+
+    os.environ["ARTIFACT_ROOT"] = os.path.join(artroot.default_root(ROOT), "tests")
 os.environ.setdefault(
     "FAN_MODEL", "1"
 )  # every stored result the tests read was made with fan model 1 (sim/designs.py); the default outside the tests is 2, whose runs carry _f2. Tests of model 2 set it themselves
 
 
 def have(*mods):
-    return all(importlib.util.find_spec(m) is not None for m in mods)
+    """True when every module imports: find_spec alone says yes for CadQuery without its native libraries (libGL), and the builder then fails far from the cause"""
+    try:
+        for m in mods:
+            importlib.import_module(m)
+    except ImportError:
+        return False
+    return True
 
 
 def need(*mods):
@@ -38,8 +51,9 @@ def params(name):
         return json.load(f)
 
 
-LBM = os.path.join(ROOT, ".venv-lbm/bin/python")
-HERO = os.environ.get("HERO_PY") or os.path.join(ROOT, ".venv-cq/bin/python")
+LBM = HERO = os.path.join(
+    ROOT, "scripts/py"
+)  # python with the repo dependencies: the container, or .venv-py (scripts/py decides)
 OPT = os.path.join(ROOT, ".venv-opt/bin/python")
 
 
@@ -62,6 +76,12 @@ FOLDED_SEEDS = (
 FIXTURES = os.path.join(ROOT, "tests/fixtures")
 
 
+@functools.cache
+def hero_has_cadquery():
+    """whether the CadQuery interpreter (HERO: a venv, or the sibling container) can import it; the test's own interpreter usually cannot"""
+    return subprocess.run([HERO, "-I", "-c", "import cadquery"], capture_output=True).returncode == 0
+
+
 def ensure_geometry(name):
     """the geometry stages of a design (fit.json, overhang.json, meshes: about 20 s the first time, then cached in duct/out/d/<id>/); the scoring and flow tests read them next to a stored result"""
     d = design_dir(name)
@@ -70,6 +90,8 @@ def ensure_geometry(name):
         and os.path.exists(d + "/fit.json")
         and os.path.exists(d + "/duct_mesh.npz")
     ):
+        if not hero_has_cadquery():
+            raise unittest.SkipTest("geometry of %s is not built (duct/out) and CadQuery is not usable here" % name)
         r = subprocess.run(
             [os.path.join(ROOT, "duct/quick_v2.sh"), name, "0,1", "2"],
             env=dict(os.environ, NO_SIM="1", SCENARIO="cone"),

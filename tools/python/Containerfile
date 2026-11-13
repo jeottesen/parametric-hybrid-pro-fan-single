@@ -1,0 +1,6 @@
+# Python image for the pipeline steps and the tests (scripts/py): requirements/py.txt (mesh, boolean, CadQuery, vtk, ...), plus libgl1 which CadQuery's OCP wheel links.
+# Build: mise run py:image   (apt and PyPI through the proxy given as build args; lowercase too, apt ignores the uppercase ones)
+FROM docker.io/library/python:3.13-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 && rm -rf /var/lib/apt/lists/*
+COPY py.txt /tmp/py.txt
+RUN pip install --no-cache-dir --root-user-action=ignore -r /tmp/py.txt

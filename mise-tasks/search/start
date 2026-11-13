@@ -1,0 +1,6 @@
+#!/bin/bash
+#MISE description="Run the Optuna search, two workers on the four cores"
+#USAGE arg "<total_trials>" help="counts ALL trials of the study (built, rejected and running)"
+#USAGE arg "[chunk_minutes]" default="100" help="a chunk ends after this many minutes; run again to continue the same study"
+#USAGE long_about "Hours: ask the owner first. Continues the study in duct/out/search_v2.db. Watch it with mise run search:status, stop it cleanly with mise run search:stop. The driver runs on the host (.venv-opt) and starts the containerized steps for each trial."
+exec duct/run_search.sh "$usage_total_trials" "$usage_chunk_minutes"

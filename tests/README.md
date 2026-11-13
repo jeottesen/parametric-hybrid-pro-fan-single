@@ -1,6 +1,6 @@
 # Tests
 
-Run everything: `tests/run_all.sh` (no sims; `--fast` skips the pipeline file). Each file runs under the venv that has its dependencies (`.venv-lbm` for mesh/score/spec, the herome venv for CadQuery, `.venv-opt` for Optuna). Plain `unittest`, so no install is needed; pytest also collects them.
+Run everything: `tests/run_all.sh` (no sims; `--fast` skips the pipeline file). Each file runs under the venv that has its dependencies (`.venv-py` for mesh/score/spec, the herome venv for CadQuery, `.venv-opt` for Optuna). Plain `unittest`, so no install is needed; pytest also collects them.
 
 | file | venv | what it guards (the incident it would have caught) |
 |---|---|---|

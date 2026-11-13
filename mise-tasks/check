@@ -1,0 +1,13 @@
+#!/bin/bash
+#MISE description="Format check, lint and tests (they fail the task), then the not-yet-enforced checks (warnings only)"
+set -eu
+ruff format --check
+ruff check
+tests/run_all.sh --fast
+echo
+echo "== NOT ENFORCED YET (warnings, see 'Checks we want to enforce' in CLAUDE.md) =="
+echo "-- ruff debt rules (mise run debt:lint for the list):"
+ruff check --config ruff.debt.toml --exit-zero --statistics | tail -n 1
+echo "-- pyright basic / strict (mise run debt:types, debt:types-strict):"
+pyright | tail -n 1 || true
+pyright --project pyrightconfig.strict.json | tail -n 1 || true

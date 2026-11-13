@@ -1,0 +1,29 @@
+# NOT ENFORCED YET. The rules the engineering standards ask for (complexity, function length, nesting, naming, types, magic values, security)
+# on top of ruff.toml. `mise run lint:debt` lists the findings and never fails; the goal is to move each rule into ruff.toml's `select` once its
+# count is zero, and to delete it from here. Fix the findings in code you touch. Thresholds are the proposal, to be confirmed by the owner.
+extend = "ruff.toml"
+
+[lint]
+extend-select = [
+    "C90",      # cyclomatic complexity
+    "PLR0911",  # too many return statements
+    "PLR0912",  # too many branches
+    "PLR0913",  # too many arguments
+    "PLR0915",  # too many statements (function length)
+    "PLR1702",  # too many nested blocks (preview rule)
+    "PLR2004",  # magic values
+    "N",        # naming
+    "ANN",      # type annotations
+]
+preview = true
+explicit-preview-rules = true     # preview only for the rules named above, not every preview rule
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-args = 5
+max-branches = 12
+max-returns = 6
+max-statements = 50
+max-nested-blocks = 4

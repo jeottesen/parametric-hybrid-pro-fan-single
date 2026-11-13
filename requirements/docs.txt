@@ -1,0 +1,5 @@
+# .venv-docs: API documentation (mise run docs): Markdown for agents (llms-full.txt), HTML optional. Static analysis, the code is not imported.
+mkdocs==1.6.1
+mkdocstrings[python]==1.0.8
+mkdocs-llmstxt==0.5.1
+mkdocs-gen-files==0.6.1

@@ -132,7 +132,7 @@ class TestBuilder(unittest.TestCase):
             "removing the yaw-rate limit must bring the fold back (regression guard for the path layer)",
         )
 
-    @unittest.skipUnless(os.path.exists(LBM), "needs the .venv-lbm venv (it has the triangulation library)")
+    @unittest.skipUnless(os.path.exists(LBM), "needs the .venv-py venv (it has the triangulation library)")
     def test_direct_mesher_matches_cadquery(self):
         names = ["v2_d0_flat", "v2_cmb_c20x", "v2_d0_ears", "v2_cmb_c15", "v2_d0_gable"]
         code = "import sys, json, numpy as np; sys.path.insert(0, 'duct'); from geom import mesher as M\nout = {}\nfor n in sys.argv[1:]:\n    P = json.load(open('duct/params/%s.json' % n)); sh = M.shells(P); out[n] = {k: M.signed_volume(*sh[k]) for k in ('outer', 'air')}\nprint('MESHERJSON' + json.dumps(out))\n"

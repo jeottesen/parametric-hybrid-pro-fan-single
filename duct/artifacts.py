@@ -80,7 +80,7 @@ def entries(root, rules):
 
 
 def designs():
-    return sorted(d for d in glob.glob(os.path.join(ROOT, "duct/out/d/*")) if os.path.isdir(d))
+    return sorted(d for d in glob.glob(os.path.join(PA.OUT, "d/*")) if os.path.isdir(d))
 
 
 def runs_of(d):
@@ -281,7 +281,8 @@ def cmd_migrate(apply):
         name = os.path.basename(pj)[:-5]
         try:
             P = json.load(open(pj))
-        except Exception:
+        except (OSError, ValueError) as e:
+            print("skipping unreadable spec %s: %s" % (pj, e), file=sys.stderr)
             continue
         if P.get("builder") != "base_v2":
             continue

@@ -1,8 +1,10 @@
 # solver grids and fields are big and regenerable; geometry (personal-use E3D model files) and metrics are tracked
 runs/*.npz
+# base-grid descriptors the pipeline rewrites next to an (ignored) .npz of the same name; useless without it. Four older ones are already tracked and stay so.
+runs/stock_owner7_s0_*.json
 runs/*.log
 __pycache__/
-.venv-lbm/
+.venv-py/
 archive/freecad/*.step
 archive/freecad/*.stl
 
@@ -45,3 +47,9 @@ openlb_case/stock_crop_gpu/*.d
 openlb_case/stock_crop_gpu/build/
 openlb_case/stock_crop_gpu/libolbcuda.so
 openlb_case/stock_crop_gpu/stock_crop
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+docs/api/
+.venv-docs/

@@ -89,7 +89,7 @@ cmd = [
     "--allow-newer-file",
     stl,
 ]
-r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1200)
+r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1200)  # noqa: S603 - cmd is the OrcaSlicer path and the part files above
 log = r.stdout + r.stderr
 open(work + "/orca.log", "w").write(log)
 gc = [f for f in os.listdir(work) if f.endswith(".gcode")]

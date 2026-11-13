@@ -158,7 +158,7 @@ _cache = {}
 
 def _key(P, *extra):
     return (
-        hashlib.md5(json.dumps(P, sort_keys=True, default=str).encode()).hexdigest(),
+        hashlib.md5(json.dumps(P, sort_keys=True, default=str).encode(), usedforsecurity=False).hexdigest(),
     ) + extra  # content hash: a new dict with the same content hits, a changed one misses (no id() reuse)
 
 
@@ -862,7 +862,10 @@ def wall_report(P, nt=90, ninterp=14, t_lo=0.03, t_hi=0.97):
 
 def _block_points():
     """surface samples of the heater block (V6 part 1) in the nozzle frame, cached on disk (the block is part of the fixed assembly)"""
-    f = os.path.join(ROOT, "duct/out/_heater_block_points.npy")
+    from geom import paths as _PA
+
+    f = os.path.join(_PA.OUT, "_heater_block_points.npy")
+    os.makedirs(_PA.OUT, exist_ok=True)
     if os.path.exists(f):
         return np.load(f)
     sys.path.insert(0, os.path.join(ROOT, "sim"))

@@ -1,4 +1,4 @@
-"""Crop window tests (numpy only; run under .venv-lbm). Would have caught: a window that is off by a cell between the base grid and the fluid-domain build (the solver then maps the dump onto the wrong cells), a cropped base that keeps the old shape or origin,
+"""Crop window tests (numpy only; run under .venv-py). Would have caught: a window that is off by a cell between the base grid and the fluid-domain build (the solver then maps the dump onto the wrong cells), a cropped base that keeps the old shape or origin,
 a profile file that is not on the full run's lattice."""
 
 import os

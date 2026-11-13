@@ -4,7 +4,7 @@ target-version = "py313"
 extend-exclude = ["archive", "designs", "third_party", "data", "runs", "duct/out"]    # frozen history, outputs and third-party files are not ours to reformat
 
 [lint]
-select = ["E", "F", "W", "I", "B", "C4", "SIM", "UP"]
+select = ["E", "F", "W", "I", "B", "C4", "SIM", "UP", "S"]
 # Decided after the first run over the code of 2026-11 (5559 findings, 70 of 77 files not formatted):
 ignore = [
     "E501",    # long lines: the formatter wraps code; what is left is long strings and comments, which are kept readable by hand, not by a rule
@@ -19,6 +19,11 @@ ignore = [
 
 [lint.per-file-ignores]
 "tests/*" = [
+    "S101",  # assert is how tests assert
+    "S108",  # tests write to /tmp
+    "S311",  # seeded random samples
+    "S603",  # tests start the repo's own scripts
+    "S607",
     "F403",  # `from helpers import *` is the shared test setup (paths, venvs, skip decorators)
     "F405",
     "I001",  # import ORDER matters in tests: helpers.py puts the repo folders on sys.path, so it is imported before the repo modules

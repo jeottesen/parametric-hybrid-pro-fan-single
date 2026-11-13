@@ -1,0 +1,6 @@
+#!/bin/bash
+#MISE description="The most detailed simulation that fits (0.3 mm cells; the whole machine, 1 to 2 hours)"
+#USAGE arg "<name>" help="design name"
+#USAGE arg "<scenario>" help="flat or cone"
+#USAGE long_about "Ask the owner first. About 5 GB: stop the search and other jobs before. Env DX (default 0.3), NU, PHYS_T override the grid, viscosity and time."
+exec duct/run_fine.sh "$usage_name" "$usage_scenario"

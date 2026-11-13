@@ -65,7 +65,7 @@ def suggest(x):
 
 class RandomSampler:  # same interface as an Optuna trial, for tests
     def __init__(self, seed):
-        self.r = random.Random(seed)
+        self.r = random.Random(seed)  # noqa: S311 - reproducible search sampling, not security
 
     def suggest_float(self, name, lo, hi):
         return self.r.uniform(lo, hi)

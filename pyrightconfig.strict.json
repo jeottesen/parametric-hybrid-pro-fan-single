@@ -1,0 +1,9 @@
+{
+  "include": ["duct", "sim", "tests", "orca", "openlb_case"],
+  "exclude": ["**/__pycache__", "duct/out", "**/history"],
+  "extraPaths": ["duct", "sim", "tests", "openlb_case/stock"],
+  "pythonVersion": "3.13",
+  "venvPath": ".",
+  "venv": ".venv-py",
+  "typeCheckingMode": "strict"
+}

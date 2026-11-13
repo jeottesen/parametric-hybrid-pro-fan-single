@@ -1,0 +1,27 @@
+# OpenLB 1.9.0 toolchains: the solver cases (openlb_case/) are compiled and run in these images, nothing is installed on the host. Two targets, one file:
+#   cpu  (mise run cpu:image): official gcc image (g++ 14.4, make, libgomp; Debian trixie, the same glibc as this machine, so the binaries also run on the host);
+#        config.mk: OMP, CPU_SISD + CPU_SIMD, double, -march=native.
+#   gpu  (mise run gpu:image): CUDA 12.4 devel image (the last major with Pascal sm_61; nvcc 12.4 supports host compilers up to gcc 13, so the GPU cannot use the gcc 14
+#        image; it uses the CUDA image's g++-11); config-gpu.mk: float, CPU_SISD + GPU_CUDA. archive.ubuntu.com is not reachable here, so nothing is installed with apt.
+# The release archive is fetched and checksummed once (stage fetch); each target builds the embedded dependencies and the core with its own compiler.
+# Needs gitlab.com and Docker Hub, via the proxy given as build args.
+FROM docker.io/library/gcc:14.4.0 AS fetch
+ARG OLB_VERSION=1.9.0
+ARG OLB_SHA256=93d1b2eb9262c399ee893ea2e0a218b128cbaecc60eed1acb381495c0a9f5f38
+RUN curl -fsSL -o /tmp/olb.tgz "https://gitlab.com/openlb/release/-/archive/${OLB_VERSION}/release-${OLB_VERSION}.tar.gz" \
+ && echo "${OLB_SHA256}  /tmp/olb.tgz" | sha256sum -c - \
+ && mkdir /openlb && tar xzf /tmp/olb.tgz --strip-components=1 -C /openlb
+
+FROM docker.io/library/gcc:14.4.0 AS cpu
+ARG JOBS=2
+COPY --from=fetch /openlb /opt/openlb
+COPY config.mk /opt/openlb/config.mk
+RUN make -C /opt/openlb/external && make -C /opt/openlb -j"${JOBS}" core
+ENV OLB_ROOT=/opt/openlb
+
+FROM docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04 AS gpu
+ARG JOBS=2
+COPY --from=fetch /openlb /opt/openlb
+COPY config-gpu.mk /opt/openlb/config.mk
+RUN make -C /opt/openlb/external && make -C /opt/openlb -j"${JOBS}" core
+ENV OLB_ROOT=/opt/openlb
