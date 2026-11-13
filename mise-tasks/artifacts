@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="Design artifacts: mise run artifacts list | verify | gc (gc is a dry run unless --apply)"
+exec .venv-lbm/bin/python -I duct/artifacts.py "$@"

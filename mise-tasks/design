@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="Geometry stages only for duct/params/<name>.json (no simulation): mise run design <name> [cores] [threads]; env SCENARIO (default cone)"
+NO_SIM=1 SCENARIO=${SCENARIO:-cone} exec duct/quick_v2.sh "$@"

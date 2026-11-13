@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="Optuna search, two workers on the four cores: mise run search:start <total_trials> [chunk_minutes=100]; continues the same study. Hours: ask the owner first"
+exec duct/run_search.sh "$@"

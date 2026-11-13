@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="One design through geometry, solver (container) and scoring: mise run sim <name> [cores] [threads]; env SCENARIO, PHYS_T (0.06 = settled), GPU=1. Takes minutes to an hour: ask the owner first"
+exec duct/quick_v2.sh "$@"

@@ -46,16 +46,16 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `data/`, `runs/` | model files (`data/NOTES.md`) and the first numba solver runs: inputs and earlier results, not part of the current loop |
 | `archive/` | earlier phases kept for provenance (`archive/ARCHIVE.md`); do not extend |
 
-## Common commands (repo root)
+## Common commands (`mise tasks` lists all; each wraps the script named in its description)
 ```
-tests/run_all.sh [--fast]
-NO_SIM=1 SCENARIO=cone duct/quick_v2.sh <name> 0,1 2     # geometry stages for duct/params/<name>.json
-SCENARIO=cone PHYS_T=0.036 duct/quick_v2.sh <name> 0,1 2  # plus a simulation (ask first); flat or cone, PHYS_T 0.06 = settled
-python -I duct/score_v2.py <name> cone                    # score a finished run
-duct/run_crop.sh <name> <flat|cone> wxyz                      # cropped fine sim (DX=0.25 FULL_DX=0.3 NU=1.5e-4: 70 min, 5 GB; needs a full run of the design first; ask first). The run directory carries _i<FULL_DX> unless it is 0.5; a stored result with another viscosity or inlet is refused (FORCE_RERUN=1)
-duct/run_fine.sh <name> <flat|cone>                         # the most detailed sim that fits (0.3 mm cells, needs the whole machine, 1 to 2 h; ask first)
-SLOT_MM=<0|2|4|6> ...                                      # mount height for quick_v2.sh / score_v2.py (default 0 = lowest); duct/run_slot_check.sh, duct/run_shortlist.sh run several designs or slots (ask first)
-python -I duct/artifacts.py list | verify | gc            # artifacts (gc is a dry run unless --apply)
-python -I duct/docs_index.py verify
-duct/run_search.sh <total_trials> [chunk_minutes]         # the Optuna search, two workers (ask first)
+mise run check                                       # format, lint, tests (no sims), then the warning-only checks
+mise run design <name>                               # geometry stages for duct/params/<name>.json (env SCENARIO, default cone)
+mise run sim <name>                                  # plus the solver in a container (ask first); env SCENARIO flat|cone, PHYS_T (0.06 = settled), GPU=1, SLOT_MM=0|2|4|6 (mount height)
+mise run score <name> flat|cone                      # score a finished run (GPU=1 for a GPU run)
+mise run crop <name> <flat|cone> wxyz                # cropped fine sim (DX=0.25 FULL_DX=0.3 NU=1.5e-4: 70 min, 5 GB; needs a full run first; ask first; the run directory carries _i<FULL_DX> unless it is 0.5, a stored result with another viscosity or inlet is refused: FORCE_RERUN=1)
+mise run fine <name> <flat|cone>                     # the most detailed sim that fits (0.3 mm cells, the whole machine, 1 to 2 h; ask first)
+mise run search:start <total_trials> [chunk_minutes] # the Optuna search, two workers (ask first); search:status, search:stop (clean stop)
+mise run artifacts list|verify|gc                    # design artifacts (gc is a dry run unless --apply)
+mise run reports                                     # rebuild and verify designs/INDEX.md after adding or editing a write-up
 ```
+Other batch scripts (`duct/run_slot_check.sh`, `run_shortlist.sh`, `run_refold_sims.sh`, `run_screen_check.sh`) run several designs or slots; ask first.

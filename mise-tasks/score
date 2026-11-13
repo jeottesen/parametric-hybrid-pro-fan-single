@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="Score a finished run: mise run score <name> flat|cone (GPU=1 for a GPU run)"
+exec .venv-lbm/bin/python -I duct/score_v2.py "$@"

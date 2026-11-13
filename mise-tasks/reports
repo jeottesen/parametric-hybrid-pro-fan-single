@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="Rebuild the report index (designs/INDEX.md) and verify it"
+.venv-lbm/bin/python -I duct/docs_index.py write && exec .venv-lbm/bin/python -I duct/docs_index.py verify

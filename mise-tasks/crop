@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="Cropped fine simulation: mise run crop <name> flat|cone wxyz (about 70 minutes, 5 GB, needs a full run first: ask the owner first)"
+exec duct/run_crop.sh "$@"
