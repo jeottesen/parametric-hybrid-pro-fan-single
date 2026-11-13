@@ -3,7 +3,7 @@
 Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid printhead, evaluated with OpenLB airflow sims and print-frame overhang checks. Long-term goal: a split (two-arm) duct. **Read `designs/HANDOFF.md` first**: current state, next steps, how to run, lessons that each cost real time, open owner questions. This file is only the map and the rules.
 
 ## Start here
-Run `mise run doctor --fix` first (once per clone, and after pulling changes to tools or requirements). It checks the pinned tools, Python environments, git hook (`mise run check` and `audit` before every commit), the OpenLB and CadQuery container images and the solver binaries, and fixes what is missing; add `--gpu` for the GPU image. `mise tasks` lists everything else; `mise run check` must pass before you finish.
+Run `mise run doctor --fix` first (once per clone, after pulling changes to tools or requirements, and whenever a tool or Python interpreter turns out to be missing: a rebuilt container keeps only the workspace and `~/.claude`). It checks the pinned tools, Python environments, git hook (`mise run check` and `audit` before every commit), the OpenLB and CadQuery container images and the solver binaries, and fixes what is missing; add `--gpu` for the GPU image. `mise tasks` lists everything else; `mise run check` must pass before you finish.
 
 ## Rules
 - **Ask before starting sims or searches** (`duct/run_search.sh`, `quick_v2.sh` with a sim, `run_screen_check.sh`): they take hours and cost the owner's credits. Geometry-only runs (`NO_SIM=1`) and the tests are fine.

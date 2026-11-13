@@ -21,6 +21,11 @@ if command -v podman >/dev/null 2>&1 && podman image exists localhost/hybrid-fan
     -v "$WS":"$WS" -w "$PWD" -e PYTHONDONTWRITEBYTECODE=1 -e IN_PY_CONTAINER=1 -e OMP_NUM_THREADS="$THREADS" -e OPENBLAS_NUM_THREADS="$THREADS" "${ENVS[@]}" \
     --entrypoint timeout localhost/hybrid-fan-py "$T" python "$@"
 fi
+PYBIN="$ROOT/.venv-py/bin/python"
+if [ ! -x "$PYBIN" ]; then # a rebuilt container wipes the mise-installed Python the venv points at; the message names the fix
+  echo "scripts/py: no Python environment here (no usable hybrid-fan-py container and no working .venv-py): run 'mise run doctor --fix'" >&2
+  exit 127
+fi
 export OMP_NUM_THREADS=$THREADS OPENBLAS_NUM_THREADS=$THREADS
-if command -v taskset >/dev/null 2>&1; then exec taskset -c "$CPUS" timeout "$T" "$ROOT/.venv-py/bin/python" "$@"; fi
-exec timeout "$T" "$ROOT/.venv-py/bin/python" "$@"
+if command -v taskset >/dev/null 2>&1; then exec taskset -c "$CPUS" timeout "$T" "$PYBIN" "$@"; fi
+exec timeout "$T" "$PYBIN" "$@"

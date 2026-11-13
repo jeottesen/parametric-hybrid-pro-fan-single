@@ -1,6 +1,11 @@
 #!/bin/bash
 #MISE description="Format check, lint (Python and shell) and tests (they fail the task), then the not-yet-enforced checks (warnings only)"
 set -eu
+# tools wiped by a rebuilt container (only the workspace and ~/.claude survive) would otherwise show up as raw "command not found" errors
+[ -z "$(mise ls --current --missing 2>/dev/null)" ] || {
+  echo "pinned tools are missing: run 'mise run doctor --fix'" >&2
+  exit 1
+}
 mapfile -t sh < <(scripts/shellfiles)
 ruff format --check
 shfmt -i 2 -ci -d "${sh[@]}"
