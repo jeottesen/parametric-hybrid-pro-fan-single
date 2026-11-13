@@ -21,7 +21,7 @@ log "slice (best orientation): $(grep -a -A1 'ranked by' duct/out/${n}_slice.log
 else log "slice: skipped (NO_SLICE)"; fi
 step fluid env DUCT_STL=$PWD/duct/out/${n}_print.stl $G -q --mem 3000 --time 900 --cpus $C --threads $T -- $LP -I openlb_case/stock_stl/build_fluid_stl.py openlb_case/stock_stl/run_duct_$n housing stock_owner7_s0
 d=openlb_case/stock_fan/duct_$n; rm -rf $d; mkdir -p $d/tmp; cp openlb_case/stock_fan/stock_fan $d/
-( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 $G -q --mem 2500 --time 1800 --stall 600 --cpus $C --threads $T --status status.txt -- ./stock_fan --GEOM_DIR ../../stock_stl/run_duct_$n --MAX_PHYS_T ${PHYS_T:-0.036} --PHYS_CHAR_VISCOSITY 3e-4 > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
+FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=0.06 MEM=2500m TIME=1800 CPUS=$C THREADS=$T mise-tasks/cpu/run stock_fan $d -- --GEOM_DIR ../../stock_stl/run_duct_$n --MAX_PHYS_T ${PHYS_T:-0.036} --PHYS_CHAR_VISCOSITY 3e-4 || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
 b=duct_${n}_0.5_g0.3
 step post $G -q --mem 3000 --time 600 --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d runs/stock_owner7_s0_0.5_g0.3 runs/$b
 step post2 $G -q --mem 3000 --time 600 --cpus $C -- $HP -I sim/post.py runs/$b

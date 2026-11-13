@@ -56,7 +56,7 @@ d=$R/solver; rm -rf $d; mkdir -p $d/tmp; [ -n "${GPU:-}" ] || cp openlb_case/$BI
 if [ -n "${GPU:-}" ]; then   # GPU=1: the same case on the GPU (openlb_case/gpu/README.md); host memory limit SOLVER_MEM MB, one GPU job at a time
   FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=${LATTICE_U:-0.06} MEM=${SOLVER_MEM:-2500}m TIME=${SOLVER_TIME:-3600} CPUS=$C mise-tasks/gpu/run ${BIN}_gpu $d -- --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} || { log "FAILED at GPU sim: see $d/run.log"; exit 1; }
 else
-( cd $d && FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=${LATTICE_U:-0.06} $G -q --mem ${SOLVER_MEM:-2500} --time ${SOLVER_TIME:-3600} --stall ${SOLVER_STALL:-600} --cpus $C --threads $T --status status.txt -- ./$BIN --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} > run.log 2>&1 ) || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
+FAN_QMAX_LS=1.65 FAN_PMAX_PA=82 FAN_EXP=2 LATTICE_U=${LATTICE_U:-0.06} MEM=${SOLVER_MEM:-2500}m TIME=${SOLVER_TIME:-3600} CPUS=$C THREADS=$T mise-tasks/cpu/run $BIN $d -- --GEOM_DIR $R/fluid --MAX_PHYS_T $PT --PHYS_CHAR_VISCOSITY ${NU:-3e-4} || { log "FAILED at sim: $(cat $d/status.txt 2>/dev/null)"; exit 1; }
 fi
 step post $G -q --mem ${POST_MEM:-3000} --time ${POST_TIME:-600} --cpus $C -- env SOLID_FROM_VTK=1 $HP -I openlb_case/stock/postprocess.py $d $BASE $OUTB
 DID=$(basename $D)

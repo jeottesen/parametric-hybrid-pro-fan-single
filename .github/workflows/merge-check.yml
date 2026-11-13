@@ -20,7 +20,7 @@ jobs:
       - name: System library CadQuery needs
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1
       - name: Virtual environments
-        run: mise exec -- scripts/setup.sh --no-openlb
+        run: mise exec -- scripts/setup.sh
       - name: Check (format, lint, tests, warnings)
         run: mise run check
       - name: Audit (dependencies, secrets)

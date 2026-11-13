@@ -1,0 +1,9 @@
+#!/bin/bash
+#MISE description="Build the OpenLB CPU image (gcc 14.4 + OpenLB 1.9.0 core, tools/openlb/); about 10 minutes, needs gitlab.com"
+# env: NAME=<job> runs it detached, log in /home/claude/workspace/<job>.log
+set -e; cd "$(dirname "$0")/../.."
+CMD=(podman build --memory=3500m --memory-swap=3500m --cpuset-cpus=0,1 --network=pasta:-T,3128
+  --build-arg HTTP_PROXY=http://127.0.0.1:3128 --build-arg HTTPS_PROXY=http://127.0.0.1:3128 --target cpu -t hybrid-fan-openlb -f tools/openlb/Containerfile tools/openlb)
+[ -z "${NAME:-}" ] && exec "${CMD[@]}"
+nohup "${CMD[@]}" > /home/claude/workspace/$NAME.log 2>&1 &
+echo "building in the background, log /home/claude/workspace/$NAME.log"
