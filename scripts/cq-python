@@ -1,0 +1,6 @@
+#!/bin/bash
+# Prints the interpreter that has CadQuery: $HERO_PY, else .venv-cq when it can import it (CI, a machine with libGL), else the container wrapper tools/cadquery/python.
+cd "$(dirname "$0")/.."
+if [ -n "${HERO_PY:-}" ]; then echo "$HERO_PY"
+elif [ -x .venv-cq/bin/python ] && .venv-cq/bin/python -I -c "import cadquery" 2>/dev/null; then echo .venv-cq/bin/python
+else echo tools/cadquery/python; fi
