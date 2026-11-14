@@ -1,4 +1,4 @@
-"""Scoring and constraint tests (stdlib + json; run under .venv-py). Would have caught: mixed results from different builds, constraint units that cannot be compared, an infeasible design counted as feasible, a wrong exit area."""
+"""Scoring and constraint tests (stdlib + json; run under scripts/py). Would have caught: mixed results from different builds, constraint units that cannot be compared, an infeasible design counted as feasible, a wrong exit area."""
 
 import os
 import sys

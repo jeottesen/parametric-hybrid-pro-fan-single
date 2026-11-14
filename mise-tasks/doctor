@@ -26,7 +26,7 @@ check() { # check <label> <test command> <fix command>
   bad=1
 }
 check "pinned tools (.mise.toml)" '[ -z "$(mise ls --current --missing 2>/dev/null)" ]' 'mise trust -q && mise install'
-check "python environments (.venv-py, -opt, -docs)" 'for v in py opt docs; do [ -x .venv-$v/bin/python ] || exit 1; done' 'scripts/setup.sh'
+check "python environments (.pixi, .venv-opt, .venv-docs)" '[ -x .pixi/envs/default/bin/python ] && [ -x .venv-opt/bin/python ] && [ -x .venv-docs/bin/python ]' 'scripts/setup.sh'
 check "git hook (local CI)" '[ "$(git config core.hooksPath)" = .githooks ]' 'mise run hooks'
 check "podman" 'command -v podman' 'install podman (not done by this task)'
 check "OpenLB CPU image" 'podman image exists localhost/hybrid-fan-openlb' 'mise run cpu:image'

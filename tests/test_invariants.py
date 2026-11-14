@@ -1,4 +1,4 @@
-"""Mesh invariants (needs numpy, trimesh, manifold3d, scipy: run under .venv-py). Synthetic meshes with known answers, plus the real d0 hand-off mesh. Would have caught: folded lofts hiding in a plausible signed volume,
+"""Mesh invariants (needs numpy, trimesh, manifold3d, scipy: run under scripts/py). Synthetic meshes with known answers, plus the real d0 hand-off mesh. Would have caught: folded lofts hiding in a plausible signed volume,
 silent data loss in boolean results, a duct missing from the solver grid, an unloaded-fan result accepted as valid."""
 
 import os

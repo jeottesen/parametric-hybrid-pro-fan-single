@@ -34,7 +34,7 @@ def D(name):
     return design_dir(name)
 
 
-@unittest.skipUnless(os.path.exists(LBM) and os.path.exists(HERO), "needs the .venv-py and herome venvs")
+@unittest.skipUnless(os.path.exists(LBM) and os.path.exists(HERO), "needs scripts/py")
 class TestPipeline(unittest.TestCase):
     def test_d0_geometry_pipeline_golden(self):
         r = run_geometry("v2_d0_flat", **OLD_TIP)

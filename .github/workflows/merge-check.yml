@@ -1,7 +1,7 @@
 # Runs only when a PR is merged (a push to main), so it costs a few minutes a month, not a run per PR push. The local pre-commit hook (.githooks) is the main gate.
 # Written for Forgejo Actions as well: plain shell steps on a stock Linux runner, only actions/checkout from the marketplace, tools come from mise (.mise.toml).
-# The same sequence was run on a clean clone of the branch (libGL supplied from the CadQuery image instead of apt). scripts/py runs the steps in .venv-py
-# (made by scripts/setup.sh) when there is no podman image, so the runner needs no container tooling.
+# The same sequence was run on a clean clone of the branch. scripts/py runs the steps in the pixi environment (made by scripts/setup.sh from pixi.lock) when there
+# is no podman image, so the runner needs no container tooling and no apt packages.
 name: merge-check
 on:
   push:
@@ -17,9 +17,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/mise" trust .mise.toml
           "$HOME/.local/bin/mise" install
-      - name: System library CadQuery needs
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1
-      - name: Virtual environments
+      - name: Environments (pixi.lock: Python, libGL and the pinned packages; the small venvs)
         run: mise exec -- scripts/setup.sh
       - name: Check (format, lint, tests, warnings)
         run: mise run check

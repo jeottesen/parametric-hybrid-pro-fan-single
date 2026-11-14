@@ -1,7 +1,7 @@
 #!/bin/bash
 # The interpreter for pipeline steps, tasks and tests: python with the repo's dependencies (requirements/py.txt). Use it like python: scripts/py -I script.py args
 # Where it runs: in the hybrid-fan-py container (mise run py:image) when podman and the image are there; already inside that container, directly; otherwise
-# (a CI runner, a machine without podman) with .venv-py from scripts/setup.sh. Limits, from the environment of the caller: PY_MEM (container only, default 2500m),
+# (a CI runner, a machine without podman) with the pixi environment from scripts/setup.sh (.pixi/envs/default; same pixi.lock as the image). Limits, from the environment of the caller: PY_MEM (container only, default 2500m),
 # PY_TIME (seconds, default 1800: the container is stopped from inside, killing the podman client would leave it running), PY_CPUS (default 0,1), PY_THREADS (default 2).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
@@ -21,11 +21,13 @@ if command -v podman >/dev/null 2>&1 && podman image exists localhost/hybrid-fan
     -v "$WS":"$WS" -w "$PWD" -e PYTHONDONTWRITEBYTECODE=1 -e IN_PY_CONTAINER=1 -e OMP_NUM_THREADS="$THREADS" -e OPENBLAS_NUM_THREADS="$THREADS" "${ENVS[@]}" \
     --entrypoint timeout localhost/hybrid-fan-py "$T" python "$@"
 fi
-PYBIN="$ROOT/.venv-py/bin/python"
-if [ ! -x "$PYBIN" ]; then # a rebuilt container wipes the mise-installed Python the venv points at; the message names the fix
-  echo "scripts/py: no Python environment here (no usable hybrid-fan-py container and no working .venv-py): run 'mise run doctor --fix'" >&2
+ENVDIR="$ROOT/.pixi/envs/default"
+PYBIN="$ENVDIR/bin/python"
+if [ ! -x "$PYBIN" ]; then # a rebuilt container wipes what was not in the workspace; the message names the fix
+  echo "scripts/py: no Python environment here (no usable hybrid-fan-py container and no pixi environment): run 'mise run doctor --fix'" >&2
   exit 127
 fi
+export LD_LIBRARY_PATH="$ENVDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" # libGL and friends from conda-forge, as pixi's activation does
 export OMP_NUM_THREADS=$THREADS OPENBLAS_NUM_THREADS=$THREADS
 if command -v taskset >/dev/null 2>&1; then exec taskset -c "$CPUS" timeout "$T" "$PYBIN" "$@"; fi
 exec timeout "$T" "$PYBIN" "$@"

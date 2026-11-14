@@ -4,7 +4,7 @@ runs/*.npz
 runs/stock_owner7_s0_*.json
 runs/*.log
 __pycache__/
-.venv-py/
+.pixi/
 archive/freecad/*.step
 archive/freecad/*.stl
 
