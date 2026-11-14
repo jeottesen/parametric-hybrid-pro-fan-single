@@ -236,95 +236,129 @@ LIFT_ENTRY_MM, LIFT_TOL = (
 )  # path.lift floor_cut: the cut rises from zero over the first 3 mm of the path; a section may end up to 0.02 mm under z_min_above_tip
 
 
+@dataclass(frozen=True)
+class _Stations:
+    """The path sampled at stations: parameters ts, centres H, the section size and wall thicknesses at each, the half width of the widest outline, and the yaw-rate limit of the frames"""
+
+    ts: Any
+    H: Any
+    sizes: list[tuple[float, float]]
+    walls: list[tuple[float, float, float]]
+    half_widths: Any
+    kappa: float
+
+
+def _lowest_corner(g, Hl, Us, Sd, cut):
+    """lowest corner of every outer section (z above the tip), for centres Hl, up vectors Us, sides Sd and floor cut per station"""
+    out = np.empty(len(g.ts))
+    for i in range(len(g.ts)):
+        w, h = g.sizes[i]
+        tp, tm, tsd = g.walls[i]
+        a = w / 2 + tsd
+        bb = (h / 2 + tp - cut[i], h / 2 + tm)
+        out[i] = min((Hl[i] + Sd[i] * sa + Us[i] * ub)[2] for sa in (-a, a) for ub in (-bb[1], bb[0]))
+    return out
+
+
+def _required_z(P, H):
+    """height above the tip every section must reach, per station (z_min_above_tip, rising upstream of the exit with floor_ramp); None without z_min_above_tip"""
+    zmin = P.get("z_min_above_tip")
+    if zmin is None:
+        return None
+    fr = P.get("floor_ramp")
+    ye = P["exit"]["y"]
+    rise = (
+        math.tan(math.radians(fr.get("deg", 0.0))) * np.maximum(0.0, H[:, 1] - ye - fr.get("hold", 0.0)) if fr else 0.0
+    )
+    return zmin + rise
+
+
+def _lift_filter(H):
+    """(sigma, mean station spacing, window) of the smooth upper envelope used for the lift and the floor cut: the window is at least 3 sigma, which keeps the envelope above the need"""
+    sig = 3.0
+    ds0 = np.linalg.norm(np.diff(H, axis=0), axis=1).mean()
+    return sig, ds0, int(3 * sig / ds0) | 1
+
+
+def _envelope(need, filt):
+    """smooth upper envelope of `need`"""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+
+    sig, ds0, win = filt
+    return gaussian_filter1d(maximum_filter1d(need, win), sig / ds0, mode="nearest")
+
+
+def _lifted(H, lift):
+    """the path raised by `lift` (mm per station) and its unit tangents"""
+    Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]
+    Tl = np.gradient(Hl, axis=0)
+    Tl /= np.linalg.norm(Tl, axis=1)[:, None]
+    return Hl, Tl
+
+
+def _whole_path_lift(P, g, zreq):
+    """FROZEN whole-path lift (designs built before 2026-11-10 keep their shape and id): each of five passes filters the previous pass's SMOOTHED lift again, so the raised stretch widens by about 4.5 mm per pass and after five
+    passes covers the whole path: the entry and the mouth move up with it, by up to 1.5 mm (external review 2026-11-10). Returns the lift per station."""
+    filt = _lift_filter(g.H)
+    lift = np.zeros(len(g.ts))
+    for _it in range(5):
+        Hl, Tl = _lifted(g.H, lift)
+        Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), g.half_widths, g.kappa)
+        minz = _lowest_corner(g, Hl, Us, Sd, _floor_cut(P, Hl, Us, g.sizes, g.ts))
+        lift = _envelope(lift + np.maximum(0.0, zreq - minz), filt)
+    return lift
+
+
+def _floor_cut_raise(g, frames, cut, zreq):
+    """path.lift "floor_cut": the path is NOT moved. Where a section would come under z_min_above_tip its floor is raised by the shortfall (the roof stays, as path.floor_blend does), so the entry stays on the blower and the path
+    keeps its tangents (a local lift of the path folds the flange stations). `frames` = (centres, sides, ups) of the path. Returns the extra floor cut per station."""
+    Hl, Sd, Us = frames
+    filt = _lift_filter(g.H)
+    hh = np.array([q[1] for q in g.sizes])
+    uh = np.maximum(-Us[:, 2], 0.3)
+    arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(g.H, axis=0), axis=1))])
+    x_ = np.clip(arc / LIFT_ENTRY_MM, 0.0, 1.0)
+    ramp = x_ * x_ * (3 - 2 * x_)
+    ccut = np.zeros(len(g.ts))
+    for _it in range(3):
+        short = np.maximum(0.0, zreq - _lowest_corner(g, Hl, Us, Sd, cut + ccut))
+        if short.max() <= LIFT_TOL / 2:
+            break
+        ccut = np.minimum(_envelope(ccut + 1.02 * short / uh, filt) * ramp, 0.6 * hh - cut)
+    short = float(np.max(np.maximum(0.0, zreq - _lowest_corner(g, Hl, Us, Sd, cut + ccut))))
+    if short > LIFT_TOL:
+        raise ValueError(
+            "LIFT: a section stays %.2f mm under z_min_above_tip after the floor cut (the shortfall lies within %.0f mm of the entry, where the cut is held at zero, or needs more than 60 %% of the passage height)"
+            % (short, LIFT_ENTRY_MM)
+        )
+    return ccut
+
+
 def _frames3d(P, N=800):
     """bezier3d path layer: analytic curve, tip-clearance lift applied to the CURVE as a smooth envelope (iterated so the frames are those of the lifted curve; no per-station shifts, no kinks), frames from _frames_from.
     Returns (ts, centres, normals, sides, ups)."""
     k = _key(P, "frames")
     if k in _cache:
         return _cache[k]
-    f, n0 = _curve(P)
+    f, _ = _curve(P)
     ts = np.linspace(0, 1, N)
-    H, T = zip(*[f(t) for t in ts])
-    H = np.array(H)
-    c0, _, w0, h0 = _entry(P)
-    kappa = P["path"].get("yaw_rate_k", 0.08)
-    sz = [size_raw(P, t, w0, h0) for t in ts]
-    wl = [walls_at(P, t) for t in ts]
-    wh = np.array([_half_width(P, t, w0) for t in ts])
-    zmin = P.get("z_min_above_tip")
-    fr = P.get("floor_ramp")
-    lift = np.zeros(N)
+    H = np.array([f(t)[0] for t in ts])
+    _, _, w0, h0 = _entry(P)
+    g = _Stations(
+        ts=ts,
+        H=H,
+        sizes=[size_raw(P, t, w0, h0) for t in ts],
+        walls=[walls_at(P, t) for t in ts],
+        half_widths=np.array([_half_width(P, t, w0) for t in ts]),
+        kappa=P["path"].get("yaw_rate_k", 0.08),
+    )
+    zreq = _required_z(P, H)
     cut_mode = P["path"].get("lift") == "floor_cut"
-    ccut = np.zeros(N)
-
-    def lowest(Hl, Us, Sd, cut):  # lowest corner of every outer section (z above the tip)
-        out = np.empty(N)
-        for i in range(N):
-            w, h = sz[i]
-            tp, tm, tsd = wl[i]
-            a = w / 2 + tsd
-            bb = (h / 2 + tp - cut[i], h / 2 + tm)
-            out[i] = min((Hl[i] + Sd[i] * sa + Us[i] * ub)[2] for sa in (-a, a) for ub in (-bb[1], bb[0]))
-        return out
-
-    if zmin is not None:
-        ye = P["exit"]["y"]
-        zreq = zmin + (
-            math.tan(math.radians(fr.get("deg", 0.0))) * np.maximum(0.0, H[:, 1] - ye - fr.get("hold", 0.0))
-            if fr
-            else 0.0
-        )
-        from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-
-        sig = 3.0
-        ds0 = np.linalg.norm(np.diff(H, axis=0), axis=1).mean()
-        win = int(3 * sig / ds0) | 1
-        for _it in range(
-            0 if cut_mode else 5
-        ):  # FROZEN whole-path lift (designs built before 2026-11-10 keep their shape and id): each pass filters the previous pass's SMOOTHED lift again, so the raised
-            Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]
-            Tl = np.gradient(Hl, axis=0)
-            Tl /= np.linalg.norm(Tl, axis=1)[:, None]
-            dsl = np.linalg.norm(
-                np.diff(Hl, axis=0), axis=1
-            )  # stretch widens by about 4.5 mm per pass and after five passes covers the whole path: the entry and the mouth
-            Nf, Sd, Us = _frames_from(Tl, dsl, wh, kappa)
-            minz = lowest(
-                Hl, Us, Sd, _floor_cut(P, Hl, Us, sz, ts)
-            )  # move up with it, by up to 1.5 mm (external review 2026-11-10)
-            need = lift + np.maximum(0.0, zreq - minz)
-            lift = gaussian_filter1d(
-                maximum_filter1d(need, win), sig / ds0, mode="nearest"
-            )  # smooth upper envelope of the required lift (window >= 3 sigma keeps it above the need)
-    Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]
-    Tl = np.gradient(Hl, axis=0)
-    Tl /= np.linalg.norm(Tl, axis=1)[:, None]
-    Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), wh, kappa)
-    cut = _floor_cut(P, Hl, Us, sz, ts)
-    if (
-        zmin is not None and cut_mode
-    ):  # path.lift "floor_cut": the path is NOT moved. Where a section would come under z_min_above_tip its floor is raised by the shortfall (the roof stays, as path.floor_blend does),
-        hh = np.array([q[1] for q in sz])
-        uh = np.maximum(-Us[:, 2], 0.3)
-        arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(H, axis=0), axis=1))])
-        x_ = np.clip(arc / LIFT_ENTRY_MM, 0.0, 1.0)
-        ramp = (
-            x_ * x_ * (3 - 2 * x_)
-        )  # so the entry stays on the blower and the path keeps its tangents (a local lift of the path folds the flange stations)
-        for _it in range(3):
-            short = np.maximum(0.0, zreq - lowest(Hl, Us, Sd, cut + ccut))
-            if short.max() <= LIFT_TOL / 2:
-                break
-            ccut = np.minimum(
-                gaussian_filter1d(maximum_filter1d(ccut + 1.02 * short / uh, win), sig / ds0, mode="nearest") * ramp,
-                0.6 * hh - cut,
-            )
-        short = float(np.max(np.maximum(0.0, zreq - lowest(Hl, Us, Sd, cut + ccut))))
-        if short > LIFT_TOL:
-            raise ValueError(
-                "LIFT: a section stays %.2f mm under z_min_above_tip after the floor cut (the shortfall lies within %.0f mm of the entry, where the cut is held at zero, or needs more than 60 %% of the passage height)"
-                % (short, LIFT_ENTRY_MM)
-            )
+    lift = _whole_path_lift(P, g, zreq) if zreq is not None and not cut_mode else np.zeros(N)
+    Hl, Tl = _lifted(H, lift)
+    Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), g.half_widths, g.kappa)
+    cut = _floor_cut(P, Hl, Us, g.sizes, ts)
+    ccut = _floor_cut_raise(g, (Hl, Sd, Us), cut, zreq) if zreq is not None and cut_mode else np.zeros(N)
     _cache[_key(P, "cut")] = cut + ccut
     _cache[_key(P, "lift")] = lift
     _cache[_key(P, "ccut")] = ccut
@@ -978,33 +1012,29 @@ def clearance_to_block(P, ninterp=8):
     return float(cKDTree(_block_points()).query(np.concatenate(pts))[0].min())
 
 
-def resolve_placement(P, cache=True):
-    """exit.place = {clearance_mm, y_lo, y_hi}: the exit distance from the nozzle axis is not a parameter but SOLVED: the smallest y in [y_lo, y_hi] whose duct-to-heater-block clearance (clearance_to_block, matches the mesh measurement to 0.01 mm) reaches the target.
-    Scan upward, then bisect the last interval; the answer is cached in the design directory (placement.json) so later stages do not solve again. Returns a copy of P with exit.y filled in (place kept); P unchanged when there is no `place`.
-    Raises ValueError('PLACE_INFEASIBLE: ...') when even y_hi does not reach the target."""
-    pl = P.get("exit", {}).get("place")
-    if not pl:
-        return P
-    import copy
-
+def _placement_file(P):
+    """(design directory, placement.json inside it) of a design"""
     from geom import paths as PA
 
-    D = PA.design_dir(P["name"], P=P) if cache else None
-    cf = os.path.join(D, "placement.json") if cache else None
-    if cache and os.path.exists(cf):
-        with open(cf) as f:
-            c = json.load(f)
-        if c.get("design_id") == os.path.basename(D):
-            Q = copy.deepcopy(P)
-            Q["exit"]["y"] = c["exit_y"]
-            return Q
-    target, lo, hi = pl["clearance_mm"], pl.get("y_lo", 10.0), pl.get("y_hi", 22.0)
+    D = PA.design_dir(P["name"], P=P)
+    return D, os.path.join(D, "placement.json")
+
+
+def _with_exit_y(P, y):
+    """a copy of P with the exit distance y filled in"""
+    import copy
+
+    Q = copy.deepcopy(P)
+    Q["exit"]["y"] = float(y)
+    return Q
+
+
+def _solve_exit_y(P, target, lo, hi):
+    """the smallest exit y in [lo, hi] whose clearance to the heater block reaches `target`: a scan upward over nine points, then eight bisections of the last interval. Raises PLACE_INFEASIBLE when even `hi` falls short."""
 
     def clr(y):
-        Q = copy.deepcopy(P)
-        Q["exit"]["y"] = float(y)
         try:
-            return clearance_to_block(Q)
+            return clearance_to_block(_with_exit_y(P, y))
         except ValueError:
             return -1e9  # an unbuildable path at this y (too close to vertical: the frame code raises ValueError) counts as no clearance; any other exception is a bug and propagates
 
@@ -1016,19 +1046,33 @@ def resolve_placement(P, cache=True):
             "PLACE_INFEASIBLE: no exit distance in [%.1f, %.1f] mm reaches a clearance of %.2f mm (best %.2f)"
             % (lo, hi, target, max(cs))
         )
-    y = ys[0] if k == 0 else None
-    if y is None:
-        a, bq = ys[k - 1], ys[k]
-        for _ in range(8):
-            m = 0.5 * (a + bq)
-            if clr(m) >= target:
-                bq = m
-            else:
-                a = m
-        y = bq
-    Q = copy.deepcopy(P)
-    Q["exit"]["y"] = float(y)
-    c = clr(y)
+    if k == 0:
+        return ys[0], clr(ys[0])
+    a, bq = ys[k - 1], ys[k]
+    for _ in range(8):
+        m = 0.5 * (a + bq)
+        if clr(m) >= target:
+            bq = m
+        else:
+            a = m
+    return bq, clr(bq)
+
+
+def resolve_placement(P, cache=True):
+    """exit.place = {clearance_mm, y_lo, y_hi}: the exit distance from the nozzle axis is not a parameter but SOLVED: the smallest y in [y_lo, y_hi] whose duct-to-heater-block clearance (clearance_to_block, matches the mesh measurement to 0.01 mm) reaches the target.
+    Scan upward, then bisect the last interval; the answer is cached in the design directory (placement.json) so later stages do not solve again. Returns a copy of P with exit.y filled in (place kept); P unchanged when there is no `place`.
+    Raises ValueError('PLACE_INFEASIBLE: ...') when even y_hi does not reach the target."""
+    pl = P.get("exit", {}).get("place")
+    if not pl:
+        return P
+    D, cf = _placement_file(P) if cache else (None, None)
+    if cache and os.path.exists(cf):
+        with open(cf) as f:
+            c = json.load(f)
+        if c.get("design_id") == os.path.basename(D):
+            return _with_exit_y(P, c["exit_y"])
+    target = pl["clearance_mm"]
+    y, c = _solve_exit_y(P, target, pl.get("y_lo", 10.0), pl.get("y_hi", 22.0))
     if cache:
         with open(cf, "w") as f:
             json.dump(
@@ -1036,7 +1080,7 @@ def resolve_placement(P, cache=True):
                 f,
                 indent=1,
             )
-    return Q
+    return _with_exit_y(P, y)
 
 
 def load_resolved(path):

@@ -30,6 +30,7 @@ run "pipeline driver" $LBM tests/test_pipeline_driver.py
 run "duct flow" $LBM tests/test_flow.py
 run "builder (cadquery)" $HERO tests/test_builder.py
 run "section outlines (golden)" $HERO tests/test_sections_golden.py
+run "path frames (golden)" $HERO tests/test_frames_golden.py
 run "search driver" $OPT tests/test_search.py
 [ "${1:-}" != "--fast" ] && run "pipeline (geometry)" $LBM tests/test_pipeline.py
 [ $fail -eq 0 ] && echo "ALL TESTS PASSED" || {
