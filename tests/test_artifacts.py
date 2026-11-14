@@ -9,6 +9,7 @@ from helpers import *  # noqa: E402  (must come before the repo imports below)
 import json
 import shutil
 import tempfile
+import time
 
 import artifacts as AR
 from geom import paths as PA
@@ -18,6 +19,26 @@ def touch(p, n=10):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "wb") as f:
         f.write(b"x" * n)
+
+
+class TestPruneBin(unittest.TestCase):
+    """prune-bin lists only store entries (16 hex characters) unused for the given days, and never anything else in bin/"""
+
+    def test_only_old_store_entries(self):
+        root = tempfile.mkdtemp()
+        try:
+            old, fresh, other = "0123456789abcdef", "fedcba9876543210", "notes"
+            for name in (old, fresh, other):
+                touch(os.path.join(root, "bin", name, "stock_fan"), 100)
+            long_ago = time.time() - 40 * 86400
+            for name in (old, other):
+                os.utime(os.path.join(root, "bin", name), (long_ago, long_ago))
+            stale = AR.stale_binaries(root, 30)
+            self.assertEqual([os.path.basename(p) for p, _ in stale], [old])
+            self.assertEqual(stale[0][1], 100)
+            self.assertEqual(AR.stale_binaries(os.path.join(root, "nothing"), 30), [])
+        finally:
+            shutil.rmtree(root)
 
 
 class TestArtifacts(unittest.TestCase):

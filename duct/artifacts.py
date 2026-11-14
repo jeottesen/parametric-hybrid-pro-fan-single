@@ -5,6 +5,7 @@ usage (any venv): python -I duct/artifacts.py <command>
   stamp <name> <scenario>           write run.json of a finished run (called by quick_v2.sh)
   prune <name> [--scratch-only]     delete the scratch (and regenerable) files of a design, keep the rest (used by the search after scoring a trial)
   gc [--apply] [--regenerable] [--keep-days N]   all designs; DRY RUN unless --apply; never touches `keep`; --regenerable also deletes grids/meshes; --keep-days leaves designs touched in the last N days
+  prune-bin [--apply] [--keep-days N]   compiled solver binaries in <root>/bin/<key>/ (shared by every worktree, filled by cpu:build and gpu:build) not used for N days (default 30); DRY RUN unless --apply
   verify                            every run's metrics belong to its design directory; files in runs/ that belong to no run directory are listed
   migrate [--apply]                 move the old flat runs/duct_<v2 name>_* files into run directories (DRY RUN unless --apply)
 Only files a classification below names are ever removed; an unknown file is `keep`."""
@@ -237,6 +238,44 @@ def cmd_gc(apply, regen, keep_days):
     )
 
 
+BIN_KEY = re.compile(
+    r"[0-9a-f]{16}"
+)  # <root>/bin/<key>/: the key of scripts/olb-store; nothing else in bin/ is ever removed
+
+
+def stale_binaries(root, keep_days, now=None):
+    """[(path, bytes)] of the stored solver binaries (directories named by a store key) whose last use is older than keep_days. olb_restore and olb_save touch the directory, so its mtime is the last use."""
+    now = time.time() if now is None else now
+    bin_dir = os.path.join(root, "bin")
+    if not os.path.isdir(bin_dir):
+        return []
+    stale = []
+    for name in sorted(os.listdir(bin_dir)):
+        path = os.path.join(bin_dir, name)
+        if BIN_KEY.fullmatch(name) and os.path.isdir(path) and os.path.getmtime(path) < now - keep_days * 86400:
+            stale.append((path, _size(path)))
+    return stale
+
+
+def cmd_prune_bin(apply, keep_days=30):
+    stale = stale_binaries(PA.OUT, keep_days)
+    for path, size in stale:
+        print("%s %s: %.1f MB" % ("deleted" if apply else "would delete", os.path.basename(path), size / 1e6))
+        if apply:
+            shutil.rmtree(path)
+    total = sum(size for _, size in stale)
+    print(
+        "%s %.1f MB in %d stored binaries unused for %d days%s"
+        % (
+            "FREED" if apply else "WOULD FREE",
+            total / 1e6,
+            len(stale),
+            keep_days,
+            "" if apply else "   (dry run: add --apply)",
+        )
+    )
+
+
 def cmd_verify():
     bad = 0
     for d in designs():
@@ -345,6 +384,8 @@ if __name__ == "__main__":
         print("freed %.1f MB" % (prune(a[1], "--scratch-only" in a) / 1e6))
     elif c == "gc":
         cmd_gc("--apply" in a, "--regenerable" in a, int(a[a.index("--keep-days") + 1]) if "--keep-days" in a else 0)
+    elif c == "prune-bin":
+        cmd_prune_bin("--apply" in a, int(a[a.index("--keep-days") + 1]) if "--keep-days" in a else 30)
     elif c == "verify":
         sys.exit(1 if cmd_verify() else 0)
     elif c == "migrate":
