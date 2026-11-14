@@ -1,3 +1,5 @@
 *
 !pixi.toml
 !pixi.lock
+!tools/openlb/config.mk
+!tools/openlb/config-gpu.mk

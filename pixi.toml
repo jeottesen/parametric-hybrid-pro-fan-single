@@ -52,7 +52,16 @@ mkdocstrings = { version = "==1.0.8", extras = ["python"] }
 mkdocs-llmstxt = "==0.5.1"
 mkdocs-gen-files = "==0.6.1"
 
+# The OpenLB CPU toolchain (the image built from it: tools/openlb). conda-forge gcc 14.4.0 is the same release as the compiler the stored CPU results were made with, and a fl05 run built with it reproduces the stored averaged field bit for bit; the unprefixed
+# g++ and gcc names are what OpenLB's config.mk calls. libgomp (OpenMP) comes with the compiler runtime.
+[feature.solver.dependencies]
+gxx = "14.*"
+gcc = "14.*"
+make = "4.4.*"
+binutils = "*"       # the unprefixed ar, ranlib and ld that OpenLB's embedded zlib and its Makefiles call
+
 [environments]
 default = { features = [] }
 opt = { features = ["opt"], no-default-feature = true }
 docs = { features = ["docs"], no-default-feature = true }
+solver = { features = ["solver"], no-default-feature = true }
