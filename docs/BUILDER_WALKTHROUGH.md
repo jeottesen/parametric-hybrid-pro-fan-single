@@ -9,7 +9,9 @@ mise run render v2_fs_t35_fl05 --docs     # rewrites docs/images/builder/*.png (
 mise run render <design>                  # same pictures for any design, into the artifact root
 ```
 
-Coordinates are the nozzle frame in millimetres, z up: the assembly frame minus the nozzle position, so `(0, 0, 0)` is the nozzle axis (the red cross in stage 1). Parameter meanings are in `designs/split_duct_v0/BASE_V2_PARAMS.md`.
+Words like flange, spout, loft and station are defined, with pictures, in [GLOSSARY.md](GLOSSARY.md).
+
+Coordinates are the nozzle frame in millimetres, z up: the assembly frame minus the position of the nozzle tip, so `(0, 0, 0)` is the tip of the nozzle (the red cross in stage 1) and z is the height above it. Parameter meanings are in `designs/split_duct_v0/BASE_V2_PARAMS.md`.
 
 ## The inputs
 

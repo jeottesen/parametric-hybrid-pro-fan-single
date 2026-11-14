@@ -51,5 +51,26 @@ class TestRenderDesign(unittest.TestCase):
         self.check_design("v2_d0_flat")
 
 
+@need("numpy", "matplotlib", "scipy", "triangle", "trimesh")
+class TestRenderGlossary(unittest.TestCase):
+    """the glossary pictures (duct/render_glossary.py) can be drawn for the reference design"""
+
+    def test_pictures_are_written(self):
+        spec = importlib.util.spec_from_file_location(
+            "render_glossary_under_test", os.path.join(ROOT, "duct/render_glossary.py")
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        out = shared_tmpdir()
+        try:
+            design = module.builder.resolve_placement(params("v2_fs_t35_fl05"), cache=False)
+            names = [p.name for p in module.render_all(design, module.Path(out))]
+            self.assertEqual(names, ["g1_assembly.png", "g2_duct_parts.png", "g3_section.png", "g4_loft.png"])
+            for name in names:
+                self.assertGreater(os.path.getsize(os.path.join(out, name)), 10_000, name)
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()
