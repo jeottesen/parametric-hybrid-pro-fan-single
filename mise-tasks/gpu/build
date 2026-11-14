@@ -14,6 +14,15 @@ podman image exists $IMG || {
   exit 1
 }
 CASES=${*:-stock_fan_gpu stock_crop_gpu}
+# objects compiled by another image (another compiler, float or double) must not be reused: make cannot see that the image's config.mk differs
+ID=$(podman image inspect "$IMG" --format '{{.Id}}')
+for c in $CASES; do
+  d=openlb_case/$c
+  if [ "$(cat "$d/.built-with" 2>/dev/null)" != "$ID" ]; then
+    rm -rf "${d:?}/build" "${d:?}"/*.o "${d:?}"/*.d "${d:?}/${c%_gpu}" "${d:?}/libolbcuda.so"
+    echo "$ID" >"$d/.built-with"
+  fi
+done
 RUN=(podman run --rm)
 LOG=/dev/stdout
 [ -n "${NAME:-}" ] && {

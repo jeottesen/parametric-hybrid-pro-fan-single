@@ -3,3 +3,6 @@
 EXAMPLE = stock_fan
 OLB_ROOT ?= /opt/openlb
 include $(OLB_ROOT)/default.mk
+# lattice precision of the case: the image's OLB_FP (float, or double in the precision-test image); see the top of stock_fan.cpp
+CXXFLAGS += -DFAN_LATTICE_T=$(if $(OLB_FP),$(OLB_FP),float)
+CUDA_CXXFLAGS += -DFAN_LATTICE_T=$(if $(OLB_FP),$(OLB_FP),float)
