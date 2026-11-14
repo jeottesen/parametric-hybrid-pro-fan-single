@@ -37,6 +37,22 @@ class TestBuilder(unittest.TestCase):
         self.assertAlmostEqual(o, 12197, delta=0.005 * 12197)
         self.assertAlmostEqual(a, 7939, delta=0.005 * 7939)  # golden
 
+    def test_reference_design_fl05_golden(self):
+        """The reference design of the airflow work (v2_fs_t35_fl05), numbers taken from `mise run design` on 2026-11-14: a change to the builder that moves any of them has to say so (and the stored simulation of fl05 is then no longer
+        of this geometry). Volumes from the CadQuery solids, exit area from the exit outline, the 3D wall from `wall_report`, the exit distance and block clearance from the placement solve."""
+        from shapely.geometry import Polygon
+
+        P = self.b.resolve_placement(params("v2_fs_t35_fl05"))
+        o, a = self.vol(P)
+        self.assertAlmostEqual(o, 9385.2, delta=0.002 * 9385.2)
+        self.assertAlmostEqual(a, 5626.3, delta=0.002 * 5626.3)
+        c, n, side, u, _ = self.b.frame_at(P, 1.0)
+        exit_area = Polygon([((p - c) @ side, (p - c) @ u) for p in self.b.section_pts(P, 1.0)]).area
+        self.assertAlmostEqual(exit_area, 54.58, delta=0.05)
+        self.assertAlmostEqual(self.b.wall_report(P)["min"], 1.176, delta=0.01)
+        self.assertAlmostEqual(P["exit"]["y"], 14.7695, delta=0.01)
+        self.assertAlmostEqual(self.b.clearance_to_block(P), 4.774, delta=0.01)
+
     def test_cache_isolation(self):
         P = params("v2_cmb_c20x")
         v0 = self.vol(P)[1]
