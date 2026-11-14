@@ -28,6 +28,7 @@ shapely = "==2.2.0"
 matplotlib = "==3.11.2"
 vtk = "==9.6.2"
 numba = "==0.68.0"
+networkx = "==3.6.1"
 
 [activation.env]
 # the wheels (cadquery-ocp, vtk) look for libGL, libX11 and libexpat on the normal library path; the conda packages above put them in the environment's lib/
