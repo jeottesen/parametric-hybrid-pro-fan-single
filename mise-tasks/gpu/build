@@ -8,7 +8,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
-IMG=localhost/hybrid-fan-openlb-gpu
+IMG=${OPENLB_GPU_IMAGE:-localhost/hybrid-fan-openlb-gpu}
 podman image exists $IMG || {
   echo "no image $IMG: build it with mise run gpu:image"
   exit 1

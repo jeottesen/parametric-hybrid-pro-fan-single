@@ -1,8 +1,8 @@
 # OpenLB 1.9.0 toolchains: the solver cases (openlb_case/) are compiled and run in these images, nothing is installed on the host. Two targets, one file:
 #   cpu  (mise run cpu:image): the solver environment of pixi.lock (conda-forge g++ 14.4, make, libgomp);
 #        config.mk: OMP, CPU_SISD + CPU_SIMD, double, -march=native.
-#   gpu  (mise run gpu:image): CUDA 12.4 devel image (the last major with Pascal sm_61; nvcc 12.4 supports host compilers up to gcc 13, so the GPU cannot use the gcc 14
-#        image; it uses the CUDA image's g++-11); config-gpu.mk: float, CPU_SISD + GPU_CUDA. archive.ubuntu.com is not reachable here, so nothing is installed with apt.
+#   gpu  (mise run gpu:image): the gpu environment of pixi.lock (CUDA 12.4: the last major with Pascal sm_61; nvcc 12.4 supports host compilers up to gcc 13, so the GPU cannot use the gcc 14
+#        image; it uses g++ 11); config-gpu.mk: float, CPU_SISD + GPU_CUDA.
 # The release archive is fetched and checksummed once (stage fetch); each target builds the embedded dependencies and the core with its own compiler.
 # Needs gitlab.com and Docker Hub, via the proxy given as build args.
 FROM docker.io/library/debian:trixie-slim AS fetch
@@ -32,8 +32,24 @@ COPY tools/openlb/config.mk /opt/openlb/config.mk
 RUN make -C /opt/openlb/external && make -C /opt/openlb -j"${JOBS}" core
 ENV OLB_ROOT=/opt/openlb
 
-FROM docker.io/nvidia/cuda:12.4.1-devel-ubuntu22.04 AS gpu
+# gpu: the `gpu` environment of pixi.lock (conda-forge nvcc and CUDA 12.4 runtime and headers, g++ 11, make, binutils). The host driver's libcuda is mounted
+# at run time (--device nvidia.com/gpu=all); only its link stub is in the environment.
+FROM docker.io/library/debian:trixie-slim AS gpu
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+ARG PIXI_VERSION=0.84.2
+ARG PIXI_SHA256=6d2a576bde0a7b26533a068fec0aea6e4ee21c36668efc1dc73fce90110906ae
+RUN curl -fsSL -o /tmp/pixi.tgz "https://github.com/prefix-dev/pixi/releases/download/v${PIXI_VERSION}/pixi-x86_64-unknown-linux-musl.tar.gz" \
+ && echo "${PIXI_SHA256}  /tmp/pixi.tgz" | sha256sum -c - \
+ && tar xzf /tmp/pixi.tgz -C /usr/local/bin && rm /tmp/pixi.tgz
+WORKDIR /opt/env
+COPY pixi.toml pixi.lock ./
+RUN pixi install --locked -e gpu
+ENV CUDA_HOME=/opt/env/.pixi/envs/gpu
+ENV PATH=/opt/env/.pixi/envs/gpu/bin:$PATH
+ENV LD_LIBRARY_PATH=/opt/env/.pixi/envs/gpu/lib
 ARG JOBS=2
+ARG OLB_FP=float
+ENV OLB_FP=${OLB_FP}
 COPY --from=fetch /openlb /opt/openlb
 COPY tools/openlb/config-gpu.mk /opt/openlb/config.mk
 RUN make -C /opt/openlb/external && make -C /opt/openlb -j"${JOBS}" core

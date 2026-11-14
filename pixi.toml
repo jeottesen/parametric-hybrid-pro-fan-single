@@ -60,8 +60,22 @@ gcc = "14.*"
 make = "4.4.*"
 binutils = "*"       # the unprefixed ar, ranlib and ld that OpenLB's embedded zlib and its Makefiles call
 
+# The OpenLB GPU toolchain (CUDA 12.4: the last major with Pascal sm_61 and what the driver supports; nvcc 12.4 takes host compilers up to gcc 13, so g++ 11 as
+# in the image this replaces). cuda-driver-dev brings the libcuda stub the link step needs; the real libcuda comes from the host driver at run time.
+[feature.gpu.dependencies]
+gxx = "11.*"
+gcc = "11.*"
+make = "4.4.*"
+binutils = "*"
+cuda-version = "12.4.*"
+cuda-nvcc = "12.4.*"
+cuda-cudart-dev = "12.4.*"
+cuda-driver-dev = "12.4.*"
+cuda-cccl = "12.4.*"
+
 [environments]
 default = { features = [] }
 opt = { features = ["opt"], no-default-feature = true }
 docs = { features = ["docs"], no-default-feature = true }
 solver = { features = ["solver"], no-default-feature = true }
+gpu = { features = ["gpu"], no-default-feature = true }
