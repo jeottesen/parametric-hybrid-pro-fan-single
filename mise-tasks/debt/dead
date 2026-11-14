@@ -1,0 +1,5 @@
+#!/bin/bash
+#MISE description="NOT ENFORCED: unused functions, classes and variables (vulture); never fails"
+#USAGE long_about "Lists names that nothing reads, at 60 % confidence or more, in the code folders and the tests (a name only tests read counts as used). Files renamed to <name>.suspected.dead are out of the scan on purpose: see 'Suspected dead code' in CLAUDE.md. start_solver_batch is ignored: the overnight batch scripts call it from outside the repo. Whole files nothing calls are not found by vulture; the census method is in the dead-code write-up."
+# vulture exits 3 when it finds something; this task only reports
+vulture duct sim tests openlb_case orca tools scripts --min-confidence 60 --ignore-names start_solver_batch || true

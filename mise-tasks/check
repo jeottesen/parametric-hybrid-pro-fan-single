@@ -18,6 +18,8 @@ echo "-- ruff debt rules (mise run debt:lint for the list):"
 ruff check --config ruff.debt.toml --exit-zero --statistics | tail -n 1
 echo "-- shellcheck down to style (mise run debt:shell):"
 mise run debt:shell 2>/dev/null | tail -n 1
+echo "-- unused code (mise run debt:dead):"
+mise run debt:dead 2>/dev/null | grep -c "unused" || true
 echo "-- pyright basic / strict (mise run debt:types, debt:types-strict):"
 pyright | tail -n 1 || true
 pyright --project pyrightconfig.strict.json | tail -n 1 || true

@@ -25,8 +25,11 @@ The owner's engineering standards ask for more than `mise run check` enforces to
 | complexity, function length, nesting, naming, annotations, magic values (ruff; security `S` is enforced since 2026-11-12) | `mise run debt:lint`, config `ruff.debt.toml` (to be merged into `ruff.toml`'s `select`) | about 1800 findings, mostly annotations and naming |
 | shell: shellcheck down to style (mostly unquoted variables; warnings and errors are enforced, `shfmt` formatting is enforced) | `mise run debt:shell` | about 320 findings, almost all SC2086 |
 | pyright basic, then strict | `mise run debt:types`, `debt:types-strict` (`pyrightconfig*.json`) | about 200 basic, about 6500 strict |
+| unused code (vulture; a name nothing reads) | `mise run debt:dead` | 19 findings (live ones: read them, an unused value in a check can mean it checks less than it says) |
 | test coverage (`mise run coverage`, `.coveragerc`) | warns below 70 % (`COV_TARGET`), then fail `check` once reached | 37 % of `duct/` + `sim/` (4418 statements); render, post-processing and the numba solver scripts are at 0 %. |
 
+
+**Suspected dead code:** a file named `<name>.py.suspected.dead` (12 of them: picture and render scripts, `export_step_v2`, `partfacts`) has no caller in code, tasks or tests, and some are named only in old write-ups. They are rarely-run tools (pictures for a report), so nothing is deleted until someone confirms. **If you need one, rename it back** (it will then be linted and type-checked: fix what it reports); **when you confirm one is not needed, delete it** with `git rm` (git history keeps it, `duct/LEGACY.md` says how to recover). Vulture does not scan these. Do not create new scripts that nothing calls.
 
 **Local CI, no GitHub Actions** (the owner has no CI minutes to spend): `mise run hooks` makes git run `.githooks/pre-commit` (`mise run check`, then `mise run audit`) before every commit. Run it once per clone. `SKIP_HOOKS=1` skips it for one commit; say why in the commit message. The old `.github/workflows/lint.yml` is not part of this.
 
