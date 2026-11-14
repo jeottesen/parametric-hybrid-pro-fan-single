@@ -7,6 +7,6 @@
 #USAGE flag "--phys-t <seconds>" default="0.036" help="simulated time: 0.036 screens, 0.06 is settled"
 #USAGE flag "--gpu" help="run the solver on the GPU (results are filed under a _gpu run directory)"
 #USAGE flag "--slot-mm <mm>" default="0" help="mount height: 0 (lowest, the reference), 2, 4 or 6"
-#USAGE long_about "Minutes to an hour: ask the owner first. Fan model 2 is the default (FAN_MODEL=1 reads and writes the older runs). Needs the CPU or GPU solver binaries (mise run doctor)."
+#USAGE long_about "Minutes to an hour: ask the owner first. Double precision by default (SOLVER_PRECISION=float for float; build the binaries to match). Fan model 2 is the default (FAN_MODEL=1 reads and writes the older runs). Needs the CPU or GPU solver binaries (mise run doctor)."
 # shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
 GPU=${usage_gpu:+1} SCENARIO=$usage_scenario PHYS_T=$usage_phys_t SLOT_MM=$usage_slot_mm exec duct/quick_v2.sh "$usage_name" "$usage_cores" "$usage_threads"

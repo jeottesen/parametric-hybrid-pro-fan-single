@@ -9,6 +9,7 @@ CUDA_CXX            := nvcc
 CUDA_CXXFLAGS       := -O3 -std=c++20 -ccbin g++                 # setting this replaces rules.mk defaults, so -O3 -std=c++20 must be repeated
 CUDA_LDFLAGS        := -L$(CUDA_HOME)/lib -L$(CUDA_HOME)/lib/stubs
 CUDA_ARCH           := 61
-# OLB_FP=double (an image build argument) is for the precision test; float is the default. No comment after the value: make keeps the spaces before it.
-FLOATING_POINT_TYPE := $(if $(OLB_FP),$(OLB_FP),float)
+# OLB_FP (an image build argument) sets the default floating point type and, through the case Makefile, the lattice precision: double by default, float for a float image.
+# No comment after the value: make keeps the spaces before it.
+FLOATING_POINT_TYPE := $(if $(OLB_FP),$(OLB_FP),double)
 USE_EMBEDDED_DEPENDENCIES := ON
