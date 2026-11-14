@@ -32,3 +32,27 @@ numba = "==0.68.0"
 [activation.env]
 # the wheels (cadquery-ocp, vtk) look for libGL, libX11 and libexpat on the normal library path; the conda packages above put them in the environment's lib/
 LD_LIBRARY_PATH = "$CONDA_PREFIX/lib"
+
+# The two small environments (they used to be uv venvs): same lock, no CAD stack.
+[feature.opt.dependencies]
+python = "3.13.*"
+
+[feature.opt.pypi-dependencies]
+numpy = "==2.5.4"
+scipy = "==1.18.1"
+optuna = "==5.0.0"
+coverage = "==7.17.3"
+
+[feature.docs.dependencies]
+python = "3.13.*"
+
+[feature.docs.pypi-dependencies]
+mkdocs = "==1.6.1"
+mkdocstrings = { version = "==1.0.8", extras = ["python"] }
+mkdocs-llmstxt = "==0.5.1"
+mkdocs-gen-files = "==0.6.1"
+
+[environments]
+default = { features = [] }
+opt = { features = ["opt"], no-default-feature = true }
+docs = { features = ["docs"], no-default-feature = true }

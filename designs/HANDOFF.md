@@ -122,7 +122,7 @@ Aim down and a thin mouth clearly help (single jet instead of a split one with a
 **N5. Smaller open items.** Stage JSON for the sim scripts beyond `post_v2`; arc-length stations for legacy designs (frozen on purpose); the legacy w55 fold (-0.45 mm) is known and flagged; the 45 degree gusset is built but not recommended (`FLANGE_AUDIT.md`); `constraints_func` is gone, but Optuna's own API will keep moving (Rustuna was assessed: not now).
 
 ## 4. How to run things (cheat sheet)
-- Interpreters: `scripts/py -I ...` (container `hybrid-fan-py` or the pixi environment, from `pixi.lock`), `.venv-opt` (Optuna). Always `python -I`.
+- Interpreters: `scripts/py -I ...` (container `hybrid-fan-py` or the pixi environment, from `pixi.lock`), the `opt` Pixi environment (Optuna). Always `python -I`.
 - Heavy jobs run in containers with limits (`scripts/py`, `cpu:run`, `gpu:run`; 6 GB RAM, 4 cores). Solver runs: at most two at a time on separate core pairs. Long jobs: Bash `run_in_background`, never `( cmd & )`.
 - **Tooling (2026-11-12, PR #7):** `mise run check` (format, lint, tests; then warnings for the checks not enforced yet), `audit`, `coverage`, `docs` (Markdown API docs in `docs/api/`), `hooks` (local CI before every commit). Python runs through `scripts/py` (container image `mise run py:image`, or the pixi environment without podman). What is still to enforce is the "Checks we want to enforce" table in `CLAUDE.md`.
 - Tests: `tests/run_all.sh` (all) or `--fast`. The sampling tests use pinned seeds (`tests/helpers.py`); if a path/section change flips one, re-run the fold census.

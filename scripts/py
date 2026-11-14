@@ -1,5 +1,5 @@
 #!/bin/bash
-# The interpreter for pipeline steps, tasks and tests: python with the repo's dependencies (requirements/py.txt). Use it like python: scripts/py -I script.py args
+# The interpreter for pipeline steps, tasks and tests: python with the repo's dependencies (pixi.toml, pixi.lock). Use it like python: scripts/py -I script.py args
 # Where it runs: in the hybrid-fan-py container (mise run py:image) when podman and the image are there; already inside that container, directly; otherwise
 # (a CI runner, a machine without podman) with the pixi environment from scripts/setup.sh (.pixi/envs/default; same pixi.lock as the image). Limits, from the environment of the caller: PY_MEM (container only, default 2500m),
 # PY_TIME (seconds, default 1800: the container is stopped from inside, killing the podman client would leave it running), PY_CPUS (default 0,1), PY_THREADS (default 2).

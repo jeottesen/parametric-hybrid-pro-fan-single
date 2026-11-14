@@ -52,4 +52,3 @@ openlb_case/stock_crop_gpu/stock_crop
 .coverage.*
 htmlcov/
 docs/api/
-.venv-docs/

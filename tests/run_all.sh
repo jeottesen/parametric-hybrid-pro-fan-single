@@ -1,9 +1,9 @@
 #!/bin/bash
-# Run the whole suite, each file under the interpreter that has its dependencies (scripts/py: the container or the pixi environment; the search tests: .venv-opt) (about 2 minutes, no sims). usage: tests/run_all.sh [--fast]   (--fast skips tests/test_pipeline.py, about 1.5 minutes)
+# Run the whole suite, each file under the interpreter that has its dependencies (scripts/py: the container or the pixi environment; the search tests: .pixi/envs/opt) (about 2 minutes, no sims). usage: tests/run_all.sh [--fast]   (--fast skips tests/test_pipeline.py, about 1.5 minutes)
 cd "$(dirname "$0")/.." || exit 1
 LBM=scripts/py
 HERO=scripts/py
-OPT=.venv-opt/bin/python
+OPT=.pixi/envs/opt/bin/python
 fail=0
 run() {
   local label=$1 py=$2 file=$3

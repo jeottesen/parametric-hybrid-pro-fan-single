@@ -54,7 +54,7 @@ def params(name):
 LBM = HERO = os.path.join(
     ROOT, "scripts/py"
 )  # python with the repo dependencies: the container or the pixi environment (scripts/py decides)
-OPT = os.path.join(ROOT, ".venv-opt/bin/python")
+OPT = os.path.join(ROOT, ".pixi/envs/opt/bin/python")
 
 
 def design_dir(name):

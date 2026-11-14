@@ -1,4 +1,4 @@
-"""Search driver tests (needs optuna: run under .venv-opt). Would have caught: restarting a chunk replaying the same random start-up trials (fixed seed), rejects counted as feasible, reasons lost."""
+"""Search driver tests (needs optuna: run under .pixi/envs/opt). Would have caught: restarting a chunk replaying the same random start-up trials (fixed seed), rejects counted as feasible, reasons lost."""
 
 import os
 import sys

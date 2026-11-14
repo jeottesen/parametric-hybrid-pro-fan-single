@@ -1,5 +1,0 @@
-# .venv-opt: the Optuna search driver (duct/search_v2.py) and its tests
-numpy==2.5.4
-scipy==1.18.1
-optuna==5.0.0
-coverage==7.17.3     # tests/run_all.sh with COV=1 (mise run coverage)
