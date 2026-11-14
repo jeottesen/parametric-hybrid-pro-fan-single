@@ -19,6 +19,8 @@ import json
 import math
 import os
 import sys
+from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -637,80 +639,131 @@ def _plate_clip(P, pts):
     return pts if d <= 0 else [q + UP * d for q in Q]
 
 
+@dataclass(frozen=True)
+class _Section:
+    """What the outline of one section is made from: its frame (c, side, u), half sizes, wall thicknesses (floor, roof, side), the flange (None without one) with its blend factor, and the roof."""
+
+    P: dict[str, Any]
+    t: float
+    c: Any
+    side: Any
+    u: Any
+    a: float
+    b: float
+    walls: tuple[float, float, float]
+    flange: dict[str, Any] | None
+    use_flange: bool
+    blend: float
+    with_roof: bool
+    flat_top: float
+
+
 def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     """closed outline of the section at t as 3D points (nozzle frame + NOZ applied by the caller)"""
     pr = prm(P)
     c, n, side, u, (w0, h0) = frame_at(P, t)
     w, h = size_at(P, t, w0, h0)
-    c = c + n * ext
-    a, b = w / 2, h / 2
-    with_roof = pr["style"] != "flat"
+    fl = P.get("flange")
+    s = _Section(
+        P=P,
+        t=t,
+        c=c + n * ext,
+        side=side,
+        u=u,
+        a=w / 2,
+        b=h / 2,
+        walls=walls_at(P, t),
+        flange=fl,
+        use_flange=flange,
+        blend=_flange_blend_factor(grow, fl, flange, t),
+        with_roof=pr["style"] != "flat",
+        flat_top=min(pr["flat_top"], w),
+    )
     nse = P.get("section", {}).get("n")
-    Fl = P.get("flange")
-    tp, tm, ts = walls_at(P, t)
+    if nse and fl and fl.get("ears"):
+        raise ValueError("flange.ears cannot be combined with section.n (superellipse)")
+    if nse:  # superellipse section (exponent n: 2 round ... 8+ squareish); flat roof only
+        if s.with_roof:
+            raise ValueError("section.n (superellipse) cannot be combined with a roof style; use style 'flat'")
+        O = _superellipse_outline(s, nse, grow, air_grow)
+    else:
+        O = _hexagon_outline(s, grow, air_grow, pr["nf"])
+    return _plate_clip(P, [s.c + s.side * p[0] + s.u * p[1] for p in O])
+
+
+def _hexagon_outline(s, grow, air_grow, nf):
+    """the air outline (grow=False) or the wall outline (grow=True) of a hexagon section, corners rounded with nf points"""
+    rise = rise_at(s.P, s.t) if s.with_roof else None
+    V = hexagon(-s.a, s.a, -s.b, s.b, rise, s.flat_top)  # air outline
+    if air_grow:
+        V = offset_poly(V, [air_grow] * len(V))
+    R = radii_for(s.P, s.with_roof)
+    if grow:
+        O, Rr = _wall_outline(s, V, R)
+    else:
+        O, Rr = V, [r + air_grow if r >= 0.05 else 0.0 for r in R]
+    return round_poly(O, Rr, nf) if any(r >= 0.05 for r in Rr) else O
+
+
+def _wall_outline(s, V, R):
+    """the air outline V grown by the walls, blended into the base flange where the duct leaves it; returns the outline and its corner radii"""
+    tp, tm, ts = s.walls
+    fl = s.flange
+    # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
+    d = [ts, tp, ts] + ([tm, tm, tm] if s.with_roof else [tm])
+    O = offset_poly(V, d)
+    gusset = bool(fl and fl.get("gusset"))
+    if gusset:
+        O = _level_floor(
+            s.P, s.t, O, s.c, s.side, s.u
+        )  # print-frame ramp under the bend (flange.gusset): floor vertices levelled to the target height
+    Rr = [r + tm if r >= 0.05 else 0.0 for r in R]
+    if fl and s.use_flange and fl.get("ears"):
+        # footprint flange: only two ears on the floor side (the plate end of the print), where the base actually has material at the interface; no slab around the passage
+        O, F, Rr = _ears(O, Rr, fl["ears"], s.with_roof)
+        if gusset:
+            O = _level_floor(s.P, s.t, O, s.c, s.side, s.u, idx=(3, 4))
+            F = _level_floor(
+                s.P, s.t, F, s.c, s.side, s.u, idx=(3, 4)
+            )  # the ear bottoms sit further out sideways: level them too (the section is tilted about 1 degree in the print frame)
+        O = _blend(O, F, s.blend)
+    elif fl and s.use_flange:
+        F = hexagon(
+            fl["side_lo"],
+            fl["side_hi"],
+            fl["u_lo"],
+            fl["u_hi"],
+            0.0 if s.with_roof else None,
+            s.flat_top,
+            (fl["side_lo"] + fl["side_hi"]) / 2,
+        )
+        if len(F) == len(O):
+            O = _blend(
+                O, F, s.blend
+            )  # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
+    return O, Rr
+
+
+def _superellipse_outline(s, nse, grow, air_grow):
+    """superellipse section outline: the air (grow=False) or the walls (grow=True, blended into the flange outline)"""
+    tp, tm, ts = s.walls
+    if grow:
+        O = superellipse(-s.a - ts, s.a + ts, -s.b - tm, s.b + tp, nse)
+        fl = s.flange
+        if s.blend < 1.0:
+            O = _blend(O, superellipse(fl["side_lo"], fl["side_hi"], fl["u_lo"], fl["u_hi"], 40), s.blend)
+        return O
+    return superellipse(-s.a - air_grow, s.a + air_grow, -s.b - air_grow, s.b + air_grow, nse)
+
+
+def _flange_blend_factor(grow, Fl, flange, t):
     if grow and Fl and flange:
         u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
         if Fl.get("smooth", False):
             u_ = smooth(u_)  # smoothstep blend = rounded transition where the duct leaves the base flange
     else:
         u_ = 1.0
-    if nse and Fl and Fl.get("ears"):
-        raise ValueError("flange.ears cannot be combined with section.n (superellipse)")
-    if nse:  # superellipse section (exponent n: 2 round ... 8+ squareish); flat roof only
-        if with_roof:
-            raise ValueError("section.n (superellipse) cannot be combined with a roof style; use style 'flat'")
-        O = (
-            superellipse(-a - air_grow, a + air_grow, -b - air_grow, b + air_grow, nse)
-            if not grow
-            else superellipse(-a - ts, a + ts, -b - tm, b + tp, nse)
-        )
-        if grow and u_ < 1.0:
-            O = _blend(O, superellipse(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 40), u_)
-        return _plate_clip(P, [c + side * p[0] + u * p[1] for p in O])
-    rise = rise_at(P, t) if with_roof else None
-    ft = min(pr["flat_top"], 2 * a)
-    V = hexagon(-a, a, -b, b, rise, ft)  # air outline
-    if air_grow:
-        V = offset_poly(V, [air_grow] * len(V))
-    R = radii_for(P, with_roof)
-    if not grow:
-        O = V
-        Rr = [r + air_grow if r >= 0.05 else 0.0 for r in R]
-    else:
-        # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
-        d = [ts, tp, ts] + ([tm, tm, tm] if with_roof else [tm])
-        O = offset_poly(V, d)
-        if Fl and Fl.get("gusset"):
-            O = _level_floor(
-                P, t, O, c, side, u
-            )  # print-frame ramp under the bend (flange.gusset): floor vertices levelled to the target height
-        Rr = [r + tm if r >= 0.05 else 0.0 for r in R]
-        if (
-            Fl and flange and Fl.get("ears")
-        ):  # footprint flange: only two ears on the floor side (the plate end of the print), where the base actually has material at the interface; no slab around the passage
-            O, F, Rr = _ears(O, Rr, Fl["ears"], with_roof)
-            if Fl.get("gusset"):
-                O = _level_floor(P, t, O, c, side, u, idx=(3, 4))
-                F = _level_floor(
-                    P, t, F, c, side, u, idx=(3, 4)
-                )  # the ear bottoms sit further out sideways: level them too (the section is tilted about 1 degree in the print frame)
-            O = _blend(O, F, u_)
-        elif Fl and flange:
-            F = hexagon(
-                Fl["side_lo"],
-                Fl["side_hi"],
-                Fl["u_lo"],
-                Fl["u_hi"],
-                0.0 if with_roof else None,
-                ft,
-                (Fl["side_lo"] + Fl["side_hi"]) / 2,
-            )
-            if len(F) == len(O):
-                O = _blend(
-                    O, F, u_
-                )  # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
-    O = round_poly(O, Rr, pr["nf"]) if any(r >= 0.05 for r in Rr) else O
-    return _plate_clip(P, [c + side * p[0] + u * p[1] for p in O])
+    return u_
 
 
 def _blend(O, F, u_):
