@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="STEP export of a design (true B-rep): the duct alone and the fused print part"
+#USAGE arg "<name>" help="design name: duct/params/<name>.json"
+#USAGE arg "[outdir]" default="designs/split_duct_v0/step" help="output folder (inside the workspace)"
+#USAGE long_about "Writes <outdir>/<name>_duct_only.step and <name>_print_part.step in the assembly frame (same coordinates as data/hybrid_v2). Needs the design's meshes (mise run design <name> first); before writing, the solids are checked valid and one solid each, and the B-rep volumes against the meshes the simulations used within 1.5 %. The files are large (about 4 MB each): commit only the ones that are reviewed or published."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/export_step_v2.py "$usage_name" "$usage_outdir"
