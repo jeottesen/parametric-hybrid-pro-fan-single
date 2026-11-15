@@ -82,7 +82,7 @@ class TestDuctFlow(unittest.TestCase):
         self.assertLess(
             q["Q_L_s"] / 0.626,
             0.7,
-            "model 1: a third of the slab flow never enters the duct (the solver's slab figure reads high, HANDOFF 1d)",
+            "model 1: a third of the slab flow never enters the duct (the solver's slab figure reads high, the old handoff 1d, git show d1da8a3:designs/HANDOFF.md)",
         )
 
 

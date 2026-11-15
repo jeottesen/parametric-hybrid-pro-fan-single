@@ -1,6 +1,6 @@
 # CLAUDE.md: guide for agents working in this repo
 
-Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid printhead, evaluated with OpenLB airflow sims and print-frame overhang checks. Long-term goal: a split (two-arm) duct. **Read `designs/HANDOFF.md` first**: current state, next steps, how to run, lessons that each cost real time, open owner questions. This file is only the map and the rules.
+Parametric print-cooling duct for a single E3D V6 nozzle on a BigBox Hybrid printhead, evaluated with OpenLB airflow sims and print-frame overhang checks. Long-term goal: a split (two-arm) duct. Project state, plans and open questions live in the GitHub issues (the split duct is #17, the owner's open questions #18); the words are in `docs/GLOSSARY.md` and how the builder works in `docs/BUILDER_WALKTHROUGH.md`, which you read before editing the geometry code. This file is only the map and the rules.
 
 ## Start here
 Run `mise run doctor --fix` first (once per clone, after pulling changes to tools or requirements, and whenever a tool or Python interpreter turns out to be missing: a rebuilt container keeps only the workspace and `~/.claude`). It checks the pinned tools, Python environments, git hook (`mise run check` and `audit` before every commit), the OpenLB and CadQuery container images and the solver binaries, and fixes what is missing; add `--gpu` for the GPU image. `mise tasks` lists everything else; `mise run check` must pass before you finish.
@@ -16,7 +16,7 @@ Run `mise run doctor --fix` first (once per clone, after pulling changes to tool
 - **Do not mix results from different builds.** A design is identified by `design_id` (sha1 of its validated spec). Results carry it and `score_v2` refuses a mismatch (`STALE_RESULT`). Never copy metrics between designs.
 - **Deleting files:** only through `duct/artifacts.py` (`gc`, `prune`; dry run by default). It acts on file classes (keep / regenerable / scratch), never on filename patterns. A pattern-based clean-up once deleted the reference designs' grids.
 - **Write-ups:** every file in `designs/split_duct_v0/reports/` starts with front-matter (status, date, designs, data, supersedes). After adding or editing one: `python -I duct/docs_index.py write` (rebuilds `designs/INDEX.md`) and `verify`. Report outcomes as they are: a failed check, a skipped step and a known mistake are stated, not smoothed over.
-- Keep `designs/HANDOFF.md` current when state changes, and the test count in `tests/README.md`.
+- State and plans go in the issues, reasons in comments and commit messages, not in a notes file (the old handoff document was retired because it went stale); keep the test count in `tests/README.md` current.
 
 ## Checks we want to enforce, and do not yet (ENABLE THESE ASAP)
 The owner's engineering standards ask for more than `mise run check` enforces today. The missing checks run as **warnings only** so they are visible, and every one of them is meant to become a failing check. **When you touch a file, fix the findings in the code you touch, and move a rule into the enforced set as soon as its count reaches zero.** Never raise a threshold or add a blanket suppression to make a count go down; thresholds change only with the owner's OK.
@@ -49,7 +49,7 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `sim/` | metrics (`post_v2.py`, `duct_flow.py`), `blower.py` (measured spout, base cut plane, fan models: `FAN_MODEL` 2 is the default, results before 2026-11-10 are model 1 and need `FAN_MODEL=1` to be read) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
 | `orca/` | headless OrcaSlicer printability check (`orca/README.md`) |
 | `tests/` | unit and pipeline tests (`tests/README.md`) |
-| `designs/` | `HANDOFF.md` (state, plan, lessons), `INDEX.md` (generated list of the write-ups), `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen first family) |
+| `designs/` | `INDEX.md` (generated list of the write-ups), `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen first family) |
 | `data/`, `runs/` | model files (`data/NOTES.md`) and the first numba solver runs: inputs and earlier results, not part of the current loop |
 | `archive/` | earlier phases kept for provenance (`archive/ARCHIVE.md`); do not extend |
 

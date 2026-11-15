@@ -25,7 +25,7 @@ Coordinates are the nozzle frame in millimetres, z up: the assembly frame minus 
 | `wall`, `exit.floor_wall` | 2.04, 1.27 mm | wall thickness, and the thinner floor at the mouth |
 | `flange` | `hold` 0.04, `end` 0.18, a 43 x 21 mm rectangle | where the duct leaves the printhead base |
 
-The start of the path is the blower outlet, the `entry` rectangle of the spec (x -18.5 to 8.8, z 1.8 to 18.6 in the fan frame, so 27.3 x 16.8 mm), posed with the fan's position and rotation (`fan_pose`); it faces the way the blower blows. (The reference design was built with a hand-written entry that differs slightly from the blower's measured spout; that open question is in `designs/HANDOFF.md`.)
+The start of the path is the blower outlet, the `entry` rectangle of the spec (x -18.5 to 8.8, z 1.8 to 18.6 in the fan frame, so 27.3 x 16.8 mm), posed with the fan's position and rotation (`fan_pose`); it faces the way the blower blows. (The reference design was built with a hand-written entry that differs slightly from the blower's measured spout; that open question is in issue #19.)
 
 ## Stage 1: the path
 

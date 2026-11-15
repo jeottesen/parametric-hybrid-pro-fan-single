@@ -15,7 +15,7 @@
 - [ ] Public APIs or docstrings changed: `mise run docs` regenerates cleanly
 - [ ] Each behaviour change or bug fix has a test (the regression test came first)
 - [ ] Non-obvious choices have their why in an inline comment or the commit message
-- [ ] `designs/HANDOFF.md` and the test count in `tests/README.md` are current
+- [ ] the test count in `tests/README.md` is current, and plans or open questions this PR changes are updated in their issues
 - [ ] Findings from the not-yet-enforced checks (`mise run debt:lint`, `debt:types`) in the touched code are fixed, or listed above
 - [ ] Unfinished work is listed above as (next) or (follow-up), nothing is left only in the chat
 
