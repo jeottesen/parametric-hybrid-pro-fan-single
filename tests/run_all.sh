@@ -35,6 +35,7 @@ run "print frame (issue #4)" $HERO tests/test_printframe.py
 run "flow diff" $HERO tests/test_flow_diff.py
 run "exit placement" $HERO tests/test_place_exit.py
 run "parameter layers" $HERO tests/test_layers.py
+run "fold bound and repair" $HERO tests/test_foldbound.py
 run "stage pictures" $HERO tests/test_render_design.py
 run "search driver" $OPT tests/test_search.py
 [ "${1:-}" != "--fast" ] && run "pipeline (geometry)" $LBM tests/test_pipeline.py

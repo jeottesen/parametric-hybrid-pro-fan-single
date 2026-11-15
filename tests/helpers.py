@@ -69,8 +69,7 @@ def design_dir(name):
 FOLD_FREE_SEEDS = (
     1006,
     1047,
-    1049,
-)  # census 2026-11-16 (`duct/fold_census.py 1000 80`) with the layered builder: 3 of 80 fold-free (4 %); 1021 folded once the frames stopped reading the flange
+)  # census 2026-11-16 (`duct/fold_census.py 1000 80`) with the layered builder and the exit distance as a parameter: 2 of 80 fold-free (2 %)
 FOLDED_SEEDS = (
     1000,
     1001,

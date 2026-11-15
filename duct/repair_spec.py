@@ -21,9 +21,15 @@ LAMBDAS = (0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0)
 def is_free(v, c):
     """True when the design built from these values has a fold-free loft (a failed placement counts as not free)"""
     from geom import duct3d as D3
+    from geom import foldbound as FB
 
     try:
-        fails, _ = D3.feasible(SS.build_spec("rp", v, c))
+        spec = SS.build_spec("rp", v, c)
+        if FB.bends_too_tightly(
+            spec
+        ):  # milliseconds: about 60 % of the folded designs are refused here, before the 0.2 s exact test
+            return False
+        fails, _ = D3.feasible(spec)
     except Exception:
         return False
     return not fails

@@ -2,7 +2,8 @@
 Ranges were narrowed after a fold census (120 random draws from the first, wider space: 3 % fold-free; the fold-free ones had lead_out 5.8-7.3, exit_y 12.2-14.2, exit_z_bottom 2.0-2.6: a long straight exit lead forces a tight bend earlier in the path). exit_y is no longer a parameter: the exit distance is solved from `clearance_mm` (heater-block clearance target), which removes the aim/exit_y/clearance coupling.
 Design rules (DESIGN_REVIEW_opus.md, D2/D3): conditional parameters exist only when they act (roof parameters only for gable/teardrop, the superellipse exponent only for a flat roof and no ears), the lip radius is a FRACTION of the room the floor wall leaves
 (lip_r = frac x (floor_wall - 1.0), so a knife edge cannot be sampled), the path mode is bezier3d with an exit aim. Base design: v2_cmb_c20x.
-`suggest(x)` takes anything with suggest_float(name, lo, hi) and suggest_categorical(name, choices): an Optuna trial, or RandomSampler below."""
+`suggest(x)` takes anything with suggest_float(name, lo, hi) and suggest_categorical(name, choices): an Optuna trial, or RandomSampler below. A draw is not built as drawn: only about 2 to 5 % of random draws have a loft that does not fold, so the search moves a draw whose loft would fold
+toward the nearest design that does not (duct/repair_spec.py with the anchors of duct/fold_anchors.json; the cheap bend bound of duct/geom/foldbound.py refuses most of the folding ones first). In the census of 2026-11-16, 82 % of the draws came out fold-free after the repair."""
 
 import copy
 import json
@@ -21,7 +22,10 @@ from geom import spec as SPEC
 
 BASE_NAME = "v2_cmb_c20x"
 SPACE = {
-    "clearance_mm": (3.4, 6.0),
+    "exit_y": (
+        12.0,
+        16.2,
+    ),  # the exit distance from the nozzle axis is a parameter (layer 1): the clearance to the heater block it gives is a check (CLEARANCE), no longer a target solved into it
     "exit_z_bottom": (1.7, 5.0),
     "floor_blend": (0.0, 1.0),
     "exit_w": (14.0, 26.0),
@@ -89,14 +93,14 @@ def build_spec(name, v, c, base=None):
     zb = max(
         v["exit_z_bottom"], LIM.BUILD_TIP_MM + fw + 0.02
     )  # the mouth's floor cannot be lower than the tip limit plus its own wall: asking for less made the builder raise the mouth, so exit_z_bottom was not the mouth height
-    e.pop("y", None)
+    e.pop("place", None)
     e.update(
-        place={"clearance_mm": round(v["clearance_mm"], 4)},
+        y=round(v["exit_y"], 4),
         z_center=zb + v["exit_h"] / 2,
         w=v["exit_w"],
         h=v["exit_h"],
         x_center=v["exit_x_center"],
-    )  # exit distance is SOLVED from the clearance target (base_v2_cq.resolve_placement), not searched
+    )
     e["floor_wall"] = fw
     e["lip_r"] = (
         math.floor(v["lip_frac"] * max(0.0, fw - 1.0) * 1e4) / 1e4
@@ -144,7 +148,7 @@ def baseline_trial():
     b = base_spec()
     e = b["exit"]
     return {
-        "clearance_mm": 4.5,
+        "exit_y": e["y"],
         "exit_z_bottom": e["z_center"] - e["h"] / 2,
         "exit_w": e["w"],
         "exit_h": e["h"],
@@ -165,22 +169,15 @@ def baseline_trial():
 
 # Known fold-free aimed designs, to warm-start the search. A random draw of the space almost never lands on an aimed, thin-mouthed design that does not fold (geometry search 2026-11-08: 1 of 21 draws with aim >= 15 degrees built, 7 of 25 with a mouth under 5 mm),
 # so the search would never see the region the CFD says is best; these four are enqueued first so the sampler learns around them. Clearance target = what each design measures (check_duct).
-WARM = {
-    "v2_d0_b3d_c36": 3.6,
-    "v2_aim_a10t": 3.56,
-    "v2_cmb_c15": 3.95,
-    "v2_cmb_c20x": 4.52,
-    "v2_fs_t35": 4.7722,
-    "v2_fs_t35_fl05": 4.7722,
-}
+WARM = ["v2_d0_b3d_c36", "v2_aim_a10t", "v2_cmb_c15", "v2_cmb_c20x", "v2_fs_t35", "v2_fs_t35_fl05"]
 
 
-def trial_from_spec(name, clearance_mm):
+def trial_from_spec(name):
     with open(os.path.join(ROOT, "duct/params/%s.json" % name)) as f:
         b = json.load(f)
     e = b["exit"]
     return {
-        "clearance_mm": clearance_mm,
+        "exit_y": e["y"],
         "exit_z_bottom": e["z_center"] - e["h"] / 2 if "z_center" in e else 2.0,
         "exit_w": e["w"],
         "exit_h": e["h"],
@@ -199,4 +196,4 @@ def trial_from_spec(name, clearance_mm):
 
 
 def warm_start_trials():
-    return [trial_from_spec(n, c) for n, c in WARM.items()]
+    return [trial_from_spec(n) for n in WARM]

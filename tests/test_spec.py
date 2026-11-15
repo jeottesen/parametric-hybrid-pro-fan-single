@@ -179,12 +179,14 @@ class TestSearchSpace(unittest.TestCase):
             e = P["exit"]
             self.assertGreaterEqual(e["floor_wall"] - e["lip_r"], 1.0 - 1e-9)
 
-    def test_search_specs_solve_the_exit_distance(self):
+    def test_search_specs_carry_their_exit_distance(self):
         for i in range(50):
             v, c = SS.suggest(SS.RandomSampler(i))
             P = SS.build_spec("t", v, c)
-            self.assertNotIn("y", P["exit"], "the exit distance is solved from the clearance target, not searched")
-            self.assertEqual(P["exit"]["place"]["clearance_mm"], round(v["clearance_mm"], 4))
+            self.assertNotIn(
+                "place", P["exit"], "the exit distance is a parameter of the design, not solved from a target"
+            )
+            self.assertEqual(P["exit"]["y"], round(v["exit_y"], 4))
 
     def test_warm_start_trials_are_inside_the_space_and_build(self):
         tr = SS.warm_start_trials()

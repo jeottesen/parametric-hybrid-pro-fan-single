@@ -97,7 +97,7 @@ class TestSearch(unittest.TestCase):
         import search_space as SS
 
         v, c = SS.suggest(trial)
-        self.SV.set_cons(trial, {"overhang": (v["exit_h"] - 4.5) / 1.5, "clearance": (v["clearance_mm"] - 4.5) / 1.3})
+        self.SV.set_cons(trial, {"overhang": (v["exit_h"] - 4.5) / 1.5, "clearance": (v["exit_y"] - 14.0) / 2.0})
         return v["exit_w"] / 20.0, v["aim_elev"] / 30.0, v["exit_h"]
 
     def test_study_honours_constraints(self):
@@ -121,7 +121,7 @@ class TestSearch(unittest.TestCase):
         s1.enqueue_trial(SS.baseline_trial())
         s1.optimize(self.toy_objective, n_trials=4)
         b = SS.baseline_trial()
-        self.assertAlmostEqual(s1.trials[0].params["clearance_mm"], b["clearance_mm"], places=9)
+        self.assertAlmostEqual(s1.trials[0].params["exit_y"], b["exit_y"], places=9)
         self.assertNotIn(
             "roof",
             s1.trials[0].params,
