@@ -20,7 +20,7 @@ import math
 import os
 import sys
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -140,11 +140,26 @@ def _floor_cut(P, Hl, Us, sz, ts):
 
 
 # ---------------------------------------------------------------- path
+class Entry(NamedTuple):
+    """The rectangle where the passage starts, in the nozzle frame: its centre, the flow direction through it, and its width (fan x) and height (fan z)"""
+
+    centre: Any
+    flow: Any
+    width: float
+    height: float
+
+
 def _entry(P):
-    R, tt = fan_pose()
+    """the spec's `entry` rectangle (fan frame) posed with the fan: an Entry in the nozzle frame; the flow leaves the blower toward fan -y"""
+    rotation, translation = fan_pose()
     e = P["entry"]
-    loc = np.array([sum(e["x"]) / 2, e["y"], sum(e["z"]) / 2])
-    return R @ loc + tt - NOZ, R @ np.array([0, -1.0, 0]), e["x"][1] - e["x"][0], e["z"][1] - e["z"][0]
+    centre_fan = np.array([sum(e["x"]) / 2, e["y"], sum(e["z"]) / 2])
+    return Entry(
+        centre=rotation @ centre_fan + translation - NOZ,
+        flow=rotation @ np.array([0, -1.0, 0]),
+        width=e["x"][1] - e["x"][0],
+        height=e["z"][1] - e["z"][0],
+    )
 
 
 def _exit_dir(P):
@@ -536,30 +551,36 @@ def offset_poly(V, d):
     return np.array(out)
 
 
+def _fillet_corner(before, corner, after, radius, nf, dmin):
+    """points of the conic arc that rounds `corner` between its neighbours `before` and `after`: tangent length d = radius / tan(interior / 2), at least dmin, at most 45 % of the shorter edge; nf segments"""
+    to_before, to_after = before - corner, after - corner
+    len_before, len_after = np.linalg.norm(to_before), np.linalg.norm(to_after)
+    to_before, to_after = to_before / len_before, to_after / len_after
+    interior = math.acos(np.clip(to_before @ to_after, -1, 1))
+    straight = interior >= math.pi - 1e-3  # a corner that is no corner
+    d = dmin if straight else radius / math.tan(interior / 2)
+    d = min(max(d, dmin), 0.45 * min(len_before, len_after))
+    start, end = corner + to_before * d, corner + to_after * d
+    weight = (
+        1.0 if straight else math.sin(interior / 2)
+    )  # conic weight of a circular arc: cos(half the central angle) = sin(interior / 2)
+    arc = []
+    for k in range(nf + 1):
+        s = k / nf
+        denominator = (1 - s) ** 2 + 2 * weight * s * (1 - s) + s**2
+        arc.append(((1 - s) ** 2 * start + 2 * weight * s * (1 - s) * corner + s**2 * end) / denominator)
+    return arc
+
+
 def round_poly(V, radii, nf, dmin=0.3):
-    """fillet each vertex with a conic arc of radius radii[i] (<0.05 -> sharp). Tangent length d = r / tan(interior/2), at least dmin, at most 45 % of the shorter edge. nf segments per arc."""
+    """fillet each vertex with a conic arc of radius radii[i] (<0.05 -> sharp). Tangent length d = radius / tan(interior/2), at least dmin, at most 45 % of the shorter edge. nf segments per arc."""
     n = len(V)
     pts = []
     for i in range(n):
-        r = radii[i]
-        if r < 0.05:
+        if radii[i] < 0.05:
             pts.append(V[i])
-            continue
-        p0, p1, p2 = V[i - 1], V[i], V[(i + 1) % n]
-        e1, e2 = p0 - p1, p2 - p1
-        l1, l2 = np.linalg.norm(e1), np.linalg.norm(e2)
-        e1, e2 = e1 / l1, e2 / l2
-        ang = math.acos(np.clip(e1 @ e2, -1, 1))
-        d = r / math.tan(ang / 2) if ang < math.pi - 1e-3 else dmin
-        d = min(max(d, dmin), 0.45 * min(l1, l2))
-        a_, b_ = p1 + e1 * d, p1 + e2 * d
-        w = (
-            math.sin(ang / 2) if ang < math.pi - 1e-3 else 1.0
-        )  # conic weight for a circular arc: cos(half the arc's central angle) = sin(interior/2)
-        for k in range(nf + 1):
-            s = k / nf
-            B = ((1 - s) ** 2 * a_ + 2 * w * s * (1 - s) * p1 + s**2 * b_) / ((1 - s) ** 2 + 2 * w * s * (1 - s) + s**2)
-            pts.append(B)
+        else:
+            pts.extend(_fillet_corner(V[i - 1], V[i], V[(i + 1) % n], radii[i], nf, dmin))
     return np.array(pts)
 
 
@@ -908,36 +929,40 @@ def build(P):
     return parts
 
 
+def _edge_points(outline, spacing):
+    """points along every edge of a closed outline, at most `spacing` mm apart"""
+    following = np.roll(outline, -1, axis=0)
+    points = []
+    for a, b in zip(outline, following, strict=True):
+        k = max(1, int(np.ceil(np.linalg.norm(b - a) / spacing)))
+        points.append(a + (b - a) * (np.arange(k) / k)[:, None])
+    return np.concatenate(points)
+
+
+def _outer_surface_points(P, ninterp):
+    """points on the outer ruled surface: every strip between consecutive outer stations, densified along the edges"""
+    outer_specs, _ = station_specs(P)
+    outlines = [np.array(section_pts(P, t, **kw)) for t, kw in outer_specs]
+    points = []
+    for k in range(len(outlines) - 1):
+        if len(outlines[k]) != len(outlines[k + 1]):
+            raise ValueError(
+                "WALL_STATIONS: stations %d and %d have different outline vertex counts (%d, %d): the wall between them cannot be measured"
+                % (k, k + 1, len(outlines[k]), len(outlines[k + 1]))
+            )
+        for fraction in np.linspace(0, 1, ninterp):
+            points.append(_edge_points(outlines[k] + (outlines[k + 1] - outlines[k]) * fraction, 0.4))
+    return np.concatenate(points)
+
+
 def wall_report(P, nt=90, ninterp=14, t_lo=0.03, t_hi=0.97):
     """True 3D wall thickness: distance from points on the passage surface to the nearest point on the OUTER ruled surface (strips between consecutive outer stations, densified along each outline edge). The 2D section check measures
     in the section plane and misses thinning from shear (legacy sweeps, up to 58 deg) and tilt (aimed bezier3d). Passage points are taken at t in [t_lo, t_hi] (the open ends are excluded). Returns dict(min, p1, p05, share_below_1mm, n)."""
     from scipy.spatial import cKDTree
 
-    so, sa = station_specs(P)
-    O = [np.array(section_pts(P, t, **kw)) for t, kw in so]
-    pts = []
-
-    def edges(A, h=0.4):  # points along every outline edge, at most h mm apart
-        B = np.roll(A, -1, axis=0)
-        out = []
-        for a, b in zip(A, B):
-            k = max(1, int(np.ceil(np.linalg.norm(b - a) / h)))
-            out.append(a + (b - a) * (np.arange(k) / k)[:, None])
-        return np.concatenate(out)
-
-    for k in range(len(O) - 1):
-        if len(O[k]) != len(O[k + 1]):
-            raise ValueError(
-                "WALL_STATIONS: stations %d and %d have different outline vertex counts (%d, %d): the wall between them cannot be measured"
-                % (k, k + 1, len(O[k]), len(O[k + 1]))
-            )
-        for a in np.linspace(0, 1, ninterp):
-            pts.append(edges(O[k] + (O[k + 1] - O[k]) * a))
-    tree = cKDTree(np.concatenate(pts))
-    Q = []
-    for t in np.linspace(t_lo, t_hi, nt):
-        Q.append(edges(np.array(section_pts(P, t)), 1.0))
-    d = tree.query(np.concatenate(Q))[0]
+    tree = cKDTree(_outer_surface_points(P, ninterp))
+    passage = np.concatenate([_edge_points(np.array(section_pts(P, t)), 1.0) for t in np.linspace(t_lo, t_hi, nt)])
+    d = tree.query(passage)[0]
     return {
         "min": float(d.min()),
         "p05": float(np.percentile(d, 0.5)),
