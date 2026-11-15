@@ -18,7 +18,6 @@ DESIGNS = (
     "v2_c20x_ears_g50",  # ears and gusset
     "v2_fs_t35",  # flange with plate clip, floor blend
     "v2_fs_t35_fl05",  # the reference design
-    "v2_fs_t35_fl05+plate_clip",  # the same with flange.plate_clip on (a branch no stored design takes)
 )
 STATIONS = (0.0, 0.15, 0.4, 0.7, 0.9, 1.0)
 VARIANTS = {

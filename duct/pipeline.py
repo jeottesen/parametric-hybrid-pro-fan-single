@@ -337,9 +337,18 @@ def fluid_stage(run: Run) -> None:
     run.log(f"fluid domain built, duct volume in it matches ({in_fluid} vs {fused} mm3)")
 
 
+def fix_exit_distance(name: str, options: Options) -> None:
+    """a spec with exit.place gets its exit.y solved and written before anything is filed under its design id (the id includes y); a spec with exit.y is left alone"""
+    command, environment = stage_command(["duct/place_exit.py", name], StageLimits(cpus=options.cores))
+    result = launch(command, cwd=ROOT, env=environment, capture=True)
+    if result.returncode != 0:
+        raise StageFailedError(f"FAILED at place: {result.stdout.strip()[-200:]}{result.stderr.strip()[-200:]}")
+
+
 def prepare(name: str, options: Options) -> Run:
     """Everything before the solver for one design; returns the run (raises StageFailedError with the reason)."""
     reject_unsupported(options)
+    fix_exit_distance(name, options)
     run = make_run(name, options)
     geometry_stages(run)
     build_inputs(run)

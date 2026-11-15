@@ -19,7 +19,7 @@ Coordinates are the nozzle frame in millimetres, z up: the assembly frame minus 
 
 | key | value here | what it does |
 |---|---|---|
-| `exit` | `w` 16.05, `h` 3.71, `x_center` -3.67, `z_center` 3.84, `place` clearance 4.77 mm | size and position of the mouth; its distance from the nozzle axis (`y`, 14.77 mm) is not given but **solved**: the smallest `y` whose duct-to-heater-block clearance reaches 4.77 mm |
+| `exit` | `w` 16.05, `h` 3.71, `x_center` -3.67, `z_center` 3.84, `y` 14.77 mm | size and position of the mouth, stored in the spec and never moved by anything (it was solved once from a clearance target of 4.77 mm by `duct/place_exit.py`) |
 | `path` | `lead_in` 11.09, `lead_out` 6.52, `aim` 20.3 degrees below horizontal, `shrink_start` 0.156, `floor_blend` 0.5 | shape of the centre line and of the contraction |
 | `section.n` | 3.76 | superellipse exponent of the passage section (2 round, 8 and up squarish) |
 | `wall`, `exit.floor_wall` | 2.04, 1.27 mm | wall thickness, and the thinner floor at the mouth |
@@ -41,9 +41,9 @@ Code: `_entry` (the outlet), `_exit_dir` (aim), `_curve` (the Bezier).
 
 A section is a flat outline in a plane perpendicular to the path. To place it the builder needs a frame at every point: the flow direction (green), a floor direction **u** (blue, pointing down in the world, projected into the section plane, so the floor of the duct stays level for printing) and a side vector (orange) across the duct.
 
-Two protections are built in. The yaw rate of the frame is limited (`yaw_rate_k`) so the far edge of the wide flange rectangle can never move backwards between two stations (the loft would fold: the failure an outside review found), and a path that runs within about 17 degrees of vertical is refused because the level-floor frame is no longer defined. The tip clearance (`z_min_above_tip`) is kept either by lifting the path (the frozen older method, which keeps old designs identical) or, with `path.lift: floor_cut`, by raising the floor of the section (stage 3) while the path stays where it is.
+Two protections are built in. The yaw rate of the frame is limited (`yaw_rate_k`) so the far edge of the wide flange rectangle can never move backwards between two stations (the loft would fold: the failure an outside review found), and a path that runs within about 17 degrees of vertical is refused because the level-floor frame is no longer defined. Nothing moves the path to keep the tip clearance: the clearance is a check (the fit stage rejects a duct that comes too close to the tip). The yaw limit reads only the width of the passage, never the flange or the walls, so a fold of the wide outer outline is a failed check, not a reason to bend the path (the parameter layers below).
 
-Code: `_frames3d` and its pieces (`_whole_path_lift`, `_floor_cut_raise`), `_frames_from` for the frames themselves, `frame_at` for a frame at any position.
+Code: `_frames3d`, `_frames_from` for the frames themselves, `frame_at` for a frame at any position.
 
 ## Stage 3: size and walls along the path
 
@@ -67,7 +67,7 @@ Code: `section_pts`, now one small frame (`_Section`) and one function per outli
 
 ![the stations](images/builder/05_stations.png)
 
-The loft goes through a list of stations: evenly spaced in arc length along the path (12 of them), plus the flange stations, with any that falls within 0.6 mm of another dropped. The outer loft has 14 outlines, the air loft 16: it starts 0.6 mm behind the blower outlet and ends 1 mm beyond the exit so the passage opens cleanly through both faces.
+The loft goes through a list of stations: evenly spaced in arc length along the path (12 of them). The outer loft adds the flange stations and drops any arc station within 0.6 mm of a mandatory one; the air loft never sees the flange, so the passage is the same whatever the flange does. The air loft also starts 0.6 mm behind the blower outlet and ends 1 mm beyond the exit so the passage opens cleanly through both faces.
 
 Code: `station_ts` (positions), `station_specs` (what each station draws).
 
@@ -81,8 +81,20 @@ Code: `duct/geom/mesher.py` (`shells`), `build` in `base_v2_cq.py` (the CadQuery
 
 ## After the builder
 
-`duct/quick_v2.sh` (and `duct/pipeline.py`) run, in order: the spec check (`check_v2.py`: valid solids, the air outline inside the outer one at 41 stations, wall at least 1.2 mm, passage at least 3 mm, exit area), the mesh stage above, the boolean (`build_stock_like.py`: duct = outer shell minus air passage, posed in the fan frame and fused with the printhead base into one part; invariants such as one body and mass balance are checked), the fit check (`check_duct.py`: overlap with the V6 parts, base, fan housing and bed), the overhang check (how much of the surface needs support at 45 degrees in the print orientation), the fluid domain, the OpenLB airflow simulation (about 6 to 8 minutes on the GPU in double precision), and the scoring. `mise run step <design>` exports the duct and the fused print part as STEP (true B-rep, checked against the meshes the simulations used). Reference numbers for this design, from `mise run design v2_fs_t35_fl05` (re-run on 2026-11-14): outer volume 9385 mm3, air volume 5626 mm3, thinnest wall 1.27 mm in the section check (1.18 mm measured in 3D), exit area 54.6 mm2, clearance to the heater block 4.8 mm, B-rep volumes of the STEP files within 0.02 % of the meshes.
+`duct/quick_v2.sh` (and `duct/pipeline.py`) run, in order: the spec check (`check_v2.py`: valid solids, the air outline inside the outer one at 41 stations, wall at least 1.2 mm, passage at least 3 mm, exit area), the mesh stage above, the boolean (`build_stock_like.py`: duct = outer shell minus air passage, posed in the fan frame and fused with the printhead base into one part; invariants such as one body and mass balance are checked), the fit check (`check_duct.py`: overlap with the V6 parts, base, fan housing and bed), the overhang check (how much of the surface needs support at 45 degrees in the print orientation), the fluid domain, the OpenLB airflow simulation (about 6 to 8 minutes on the GPU in double precision), and the scoring. `mise run step <design>` exports the duct and the fused print part as STEP (true B-rep, checked against the meshes the simulations used). Reference numbers for this design, from `mise run design v2_fs_t35_fl05` (re-run on 2026-11-16, layered builder): outer volume 9447 mm3, air volume 5658 mm3, thinnest wall 1.27 mm in the section check (1.21 mm measured in 3D), exit area 54.6 mm2, clearance to the heater block 4.6 mm, B-rep volumes of the STEP files within 0.02 % of the meshes.
+
+## Parameter layers
+
+Parameters are layered, and a layer may read only the layers above it (issue #5, rule of the owner):
+
+0. constants that nothing moves: the blower opening, the mount, the split plane, the screw holes, the nozzle tip, the heater block (`sim/blower.py`, `duct/geom/printframe.py`);
+1. the exit: position, size and aim, stored in the spec (`exit.y` is a number; `duct/place_exit.py` solves a requested clearance into it once, before the design has an id);
+2. the path from the entry to the exit;
+3. the passage along the path (sizes, contraction, `section.n`, the floor blend);
+4. the walls and the outer outline (`wall`, `exit.floor_wall`, `flange`, and later the outer rectangle, fillet and taper).
+
+When a requirement cannot be met (clearance to the heater block, tip clearance, a fold) the check fails and the designer changes an upper parameter; the builder never corrects silently. `tests/test_layers.py` perturbs every wall-layer key and demands that the mouth, the path frames and the air shell stay identical to the vertex. The design id also carries a builder revision (`BUILDER_REV` in `duct/geom/spec.py`): it is bumped when the builder changes the geometry an existing spec makes, so older results are refused as stale.
 
 ## Keeping it from changing by accident
 
-The section outline and path-layer code was split from long functions into the named steps above without moving a single vertex: three golden tests pin the behaviour (`tests/test_sections_golden.py`: 240 section outlines of 8 designs, `tests/test_frames_golden.py`: frames, lift, floor cuts, stations and the solved exit position of 10 designs, `tests/test_builder.py`: volumes, folds, floor cut, placement) and `tests/test_render_design.py` checks that every picture here can still be drawn for both path modes. A change that is supposed to move geometry regenerates the golden files with `UPDATE_GOLDEN=1` and says why in its commit message.
+The section outline and path-layer code was split from long functions into the named steps above without moving a single vertex: three golden tests pin the behaviour (`tests/test_sections_golden.py`: 210 section outlines of 7 designs, `tests/test_frames_golden.py`: frames, lift, floor cuts, stations and the solved exit position of 10 designs, `tests/test_builder.py`: volumes, folds, floor cut, placement) and `tests/test_render_design.py` checks that every picture here can still be drawn for both path modes. A change that is supposed to move geometry regenerates the golden files with `UPDATE_GOLDEN=1` and says why in its commit message.

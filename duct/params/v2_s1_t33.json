@@ -22,10 +22,8 @@
   "w": 18.111234745328574,
   "h": 3.435319424545648,
   "floor_wall": 1.3222099452551141,
-  "place": {
-   "clearance_mm": 4.9421
-  },
-  "lip_r": 0.0607
+  "lip_r": 0.0607,
+  "y": 15.07421875
  },
  "path": {
   "lead_in": 11.023077467720304,
@@ -46,8 +44,7 @@
   "side_hi": 17.95,
   "u_lo": -10.7,
   "u_hi": 10.6,
-  "smooth": false,
-  "plate_clip": true
+  "smooth": false
  },
  "splitter": {
   "count": 0,

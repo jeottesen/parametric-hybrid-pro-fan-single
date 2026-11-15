@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 os.chdir(ROOT)
 import base_v2_cq as b
 import numpy as np
+from geom import duct3d as D3
 from geom import invariants as INV
 from shapely.geometry import Polygon
 
@@ -94,23 +95,13 @@ def check(name, P, ref=None, write=True):
             msg += " | %s vs %s %+.2f %%" % (k, ref, 100 * d)
             if abs(d) > 0.005:
                 fails.append("%s volume differs from %s by %.2f %%" % (k, ref, 100 * d))
-    lr = b.lift_report(P)  # the build against the spec: where the tip clearance moved the entry or the mouth
-    if lr["entry_offset_mm"] > ENTRY_TOL:
-        fails.append(
-            "ENTRY_MOVED: the built entry section is %.2f mm from the spec's entry (limit %.2f): the tip-clearance lift moved the whole path; use path.lift floor_cut"
-            % (lr["entry_offset_mm"], ENTRY_TOL)
-        ) if P["path"].get("lift") else None
-    if lr["cut_mouth_mm"] > MOUTH_TOL:
-        fails.append(
-            "MOUTH_MOVED: the mouth floor is raised %.2f mm above the spec (limit %.2f): exit.z_center asks for a mouth under z_min_above_tip"
-            % (lr["cut_mouth_mm"], MOUTH_TOL)
-        )
-    msg += " | entry moved %.2f mm, mouth lifted %.2f / floor cut %.2f mm (cut max %.2f)" % (
-        lr["entry_offset_mm"],
-        lr["mouth_mm"],
-        lr["cut_mouth_mm"],
-        lr["cut_max_mm"],
-    )
+    if P["path"].get("mode", "legacy") == "bezier3d":  # the layers above the walls are never moved: guard the rule
+        placed = D3.built_vs_spec(P)
+        if placed["entry_offset_mm"] > ENTRY_TOL or placed["mouth_offset_mm"] > MOUTH_TOL:
+            fails.append(
+                "MOUTH_MOVED: built entry %.2f mm, mouth %.2f mm from the spec's (limits %.2f, %.2f)"
+                % (placed["entry_offset_mm"], placed["mouth_offset_mm"], ENTRY_TOL, MOUTH_TOL)
+            )
     wr = b.wall_report(P)
     strict = (
         P["path"].get("mode", "legacy") == "bezier3d" or bool(os.environ.get("STRICT_WALL"))
@@ -143,7 +134,6 @@ def check(name, P, ref=None, write=True):
                 "wall_3d": wr,
                 "fold_worst_advance_mm": float(fworst[0]),
                 "fold_violations": len(fv),
-                "tip_clearance": lr,
                 "outer_mm3": float(parts["outer"].val().Volume()),
                 "air_mm3": float(parts["air"].val().Volume()),
                 "failures": fails,

@@ -211,55 +211,36 @@ class TestSearchSpace(unittest.TestCase):
             self.assertIn(b[k], ch)
 
 
-from geom.spec import SpecError as SPEC_ERR
+class TestLayeredBuilderIdentity(unittest.TestCase):
+    """the layered builder of 2026-11-16: nothing moves the path or the mouth to keep a clearance (path.lift and flange.plate_clip are gone, the exit distance is part of the spec), and the identity says which builder made a result"""
 
-
-class TestLiftMode(unittest.TestCase):
-    def test_path_lift_values_and_identity(self):
-        import copy
-
+    def test_the_correction_keys_are_gone(self):
         from geom import spec as SPEC
 
-        P = params("v2_s1_t33")
-        Q = copy.deepcopy(P)
-        Q["path"]["lift"] = "floor_cut"
-        SPEC.validate(Q)
-        self.assertNotEqual(
-            SPEC.design_id(P),
-            SPEC.design_id(Q),
-            "a different clearance mode is a different shape: new id, new directory",
-        )
-        Q["path"]["lift"] = "local"
-        with self.assertRaises(SPEC.SpecError) as c:
-            SPEC.validate(Q)
-        self.assertEqual(c.exception.code, "MODE_INVALID")
-        L = params("v2_d0_flat")
-        L["path"]["lift"] = "floor_cut"
-        with self.assertRaises(SPEC.SpecError) as c:
-            SPEC.validate(L)
-        self.assertEqual(c.exception.code, "MODE_INVALID", "the legacy path is frozen")
+        for path in (("path", "lift"), ("flange", "plate_clip")):
+            Q = params("v2_fs_t35_fl05")
+            Q[path[0]][path[1]] = "floor_cut" if path[1] == "lift" else True
+            with self.assertRaises(SPEC.SpecError) as c:
+                SPEC.validate(Q)
+            self.assertEqual(c.exception.code, "UNKNOWN_KEY", ".".join(path))
 
-    def test_search_designs_use_the_floor_cut(self):
+    def test_no_shipped_design_asks_the_builder_to_place_its_exit(self):
+        """exit.place is a tool of the search sampler (it is resolved into exit.y before a design exists); a stored design has its exit distance"""
+        import glob
+        import json
+
+        for f in glob.glob(os.path.join(ROOT, "duct/params/*.json")):
+            self.assertNotIn("place", json.load(open(f)).get("exit", {}), os.path.basename(f))
+
+    def test_search_designs_are_inside_the_builder_surface(self):
         import search_space as SS
         from geom import duct3d as D3
         from geom import limits as LIM
 
-        self.assertTrue(
-            D3.unsupported(params("v2_d0_flat")) and D3.unsupported(params("v2_s1_t33")),
-            "the legacy path and the frozen lift are outside it",
-        )
-        self.assertEqual(D3.unsupported(params("v2_s1_t56_ll")), [])
-        with self.assertRaises(SPEC_ERR) as c:
-            D3.require_live(params("v2_s1_t33"))
-        self.assertEqual(c.exception.code, "MODE_INVALID")
+        self.assertTrue(D3.unsupported(params("v2_d0_flat")), "the legacy path is outside it")
         for seed in range(1, 40):
             P = SS.sample_spec("zs%d" % seed, SS.RandomSampler(seed))
             e = P["exit"]
-            self.assertEqual(
-                P["path"].get("lift"),
-                "floor_cut",
-                "a searched design must not be moved as a whole by the tip-clearance lift",
-            )
             self.assertEqual(P["z_min_above_tip"], LIM.BUILD_TIP_MM)
             self.assertEqual(
                 D3.unsupported(P), [], "seed %d: a searched design must lie inside the simulated builder surface" % seed
@@ -268,17 +249,28 @@ class TestLiftMode(unittest.TestCase):
             self.assertGreaterEqual(
                 e["z_center"] - e["h"] / 2 - e["floor_wall"],
                 LIM.BUILD_TIP_MM,
-                "seed %d: the mouth's underside as specified must clear the tip limit, or the builder has to move it"
+                "seed %d: the mouth's underside as specified must clear the tip limit: nothing raises it any more"
                 % seed,
             )
 
     def test_reference_designs_keep_their_ids(self):
-        from geom import (
-            spec as SPEC,
-        )  # stored results are filed under these: the frozen lift must stay the default for specs without path.lift
+        from geom import spec as SPEC
 
-        for n, i in (("v2_s1_t33", "78a5573fdc5b"), ("v2_fs_t35_fl05", "afcddae14c12"), ("v2_fs_t35", "3166ef49c42f")):
+        # builder revision 2: stored results are filed under these
+        for n, i in (("v2_s1_t33", "11a68b507ca0"), ("v2_fs_t35_fl05", "d7c6d6716fe9"), ("v2_fs_t35", "7fe31f6e18d6")):
             self.assertEqual(SPEC.design_id(params(n)), i, n)
+
+    def test_the_identity_includes_the_builder_revision(self):
+        from geom import spec as SPEC
+
+        P = params("v2_fs_t35_fl05")
+        before = SPEC.design_id(P)
+        saved = SPEC.BUILDER_REV
+        SPEC.BUILDER_REV = saved + 1
+        try:
+            self.assertNotEqual(before, SPEC.design_id(P), "a result of an older builder must not match the new id")
+        finally:
+            SPEC.BUILDER_REV = saved
 
 
 if __name__ == "__main__":

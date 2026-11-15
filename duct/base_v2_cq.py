@@ -106,9 +106,7 @@ def size_at(P, t, w0, h0):
 def cut_at(P, t):
     """path.floor_blend (bezier3d): how far (mm, along u) the passage floor is raised above the floor the centre-line sweep gives, so that the floor follows a straight line from the first to the last floor point instead of bowing down while the section is still tall.
     0 = unchanged (d0 and every earlier design); the roof is never touched. The cut is smoothed and zero at both ends."""
-    if P["path"].get("mode", "legacy") != "bezier3d" or not (
-        P["path"].get("floor_blend") or P["path"].get("lift") == "floor_cut"
-    ):
+    if P["path"].get("mode", "legacy") != "bezier3d" or not P["path"].get("floor_blend"):
         return 0.0
     ts_, H, Nf, Sd, Us = _frames3d(P)
     return float(np.interp(t, ts_, _cache[_key(P, "cut")]))
@@ -210,15 +208,8 @@ def _curve(P):
 
 
 def _half_width(P, t, w0):
-    """half width of the widest outline at t: the flange rectangle near the entry, blending to the passage plus walls (same blend as section_pts)"""
-    Fl = P.get("flange")
-    w, h = size_raw(P, t, w0, 0.0)
-    tp, tm, ts = walls_at(P, t)
-    tight = w / 2 + ts
-    if not Fl:
-        return tight
-    u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
-    return (1 - u_) * max(abs(Fl["side_lo"]), abs(Fl["side_hi"])) + u_ * tight
+    """half width of the passage at t (the yaw-rate limit of the frames reads only the passage: no wall, no flange; a fold of the outer outline is a check, not a reason to bend the path)"""
+    return size_raw(P, t, w0, 0.0)[0] / 2
 
 
 def _frames_from(T, ds, wh, kappa):
@@ -245,113 +236,9 @@ def _frames_from(T, ds, wh, kappa):
     return Nf, np.cross(U, Nf), U
 
 
-LIFT_ENTRY_MM, LIFT_TOL = (
-    3.0,
-    0.02,
-)  # path.lift floor_cut: the cut rises from zero over the first 3 mm of the path; a section may end up to 0.02 mm under z_min_above_tip
-
-
-@dataclass(frozen=True)
-class _Stations:
-    """The path sampled at stations: parameters ts, centres H, the section size and wall thicknesses at each, the half width of the widest outline, and the yaw-rate limit of the frames"""
-
-    ts: Any
-    H: Any
-    sizes: list[tuple[float, float]]
-    walls: list[tuple[float, float, float]]
-    half_widths: Any
-    kappa: float
-
-
-def _lowest_corner(g, Hl, Us, Sd, cut):
-    """lowest corner of every outer section (z above the tip), for centres Hl, up vectors Us, sides Sd and floor cut per station"""
-    out = np.empty(len(g.ts))
-    for i in range(len(g.ts)):
-        w, h = g.sizes[i]
-        tp, tm, tsd = g.walls[i]
-        a = w / 2 + tsd
-        bb = (h / 2 + tp - cut[i], h / 2 + tm)
-        out[i] = min((Hl[i] + Sd[i] * sa + Us[i] * ub)[2] for sa in (-a, a) for ub in (-bb[1], bb[0]))
-    return out
-
-
-def _required_z(P, H):
-    """height above the tip every section must reach, per station (z_min_above_tip, rising upstream of the exit with floor_ramp); None without z_min_above_tip"""
-    zmin = P.get("z_min_above_tip")
-    if zmin is None:
-        return None
-    fr = P.get("floor_ramp")
-    ye = P["exit"]["y"]
-    rise = (
-        math.tan(math.radians(fr.get("deg", 0.0))) * np.maximum(0.0, H[:, 1] - ye - fr.get("hold", 0.0)) if fr else 0.0
-    )
-    return zmin + rise
-
-
-def _lift_filter(H):
-    """(sigma, mean station spacing, window) of the smooth upper envelope used for the lift and the floor cut: the window is at least 3 sigma, which keeps the envelope above the need"""
-    sig = 3.0
-    ds0 = np.linalg.norm(np.diff(H, axis=0), axis=1).mean()
-    return sig, ds0, int(3 * sig / ds0) | 1
-
-
-def _envelope(need, filt):
-    """smooth upper envelope of `need`"""
-    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-
-    sig, ds0, win = filt
-    return gaussian_filter1d(maximum_filter1d(need, win), sig / ds0, mode="nearest")
-
-
-def _lifted(H, lift):
-    """the path raised by `lift` (mm per station) and its unit tangents"""
-    Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]
-    Tl = np.gradient(Hl, axis=0)
-    Tl /= np.linalg.norm(Tl, axis=1)[:, None]
-    return Hl, Tl
-
-
-def _whole_path_lift(P, g, zreq):
-    """FROZEN whole-path lift (designs built before 2026-11-10 keep their shape and id): each of five passes filters the previous pass's SMOOTHED lift again, so the raised stretch widens by about 4.5 mm per pass and after five
-    passes covers the whole path: the entry and the mouth move up with it, by up to 1.5 mm (external review 2026-11-10). Returns the lift per station."""
-    filt = _lift_filter(g.H)
-    lift = np.zeros(len(g.ts))
-    for _it in range(5):
-        Hl, Tl = _lifted(g.H, lift)
-        Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), g.half_widths, g.kappa)
-        minz = _lowest_corner(g, Hl, Us, Sd, _floor_cut(P, Hl, Us, g.sizes, g.ts))
-        lift = _envelope(lift + np.maximum(0.0, zreq - minz), filt)
-    return lift
-
-
-def _floor_cut_raise(g, frames, cut, zreq):
-    """path.lift "floor_cut": the path is NOT moved. Where a section would come under z_min_above_tip its floor is raised by the shortfall (the roof stays, as path.floor_blend does), so the entry stays on the blower and the path
-    keeps its tangents (a local lift of the path folds the flange stations). `frames` = (centres, sides, ups) of the path. Returns the extra floor cut per station."""
-    Hl, Sd, Us = frames
-    filt = _lift_filter(g.H)
-    hh = np.array([q[1] for q in g.sizes])
-    uh = np.maximum(-Us[:, 2], 0.3)
-    arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(g.H, axis=0), axis=1))])
-    x_ = np.clip(arc / LIFT_ENTRY_MM, 0.0, 1.0)
-    ramp = x_ * x_ * (3 - 2 * x_)
-    ccut = np.zeros(len(g.ts))
-    for _it in range(3):
-        short = np.maximum(0.0, zreq - _lowest_corner(g, Hl, Us, Sd, cut + ccut))
-        if short.max() <= LIFT_TOL / 2:
-            break
-        ccut = np.minimum(_envelope(ccut + 1.02 * short / uh, filt) * ramp, 0.6 * hh - cut)
-    short = float(np.max(np.maximum(0.0, zreq - _lowest_corner(g, Hl, Us, Sd, cut + ccut))))
-    if short > LIFT_TOL:
-        raise ValueError(
-            "LIFT: a section stays %.2f mm under z_min_above_tip after the floor cut (the shortfall lies within %.0f mm of the entry, where the cut is held at zero, or needs more than 60 %% of the passage height)"
-            % (short, LIFT_ENTRY_MM)
-        )
-    return ccut
-
-
 def _frames3d(P, N=800):
-    """bezier3d path layer: analytic curve, tip-clearance lift applied to the CURVE as a smooth envelope (iterated so the frames are those of the lifted curve; no per-station shifts, no kinks), frames from _frames_from.
-    Returns (ts, centres, normals, sides, ups)."""
+    """bezier3d path layer: the analytic curve from the entry to the exit, never moved (no lift, no tip-clearance correction: the tip clearance is a check on the outer shell), frames from _frames_from; also caches the floor cut of path.floor_blend,
+    which depends on the passage only. Returns (ts, centres, normals, sides, ups)."""
     k = _key(P, "frames")
     if k in _cache:
         return _cache[k]
@@ -359,55 +246,20 @@ def _frames3d(P, N=800):
     ts = np.linspace(0, 1, N)
     H = np.array([f(t)[0] for t in ts])
     _, _, w0, h0 = _entry(P)
-    g = _Stations(
-        ts=ts,
-        H=H,
-        sizes=[size_raw(P, t, w0, h0) for t in ts],
-        walls=[walls_at(P, t) for t in ts],
-        half_widths=np.array([_half_width(P, t, w0) for t in ts]),
-        kappa=P["path"].get("yaw_rate_k", 0.08),
+    half_widths = np.array([_half_width(P, t, w0) for t in ts])
+    sizes = [size_raw(P, t, w0, h0) for t in ts]
+    tangents = np.gradient(H, axis=0)
+    tangents /= np.linalg.norm(tangents, axis=1)[:, None]
+    Nf, Sd, Us = _frames_from(
+        tangents, np.linalg.norm(np.diff(H, axis=0), axis=1), half_widths, P["path"].get("yaw_rate_k", 0.08)
     )
-    zreq = _required_z(P, H)
-    cut_mode = P["path"].get("lift") == "floor_cut"
-    lift = _whole_path_lift(P, g, zreq) if zreq is not None and not cut_mode else np.zeros(N)
-    Hl, Tl = _lifted(H, lift)
-    Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), g.half_widths, g.kappa)
-    cut = _floor_cut(P, Hl, Us, g.sizes, ts)
-    ccut = _floor_cut_raise(g, (Hl, Sd, Us), cut, zreq) if zreq is not None and cut_mode else np.zeros(N)
-    _cache[_key(P, "cut")] = cut + ccut
-    _cache[_key(P, "lift")] = lift
-    _cache[_key(P, "ccut")] = ccut
-    _cache[k] = (ts, Hl, Nf, Sd, Us)
+    _cache[_key(P, "cut")] = _floor_cut(P, H, Us, sizes, ts)
+    _cache[k] = (ts, H, Nf, Sd, Us)
     return _cache[k]
 
 
-def lift_report(P):
-    """what the tip clearance did to the build (bezier3d): {"entry_mm", "mouth_mm", "max_mm": lift of the path, "entry_offset_mm": distance of the built entry section's centre from the spec's entry, "cut_max_mm", "cut_mouth_mm": floor raised by path.lift floor_cut}.
-    With path.lift "floor_cut" the path is not lifted (all lift values zero) and the mouth floor is raised only by its own shortfall; the frozen whole-path lift raised both ends by up to 1.5 mm, which pushed the duct into the blower's spout and made exit.z_center not the real mouth height."""
-    if prm(P)["mode"] == "legacy":
-        return {
-            "entry_mm": 0.0,
-            "mouth_mm": 0.0,
-            "max_mm": 0.0,
-            "entry_offset_mm": 0.0,
-            "cut_max_mm": 0.0,
-            "cut_mouth_mm": 0.0,
-        }
-    _frames3d(P)
-    l = _cache[_key(P, "lift")]
-    c = _cache[_key(P, "ccut")]
-    return {
-        "entry_mm": float(l[0]),
-        "mouth_mm": float(l[-1]),
-        "max_mm": float(l.max()),
-        "entry_offset_mm": float(np.linalg.norm(frame_at(P, 0.0)[0] - _entry(P)[0])),
-        "cut_max_mm": float(c.max()),
-        "cut_mouth_mm": float(c[-1]),
-    }
-
-
 def frame_at(P, t):
-    """centre (nozzle frame), flow n, side, u at t (lifted so every section stays z_min_above_tip above the tip), (w0, h0)"""
+    """centre (nozzle frame), flow n, side, u at t (the path as specified; legacy mode keeps its frozen per-station tip lift), (w0, h0)"""
     pr = prm(P)
     if pr["mode"] == "legacy":
         c0, n0, w0, h0 = _entry(P)
@@ -679,21 +531,6 @@ def _level_floor(P, t, O, c, side, u, idx=(1, 2)):
     return O
 
 
-def _plate_min():
-    """lowest print-frame coordinate of the fixed base (the plate the part rests on): the same number as _bed_s"""
-    return _bed_s()
-
-
-def _plate_clip(P, pts):
-    """flange.plate_clip: a section whose outline would reach below the base plate in the print frame is moved up along print-up by the overrun, as a whole (rigid: the section and the flange face stay planar). The flange edge of trial 35 overruns the plate by 0.13 mm; its whole-path
-    tip-clearance lift (1.5 mm) used to hide that. Off by default (earlier designs keep their geometry)."""
-    if not (P.get("flange") or {}).get("plate_clip"):
-        return pts
-    Q = np.asarray(pts, float)
-    d = max(0.0, _plate_min() - float(((Q + NOZ) @ UP).min()))
-    return pts if d <= 0 else [q + UP * d for q in Q]
-
-
 @dataclass(frozen=True)
 class _Section:
     """What the outline of one section is made from: its frame (c, side, u), half sizes, wall thicknesses (floor, roof, side), the flange (None without one) with its blend factor, and the roof."""
@@ -743,7 +580,7 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
         O = _superellipse_outline(s, nse, grow, air_grow)
     else:
         O = _hexagon_outline(s, grow, air_grow, pr["nf"])
-    return _plate_clip(P, [s.c + s.side * p[0] + s.u * p[1] for p in O])
+    return [s.c + s.side * p[0] + s.u * p[1] for p in O]
 
 
 def _hexagon_outline(s, grow, air_grow, nf):
@@ -856,13 +693,13 @@ def wire(pts):
     return cq.Wire.makePolygon([cq.Vector(*(p + NOZ)) for p in pts], close=True)
 
 
-def station_ts(P):
-    """loft stations along the path. legacy: uniform in t plus the flange stations (frozen: reproduces d0). bezier3d: uniform in ARC LENGTH (n_stations of them, so a tight bend is not under-sampled where the path is slow in t),
-    plus the flange stations, with any arc station closer than MIN_GAP mm of path to a flange station (or to t=0 / t=1) dropped, so there are no near-duplicate stations."""
+def station_ts(P, outer=True):
+    """loft stations along the path. legacy: uniform in t plus (outer) the flange stations (frozen: reproduces d0). bezier3d: uniform in ARC LENGTH (n_stations of them, so a tight bend is not under-sampled where the path is slow in t); the outer loft adds the flange stations,
+    and an arc station closer than MIN_GAP mm of path to a mandatory station (t = 0, t = 1 and, for the outer loft, the flange stations) is dropped, so there are no near-duplicate stations. The air loft (outer=False) never sees the flange."""
     pr = prm(P)
     n = P["n_stations"]
     Fl = P.get("flange")
-    fl = sorted(set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist())) if Fl else []
+    fl = sorted(set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist())) if Fl and outer else []
     if pr["mode"] == "legacy":
         return sorted(set(np.linspace(0, 1, n).tolist()) | set(fl))
     ts_, H, Nf, Sd, Us = _frames3d(P)
@@ -878,7 +715,7 @@ def station_specs(P):
     """The stations of the two lofts, in loft order, as (t, section_pts kwargs): (outer, air). build() lofts exactly these; duct/geom/invariants.py checks exactly these (fold predictor)."""
     pr = prm(P)
     to = station_ts(P)
-    ts = np.linspace(0, 1, P["n_stations"]).tolist() if pr["mode"] == "legacy" else to
+    ts = np.linspace(0, 1, P["n_stations"]).tolist() if pr["mode"] == "legacy" else station_ts(P, outer=False)
     ov = P.get("overlap", 0.0)  # legacy: the air loft keeps its plain uniform stations (frozen, reproduces d0 exactly)
     outer = ([(0.0, dict(grow=True, ext=-ov))] if ov else []) + [(t, dict(grow=True)) for t in to]
     lip = pr["lip"]

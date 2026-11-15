@@ -83,36 +83,44 @@ class TestPipeline(unittest.TestCase):
         self.assertTrue("FOLD" in text or "FAILED at check" in text, text[-400:])
 
     def test_fold_free_bezier3d_design_passes_all_invariants(self):
-        r = run_geometry("v2_cmb_c20x_ll")
+        r = run_geometry("v2_fs_t35_fl05")
         self.assertEqual(r.returncode, 0, r.stdout[-400:] + r.stderr[-400:])
-        inv = jload(D("v2_cmb_c20x_ll") + "/invariants.json")
-        fit = jload(D("v2_cmb_c20x_ll") + "/fit.json")
+        inv = jload(D("v2_fs_t35_fl05") + "/invariants.json")
+        fit = jload(D("v2_fs_t35_fl05") + "/fit.json")
         self.assertEqual(fit["violations"], [])
         self.assertLess(
             fit["overlaps_mm3"]["fan_housing"], 0.5, "built as specified the duct starts where the blower's spout ends"
         )
-        self.assertGreaterEqual(fit["lowest_above_tip_mm"], 0.9, "built to the 0.9 mm tip limit")
         self.assertEqual(fit["limits"]["tip_min_mm"], 0.9)
-        ck = jload(D("v2_cmb_c20x_ll") + "/check.json")["tip_clearance"]
-        self.assertEqual(ck["entry_offset_mm"], 0.0)
-        self.assertLess(ck["cut_mouth_mm"], 0.15)
+        self.assertGreaterEqual(
+            fit["lowest_above_tip_mm"], 0.9, "nothing is lifted to clear the tip: the reference clears it as specified"
+        )
         self.assertEqual(inv["violations"], [])
         self.assertGreater(inv["metrics"]["overlap_mm3"], 5.0, "the fold used to give a negative overlap here")
         self.assertLess(inv["metrics"]["duct_mm3"], 5000)
 
     def test_duct_pushed_into_the_blower_is_a_clash(self):
-        # c20x without path.lift: the frozen whole-path lift raises its entry 1.3 mm into the blower's spout (114 mm3). The fan housing was missing from the clash list, so this passed until 2026-11-10
-        r = run_geometry("v2_cmb_c20x", **OLD_TIP)
-        self.assertNotEqual(r.returncode, 0, "a duct that overlaps the blower housing must stop the run")
-        self.assertIn("clash", r.stdout)
-        fit = jload(D("v2_cmb_c20x") + "/fit.json")
-        self.assertIn("CLASH:fan_housing", fit["violations"])
-        self.assertGreater(fit["overlaps_mm3"]["fan_housing"], 50.0)
-        self.assertEqual(
-            jload(D("v2_cmb_c20x") + "/stage_fit.json")["status"],
-            "reject",
-            "the stage record carries the verdict (it used to say ok whatever the limits said)",
-        )
+        # the reference design with its entry plane 1.3 mm inside the blower's spout (what the frozen whole-path lift of the old builder did to c20x by accident): the fan housing overlaps (132 mm3 here). The fan housing was missing from the clash list, so this passed until 2026-11-10
+        spec = params("v2_fs_t35_fl05")
+        spec["name"] = "zz_clash"
+        spec["entry"]["y"] += 1.3
+        path = os.path.join(ROOT, "duct/params/zz_clash.json")
+        with open(path, "w") as f:
+            json.dump(spec, f)
+        try:
+            r = run_geometry("zz_clash")
+            self.assertNotEqual(r.returncode, 0, "a duct that overlaps the blower housing must stop the run")
+            self.assertIn("clash", r.stdout)
+            fit = jload(D("zz_clash") + "/fit.json")
+            self.assertIn("CLASH:fan_housing", fit["violations"])
+            self.assertGreater(fit["overlaps_mm3"]["fan_housing"], 50.0)
+            self.assertEqual(
+                jload(D("zz_clash") + "/stage_fit.json")["status"],
+                "reject",
+                "the stage record carries the verdict (it used to say ok whatever the limits said)",
+            )
+        finally:
+            os.remove(path)
 
     def test_design_under_the_tip_limit_is_stopped(self):
         r = run_geometry("v2_d0_flat")

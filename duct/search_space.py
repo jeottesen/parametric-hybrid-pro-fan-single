@@ -112,13 +112,9 @@ def build_spec(name, v, c, base=None):
         shrink_exp=v["shrink_exp"],
         aim={"elev": v["aim_elev"], "az": 0},
         floor_blend=round(v["floor_blend"], 4),
-        lift="floor_cut",
-    )  # tip clearance by raising the floor where it is short: the path, the entry and the mouth stay where the spec puts them (the frozen whole-path lift moved the whole duct by up to 1.5 mm)
+    )  # nothing moves the path to keep the tip clearance: it is a check on the outer shell (fit stage)
     P["flange"] = {k: x for k, x in P["flange"].items() if k not in ("ears",)}
     P["flange"]["smooth"] = c["flange_smooth"]
-    P["flange"]["plate_clip"] = (
-        True  # the flange edge may not reach below the base plate (it overran by 0.13 mm once the whole-path lift stopped hiding it)
-    )
     if c["flange"] == "ears":
         P["flange"]["ears"] = {"height": 7.6, "side_lo": -25.15, "side_hi": 17.95}
     S = {"r_floor": P.get("section", {}).get("r_floor", 0.0)}
