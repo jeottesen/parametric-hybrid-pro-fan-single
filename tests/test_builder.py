@@ -37,6 +37,18 @@ class TestBuilder(unittest.TestCase):
         self.assertAlmostEqual(o, 12197, delta=0.005 * 12197)
         self.assertAlmostEqual(a, 7939, delta=0.005 * 7939)  # golden
 
+    def test_outer_wall_keys_do_not_move_the_air_passage(self):
+        """Issue #5: a key of the spec's outer_wall object may change the outer shell but never the air shell, because the design id (and with it the stored airflow result) ignores it. Every key in the schema is tried with its
+        sample value; the air shell vertices must be identical to the build without it. (No key exists yet: the test is the gate each one has to pass.)"""
+        from geom.spec import OUTER_WALL_SAMPLES
+
+        P = self.b.resolve_placement(params("v2_fs_t35_fl05"))
+        reference = self.b.build(P)["air"].val().Volume()
+        for key, sample in OUTER_WALL_SAMPLES.items():
+            Q = copy.deepcopy(P)
+            Q["outer_wall"] = {key: sample}
+            self.assertEqual(self.b.build(Q)["air"].val().Volume(), reference, key)
+
     def test_reference_design_fl05_golden(self):
         """The reference design of the airflow work (v2_fs_t35_fl05), numbers taken from `mise run design` on 2026-11-14: a change to the builder that moves any of them has to say so (and the stored simulation of fl05 is then no longer
         of this geometry). Volumes from the CadQuery solids, exit area from the exit outline, the 3D wall from `wall_report`, the exit distance and block clearance from the placement solve."""

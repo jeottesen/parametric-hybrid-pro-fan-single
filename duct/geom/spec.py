@@ -17,8 +17,15 @@ class SpecError(Exception):
         self.message = message
 
 
+# outer_wall: parameters of the outer wall that must NOT change the air passage (issue #5). They are left out of design_id, so a wall-only redesign keeps the id and the stored airflow result of its passage.
+# A key may be added to SCHEMA["outer_wall"] only together with a sample value in OUTER_WALL_SAMPLES: tests/test_builder.py builds the air shell with and without it and fails if one vertex moves. The keys
+# wall, wall_profile, exit.floor_wall and flange.* are NOT outer_wall keys (2026-11-15, fl05): they feed the frames (the yaw-rate limit uses the outline half width) and the station positions, so changing them moves the
+# air shell by up to 0.5 mm; moving them here needs the builder to stop reading them for the passage first.
+OUTER_WALL_SAMPLES = {}
+
 # allowed keys, nested; None = leaf, a dict = sub-object, "*" = free-form list/value
 SCHEMA = {
+    "outer_wall": {},
     "name": None,
     "builder": None,
     "note": None,
@@ -226,9 +233,12 @@ def _canon(x):
     return x
 
 
+ID_EXCLUDED = ("name", "note", "outer_wall")  # top-level keys that are not part of the identity
+
+
 def design_id(P):
-    """geometry identity: sha1 of the canonical spec without name / note, first 12 hex digits"""
+    """identity of the passage: sha1 of the canonical spec without name, note and outer_wall, first 12 hex digits"""
     return hashlib.sha1(
-        json.dumps(_canon({k: v for k, v in P.items() if k not in ("name", "note")}), sort_keys=True).encode(),
+        json.dumps(_canon({k: v for k, v in P.items() if k not in ID_EXCLUDED}), sort_keys=True).encode(),
         usedforsecurity=False,
     ).hexdigest()[:12]

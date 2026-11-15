@@ -119,6 +119,21 @@ class TestSpec(unittest.TestCase):
             S.validate(P)
         self.assertEqual(c.exception.code, "RANGE")
 
+    def test_outer_wall_is_not_part_of_the_identity(self):
+        """outer_wall keys (issue #5) never change the id; nothing is allowed inside it until the key has a sample value for the air-shell test; an unknown key inside it is refused"""
+        P = params("v2_cmb_c20x")
+        Q = copy.deepcopy(P)
+        Q["outer_wall"] = {}
+        S.validate(Q)
+        self.assertEqual(S.design_id(P), S.design_id(Q))
+        self.assertEqual(
+            set(S.SCHEMA["outer_wall"]), set(S.OUTER_WALL_SAMPLES), "every outer_wall key needs a sample value"
+        )
+        Q["outer_wall"] = {"nonsense": 1}
+        with self.assertRaises(S.SpecError) as c:
+            S.validate(Q)
+        self.assertEqual(c.exception.code, "UNKNOWN_KEY")
+
     def test_design_id_identity(self):
         P = params("v2_cmb_c20x")
         a = S.design_id(P)
