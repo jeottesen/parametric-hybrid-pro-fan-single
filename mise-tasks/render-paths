@@ -1,0 +1,8 @@
+#!/bin/bash
+#MISE description="Pictures of the path study: the Bezier path, every path the space draws, folded against fold-free paths"
+#USAGE arg "<census>" help="census.json made by: python3 -I duct/path_study.py census <first seed> <count> <out.json> (run through scripts/py)"
+#USAGE flag "--out <dir>" help="folder for the pictures (inside the workspace)"
+#USAGE flag "--docs" help="write into docs/images/paths (committed)"
+#USAGE long_about "A minute, no simulation. The census draws designs from the search space exactly as drawn (no repair) and runs the exact fold test on each: 4000 designs take about 12 minutes."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/render_paths.py "$usage_census" ${usage_out:+--out "$usage_out"} ${usage_docs:+--docs}
