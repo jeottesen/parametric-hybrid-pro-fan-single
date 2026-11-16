@@ -1,6 +1,7 @@
 """What shapes can the mouth take, and where does the builder stop? (issue #21, stage 2 of the parameter analysis #20)
 
     scripts/py -I duct/mouth_study.py scan <out.json> [--anchor centre] [--reference <design>]  build the fl05 passage with a grid of mouth sizes and exponents; per cell: the geometry gates and where a fold is
+    scripts/py -I duct/mouth_study.py angles <out.json> [--reference <design>]  every aim elevation and azimuth: passage fold, exterior-only fold, ok
     scripts/py -I duct/mouth_study.py corners                 the superellipse corner against the printer resolution (numbers only)
 
 The mouth is a superellipse |x/a|^n + |y/b|^n = 1 of width w = 2a and height h = 2b (exit.w, exit.h, section.n); the same exponent n shapes every section of the passage, the entry included. Everything else is fl05's (the path, the
@@ -24,6 +25,10 @@ REFERENCE = "v2_fs_t35_fl05"
 WIDTHS_MM = (4.0, 6.0, 8.0, 10.0, 14.0, 18.0, 22.0, 26.0, 30.0)
 HEIGHTS_MM = (3.0, 4.0, 5.0, 7.0, 9.0, 12.0)
 EXPONENTS = (2.0, 2.5, 3.76, 6.0, 10.0, 20.0, 50.0)
+AIM_ELEVATIONS_DEGREES = tuple(float(e) for e in range(-5, 61, 5))  # below horizontal, the spec allows -5 to 45
+AIM_AZIMUTHS_DEGREES = tuple(
+    float(a) for a in range(-180, 181, 30)
+)  # 0 = toward -y, away from the blower; positive toward +x
 PRINT_RESOLUTION_MM = 0.2  # how far a printed corner may stay from the sharp rectangle: half a 0.4 mm nozzle line
 CURVE_POINTS = 48  # superellipse(): points per outline (base_v2_cq.superellipse)
 
@@ -108,6 +113,20 @@ def scan(out: Path, anchor: str = "bottom", reference_name: str = REFERENCE) -> 
     out.write_text(json.dumps(rows, indent=1))
 
 
+def scan_angles(out: Path, reference_name: str = REFERENCE) -> None:
+    """every aim (elevation, azimuth) of `reference_name`'s path, the exit point and the rest unchanged: where the passage folds and where only the exterior does"""
+    reference = json.loads((ROOT / "duct" / "params" / f"{reference_name}.json").read_text())
+    rows = []
+    for elevation in AIM_ELEVATIONS_DEGREES:
+        for azimuth in AIM_AZIMUTHS_DEGREES:
+            spec = copy.deepcopy(reference)
+            spec["path"]["aim"] = {"elev": elevation, "az": azimuth}
+            cell = classify_cell(spec)
+            rows.append({"elev": elevation, "az": azimuth, "reference": reference_name, **cell})
+            print(elevation, azimuth, cell["status"], flush=True)
+    out.write_text(json.dumps(rows, indent=1))
+
+
 def corners() -> None:
     print("mouth w x h (mm): exponent for a corner within", PRINT_RESOLUTION_MM, "mm of the rectangle")
     for w, h in ((16.05, 3.71), (26.0, 7.0), (14.0, 3.0), (30.0, 12.0), (6.0, 6.0)):
@@ -118,13 +137,15 @@ def corners() -> None:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=("scan", "corners"))
+    parser.add_argument("command", choices=("scan", "angles", "corners"))
     parser.add_argument("out", type=Path, nargs="?")
     parser.add_argument("--anchor", choices=("bottom", "centre"), default="bottom")
     parser.add_argument("--reference", default=REFERENCE, help="the design the mouth is changed on")
     args = parser.parse_args(argv)
     if args.command == "scan":
         scan(args.out, args.anchor, args.reference)
+    elif args.command == "angles":
+        scan_angles(args.out, args.reference)
     else:
         corners()
     return 0

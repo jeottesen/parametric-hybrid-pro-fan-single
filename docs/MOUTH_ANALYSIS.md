@@ -202,6 +202,23 @@ fl05 (and, in the second block, the entry-rectangle design) with `section.n` cha
 
 ![the jet direction and centre against distance for n 2.5, 3.76 and 10, and aim 15](images/mouth/j3_jet_n_aim15.png)
 
+### 6.2 Does the rounded entry feed the internal folds? (the hypothesis behind #4's rectangle)
+
+No: the entry rectangle leaves the number of passage folds exactly as it was, and the fold margin of the passage moves by hundredths of a millimetre.
+
+The hypothesis was that the rounded corners at the entry are carried by the sections and lofts all the way to the mouth and so contribute to the internal (air loft) folds seen when the mouth size is varied. The same 324-cell scan of mouth sizes (section 3) was run on fl05 and on fl05 with the entry rectangle, bottom kept and centre kept, comparing cell by cell (`duct/mouth_study.py scan --reference`).
+
+| | passage folds | exterior-only folds | ok | air-loft fold margin, change per cell | outer-loft fold margin, change per cell |
+| --- | --- | --- | --- | --- | --- |
+| bottom kept, fl05 | 54 | 180 | 90 | | |
+| bottom kept, entry rectangle | 54 (the same 54 cells, all h = 12 mm) | 189 | 81 | -0.030 to +0.003 mm (mean absolute 0.007) | -0.038 to 0.000 mm |
+| centre kept, both | 0 | 0 | 324 | 0.000 (every cell 0.300 mm) | -0.031 to -0.003 mm |
+
+- **Internal folds:** all 54 passage folds are the 12 mm mouths with the bottom kept (P3 8 mm above the tip, a steeper path), in both versions; their margin is -0.23 to -0.10 mm in fl05 and moves by at most 0.03 mm. With P3 held, the air-loft margin is the same 0.300 mm in every cell of both versions: the entry shape does not enter it at all.
+- **Exterior folds:** the entry rectangle makes things slightly worse, not better: nine cells turn from ok to exterior-only fold (h = 4 mm at exponents of 6 and above), because the outer shell now starts square and has to blend into the flange.
+- **Why the corners do not travel:** the air loft fold test compares each outline vertex's advance along the flow from station to station; rounding the entry changes the outline at the first stations only, and the stations that decide the fold in the mouth scan are the ones near the flange and the mouth (t 0.08 to 0.26, and the last). What does fold the passage is the path's geometry (how high P3 is, how steeply the path must climb), which the sections do not set.
+- **Where the entry shape could still matter:** the exterior (a square entry makes it a little worse) and the exit-to-entry coupling through one exponent n, which stays untested for the passage alone.
+
 ## 7. What the opening needs parameter-wise, and where the parameters fall short
 
 Five changes would let the search reach any mouth from a small circle to a large rectangle, in the order the layers need them (constants > exit > path > passage > walls).
@@ -219,3 +236,31 @@ Five changes would let the search reach any mouth from a small circle to a large
 **The entry (#4).** The inlet superellipse does not choke fl05: the true rectangle leaves duct flow and score where they were (section 6). What restricts the flow is the throat, the mouth (section 6.1). If the inlet is to be nailed down first, the evidence says the mouth area is the thing to fix first, and the entry rectangle can stay optional.
 
 **Open:** the effect of the mouth's centre height and x position on the cooling at fixed PX; a finer grid test of the entry rectangle (a cropped window); and the exterior as an offset shell, after which the distance limit of 16.8 mm (fold) and the folds at aim 25 and 30 degrees should be retested.
+
+## 8. How far the aim can turn in every direction before the loft folds
+
+The aim can turn freely toward the side the nozzle is on and not at all back toward the blower: with fl05's walls the exterior limits it to 20 degrees straight ahead and 35 degrees to the +x side, and the passage itself only folds once the aim points back toward the blower.
+
+fl05's passage with the aim (`path.aim.elev`, `path.aim.az`) set to every combination of 13 azimuths (-180 to 180 degrees in 30 degree steps; 0 = away from the blower, -y; positive toward +x) and 14 elevations (-5 to 60 degrees below horizontal; the spec allows -5 to 45, the rest is rejected). The exit point, the path handles, the mouth and the walls stay fl05's; each cell uses the same gates as section 3 and keeps the passage fold (air loft) apart from the exterior fold (outer loft). The three constructions are fl05 (flange blend), fl05 with the entry rectangle, and fl05 with the offset exterior (`exterior.mode offset`: the air shell grown by the wall, no flange).
+
+![the aim turned in every direction: ok, exterior-only fold, passage fold, other, for the flange exterior, the entry rectangle and the offset exterior](images/mouth/m4_angle_maps.png)
+
+Highest aim elevation that builds (all lower elevations down to -5 build too, unless said), by azimuth, in degrees:
+
+| azimuth | fl05 (flange) | with the entry rectangle | offset exterior | what stops the rest |
+| --- | --- | --- | --- | --- |
+| 0 (away from the blower) | 20 | 20 | 30 | exterior |
+| +30 | 30 | 30 | 40 | exterior |
+| +60 | 35 | 35 | 45 (the spec limit) | exterior |
+| +90 (toward +x) | 35 | 30 | 45 (the spec limit) | exterior |
+| -30 | 10 | 5 | 20 | exterior |
+| -60 | 0 | -5 | 10 | exterior |
+| -90 (toward -x) | none | none | 10 | exterior |
+| -120 | none | none | none | exterior, and above 30 degrees the builder refuses the path (within 11 to 17 degrees of vertical, the level-floor frame is ill-defined) |
+| +120 | none | none | none | exterior; the passage folds at elevations of 0 and below |
+| +150, +180, -150, -180 | none | none | none | the passage folds at 9 to 10 of 11 elevations (the aim points back at the blower) |
+
+- **Passage folds only in the back half:** all 37 passage folds in each construction are at azimuths of 120 degrees and beyond (toward the blower); in the front half-plane (-90 to +90) the air loft never folds at any elevation up to 45. So the limits the aim has in front of the nozzle are limits of the exterior, not of the passage.
+- **The exterior sets everything else.** The flange blend limits the elevation at 0 degrees azimuth to 20 degrees. The offset exterior, which has no blend, gains 10 degrees there and at +30, 10 at +60 and +90 (up to the spec's 45) and opens the whole -90 side up to 10 degrees. Beyond that the offset exterior still folds on the inside of tight bends (aim 35 and 40 at 0 degrees): the passage bend is tighter than the wall thickness there.
+- **The entry rectangle costs a little:** 35 cells build against 38 for fl05 (the cells at az +90 elevation 35, -30 elevation 10 and a few at -60), never a passage fold more or less.
+- The other cells in the polar maps (purple) are the builder refusing the path near vertical, and the wall check failing at one to three cells.

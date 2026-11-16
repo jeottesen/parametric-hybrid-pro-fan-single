@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REFERENCE = "v2_fs_t35_fl05"
 EXIT_Y_MM = (11.0, 12.5, 13.0, 13.5, 15.4, 16.0, 16.8, 17.5, 19.0, 21.0)
-AIM_ELEV_DEGREES = (10.0, 15.0, 25.0, 30.0)
+AIM_ELEV_DEGREES = (10.0, 15.0, 25.0, 30.0, 35.0, 40.0)
 # a shallower aim lowers the underside of the passage, so the mouth is raised by this much to keep the duct above the tip-clearance limit (measured on the first build: lowest point 0.77 mm at aim 10, 0.83 mm at aim 15, limit 0.9)
 AIM_LIFT_MM = {10.0: 0.2, 15.0: 0.15}
 SECTION_N = (2.5, 6.0, 10.0)

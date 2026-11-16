@@ -550,8 +550,14 @@ class _Section:
     flat_top: float
 
 
+def offset_exterior(P):
+    """exterior.mode "offset": the outer shell is the air shell grown by the wall everywhere, with no flange blend (a part of the exterior that touches no air; the flange blend is where the exterior folds). Default: the flange"""
+    return P.get("exterior", {}).get("mode", "flange") == "offset"
+
+
 def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     """closed outline of the section at t as 3D points (nozzle frame + NOZ applied by the caller)"""
+    flange = flange and not offset_exterior(P)
     pr = prm(P)
     c, n, side, u, (w0, h0) = frame_at(P, t)
     w, h = size_at(P, t, w0, h0)
@@ -714,7 +720,11 @@ def station_ts(P, outer=True):
     pr = prm(P)
     n = P["n_stations"]
     Fl = P.get("flange")
-    fl = sorted(set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist())) if Fl and outer else []
+    fl = (
+        sorted(set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist()))
+        if Fl and outer and not offset_exterior(P)
+        else []
+    )
     if pr["mode"] == "legacy":
         return sorted(set(np.linspace(0, 1, n).tolist()) | set(fl))
     ts_, H, Nf, Sd, Us = _frames3d(P)

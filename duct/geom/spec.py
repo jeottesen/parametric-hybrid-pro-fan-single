@@ -26,6 +26,7 @@ OUTER_WALL_SAMPLES = {}
 # allowed keys, nested; None = leaf, a dict = sub-object, "*" = free-form list/value
 SCHEMA = {
     "outer_wall": {},
+    "exterior": {"mode": None},
     "name": None,
     "builder": None,
     "note": None,
@@ -187,6 +188,14 @@ def validate(P, expect_name=None):
     roof = S.get("roof", {})
     if Fl.get("gusset") and mode != "bezier3d":
         raise SpecError("MODE_INVALID", "flange.gusset needs path.mode bezier3d (the legacy sweep is frozen)")
+    ext = P.get("exterior", {})
+    if ext and ext.get("mode") not in ("flange", "offset"):
+        raise SpecError(
+            "MODE_INVALID",
+            "exterior.mode must be flange (the flange blend, the default) or offset (the air shell grown by the wall: no flange)",
+        )
+    if ext.get("mode") == "offset" and mode != "bezier3d":
+        raise SpecError("MODE_INVALID", "exterior.mode offset needs path.mode bezier3d")
     ER = S.get("entry_rect")
     if ER is not None:
         if not S.get("n"):

@@ -5,8 +5,9 @@ usage (from the repo root, with the HOST's python3, not scripts/py: the solver s
   python3 -I duct/pipeline.py post <name> ...  [options]     metrics, score, manifest and clean-up of a finished solver run
   python3 -I duct/pipeline.py run <name> [options]           prepare, the solver (mise run gpu:run / cpu:run) and post, like quick_v2.sh
 options: --artifact-root DIR  --scenario flat|cone  --phys-t S  --fan-model 1|2  --platform cpu|gpu  --cores 0,1  --threads 2  --nu 3e-4
+         --dx MM (finer grids, with --stage-mem MB  --solver-mem 4000m  --solver-time S)
 
-quick_v2.sh stays as the reference and still does what this does not yet: cropped windows (CROP), mount heights (SLOT_MM), finer grids and a non-default
+quick_v2.sh stays as the reference and still does what this does not yet: cropped windows (CROP), mount heights (SLOT_MM) and a non-default
 cone. Those options are refused here rather than half done. The solver batch (`start_solver_batch`) is for overnight comparisons: it runs the solves of
 many prepared runs one after another in one detached container, so a watcher can post-process them when it ends (the 2-hour limit of a tool call does not apply).
 """
@@ -82,6 +83,16 @@ class Options:
     bed_drop: str = "12"
     cone_slope: str = "45"
     cone_top_r: str = "2.5"
+    stage_mem_mb: int = (
+        3000  # memory of the stage containers (grid builds, fluid domain, post-processing); a finer grid needs more
+    )
+    solver_mem: str = "2500m"
+    solver_time: int = 3600
+
+    @property
+    def time_scale(self) -> float:
+        """how much longer than at 0.5 mm the stages of a finer grid take (cells grow with 1 / dx cubed)"""
+        return max(1.0, (0.5 / float(self.dx)) ** 3)
 
     def environment(self) -> dict[str, str]:
         """The variables the stage scripts and duct/geom/paths.py read."""
@@ -137,7 +148,7 @@ class Run:
 
     def stage_limits(self) -> StageLimits:
         """The default limits of a stage of this run: its cores and threads."""
-        return StageLimits(cpus=self.options.cores, threads=self.options.threads)
+        return StageLimits(mem_mb=self.options.stage_mem_mb, cpus=self.options.cores, threads=self.options.threads)
 
     def single_thread(self) -> StageLimits:
         """Limits for the stages that run single-threaded (grid builds, post-processing)."""
@@ -150,8 +161,6 @@ class Run:
 
 
 def reject_unsupported(options: Options) -> None:
-    if options.dx != "0.5":
-        raise NotImplementedError("DX other than 0.5 is not supported here yet: use duct/quick_v2.sh")
     if options.scenario not in ("cone", "flat"):
         raise ValueError(f"scenario must be cone or flat, not {options.scenario!r}")
     if os.environ.get("CROP") or os.environ.get("SLOT_MM", "0") not in ("", "0"):
@@ -324,7 +333,7 @@ def fluid_stage(run: Run) -> None:
         run,
         "fluid",
         ["openlb_case/stock_stl/build_fluid_stl.py", str(r / "fluid"), "housing", STOCK_DESIGN],
-        limits=replace(run.stage_limits(), mem_mb=3000, time_s=FLUID_TIME_S),
+        limits=replace(run.stage_limits(), time_s=int(FLUID_TIME_S * o.time_scale)),
         env={"SCENARIO": o.scenario, "DUCT_STL": str(d / "print.stl")},
     )
     shutil.copy(log, r / "fluid.log")
@@ -399,8 +408,8 @@ def solve_one(run: Run) -> None:
     env = {
         **os.environ,
         **solver_environment(o),
-        "MEM": "2500m",
-        "TIME": "3600",
+        "MEM": o.solver_mem,
+        "TIME": str(o.solver_time),
         "CPUS": o.cores,
         "THREADS": str(o.threads),
     }
@@ -418,7 +427,7 @@ def post(name: str, options: Options) -> Run:
     run = make_run(name, options)
     o, d, r, solver = options, run.design_dir, run.run_dir, run.solver_dir
     out_base = r / "res"
-    post_limits = replace(run.single_thread(), mem_mb=3000, time_s=POST_TIME_S)
+    post_limits = replace(run.single_thread(), time_s=int(POST_TIME_S * o.time_scale))
     run_stage(
         run, "post", ["openlb_case/stock/postprocess.py", str(solver), str(run.base), str(out_base)], limits=post_limits,
         env={"SOLID_FROM_VTK": "1"},
@@ -527,6 +536,10 @@ def parse_options(args: argparse.Namespace) -> Options:
         cores=args.cores,
         threads=args.threads,
         nu=args.nu,
+        dx=args.dx,
+        stage_mem_mb=args.stage_mem,
+        solver_mem=args.solver_mem,
+        solver_time=args.solver_time,
     )
 
 
@@ -542,6 +555,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--cores", default="0,1")
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--nu", default="3e-4")
+    parser.add_argument(
+        "--dx", default="0.5", help="grid spacing in mm (a finer one needs --stage-mem, --solver-mem and --solver-time)"
+    )
+    parser.add_argument("--stage-mem", type=int, default=3000, help="memory in MB of the stage containers")
+    parser.add_argument("--solver-mem", default="2500m", help="host memory of the solver container")
+    parser.add_argument("--solver-time", type=int, default=3600, help="seconds the solver may run per design")
     args = parser.parse_args(argv)
     options = parse_options(args)
     apply_environment(options, args.artifact_root)

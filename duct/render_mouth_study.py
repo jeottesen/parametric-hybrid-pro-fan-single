@@ -123,13 +123,67 @@ def render_corner_curve(out: Path) -> Path:
     return _save(fig, out / "m3_corner_curve.png")
 
 
+def angle_limits(rows: list[dict]) -> dict[float, dict[str, float | None]]:
+    """per azimuth: the lowest and the highest aim elevation that builds, and the highest one before the passage itself folds (None: never in the scanned range)"""
+    limits = {}
+    for azimuth in sorted({r["az"] for r in rows}):
+        line = sorted((r for r in rows if r["az"] == azimuth), key=lambda r: r["elev"])
+        built = [r["elev"] for r in line if r["status"] == "ok"]
+        passage_ok = [r["elev"] for r in line if _status_key(r["status"]) != "passage fold"]
+        limits[azimuth] = {
+            "lowest_ok": min(built) if built else None,
+            "highest_ok": max(built) if built else None,
+            "highest_before_passage_fold": max(passage_ok) if passage_ok else None,
+        }
+    return limits
+
+
+def render_angle_maps(scans: dict[str, list[dict]], out: Path) -> Path:
+    """one polar map per exterior construction: the aim (azimuth around, elevation outward) coloured by what stopped it. 0 degrees azimuth is the direction away from the blower (-y), positive toward +x"""
+    fig = Figure(figsize=(6.2 * len(scans), 6.4))
+    for k, (label, rows) in enumerate(scans.items()):
+        ax = fig.add_subplot(1, len(scans), k + 1, projection="polar")
+        ax.set_theta_zero_location("N")
+        ax.set_theta_direction(-1)
+        for r in rows:
+            colour = STATUS_COLOURS[_status_key(r["status"])]
+            ax.bar(
+                np.radians(r["az"]),
+                5.0,
+                width=np.radians(30),
+                bottom=r["elev"] - 2.5,
+                color=colour,
+                edgecolor="white",
+                linewidth=0.3,
+            )
+        ax.set_ylim(-5, 60)
+        ax.set_rlabel_position(135)
+        ax.set_title(label, fontsize=10, pad=14)
+    legend = [
+        Rectangle((0, 0), 1, 1, color=STATUS_COLOURS[k], label=k)
+        for k in ("ok", "exterior-only fold", "passage fold", "spec rejected")
+    ]
+    fig.legend(handles=legend, loc="lower center", ncol=4, fontsize=9)
+    fig.suptitle(
+        "How far the aim can turn (elevation below horizontal outward, azimuth around: 0 = away from the blower) before the loft folds",
+        fontsize=11,
+    )
+    return _save(fig, out / "m4_angle_maps.png")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("scan", type=Path)
+    parser.add_argument(
+        "scan", type=Path, nargs="+", help="a scan json (the aim scans of `angles` are drawn together as polar maps)"
+    )
     parser.add_argument("out", type=Path)
     parser.add_argument("--status-only", action="store_true")
     args = parser.parse_args(argv)
-    print(render_status_maps(json.loads(args.scan.read_text()), args.out))
+    data = [json.loads(path.read_text()) for path in args.scan]
+    if "az" in data[0][0]:
+        print(render_angle_maps({rows[0]["reference"]: rows for rows in data}, args.out))
+        return 0
+    print(render_status_maps(data[0], args.out))
     if not args.status_only:
         print(render_shapes(args.out), render_corner_curve(args.out), sep="\n")
     return 0
