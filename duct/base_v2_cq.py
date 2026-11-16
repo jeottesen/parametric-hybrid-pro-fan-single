@@ -813,7 +813,11 @@ def _block_points():
     """surface samples of the heater block (V6 part 1) in the nozzle frame, cached on disk (the block is part of the fixed assembly)"""
     from geom import paths as _PA
 
-    f = os.path.join(_PA.OUT, "_heater_block_points.npy")
+    from designs import HOT_END_DEGREES
+
+    f = os.path.join(
+        _PA.OUT, "_heater_block_points_%g.npy" % HOT_END_DEGREES
+    )  # the samples depend on how the hot end is turned
     os.makedirs(_PA.OUT, exist_ok=True)
     if os.path.exists(f):
         return np.load(f)
@@ -822,7 +826,7 @@ def _block_points():
 
     from designs import DESIGNS, load_parts
 
-    parts = load_parts(dict(DESIGNS["stock_owner7_s0"]))["v6"]
+    parts = load_parts(dict(DESIGNS["stock_owner7_s0"]))["v6"]  # turned by HOT_END_DEGREES
     hb = [m for m in parts if 3000 < abs(m.volume) < 3300][0]
     pts = trimesh.sample.sample_surface(hb, 60000, seed=0)[0] - NOZ
     os.makedirs(os.path.dirname(f), exist_ok=True)

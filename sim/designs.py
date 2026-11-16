@@ -71,7 +71,15 @@ DESIGNS = {
 }
 
 
+def turn_hot_end(mesh, degrees):
+    """a copy of `mesh` turned by `degrees` (counter-clockwise seen from above) about the vertical axis through the nozzle tip"""
+    turned = mesh.copy()
+    turned.apply_transform(trimesh.transformations.rotation_matrix(np.radians(degrees), [0.0, 0.0, 1.0], NOZZLE_TIP))
+    return turned
+
+
 def load_parts(d):
+    """the parts of design `d` in the assembly frame; the V6 hot end is turned by the design's `hot_end_degrees` (default 0: the files are as in the stock assembly)"""
     out = {"v6": [], "fan": None, "body": [], "fan_fill": True}
     for f in sorted(glob.glob(d["dir"] + "/*.stl")):
         m = trimesh.load(f)
@@ -79,7 +87,7 @@ def load_parts(d):
         if n.startswith("fan_"):
             continue  # fan files in the alt assembly dirs are skipped; the fan comes from fan_model / the pose
         if "V6" in n or n.startswith("nozzle"):
-            out["v6"].append(m)
+            out["v6"].append(turn_hot_end(m, d["hot_end_degrees"]) if d.get("hot_end_degrees") else m)
         elif "4020fan" in n:
             if (
                 d.get("fan_model") == "owner"
@@ -112,6 +120,8 @@ def load_parts(d):
 from blower import (  # noqa: F401
     BASE_CUT_Y,
     FAN_SLAB,
+    HOT_END_DEGREES,
+    NOZZLE_TIP,
     OUT_FACE_Y,
     OUT_X,
     OUT_Z,
@@ -146,9 +156,10 @@ for _k in range(0, 13):
     _v = (_s * YLOC).tolist()
     DESIGNS["stock_owner_s%g" % _s] = dict(
         HYB,
-        note="stock Hybrid mount + owner's hollow blower, slid up %.1f mm along the slots (%.2f mm higher)"
+        note="stock Hybrid mount + owner's hollow blower, V6 turned to HOT_END_DEGREES, slid up %.1f mm along the slots (%.2f mm higher)"
         % (_s, _s * YLOC[2]),
         v6_shift=[0.0],
+        hot_end_degrees=HOT_END_DEGREES,
         fan_model="owner",
         fan_shift=_v,
         mount_shift=_v,

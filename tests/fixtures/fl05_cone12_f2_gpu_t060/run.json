@@ -1,12 +1,12 @@
 {
- "design_id": "d7c6d6716fe9",
+ "design_id": "af420802f32c",
  "name": "v2_fs_t35_fl05",
  "scenario": "cone",
  "scenario_key": "cone12_f2_gpu",
  "fidelity": "t060",
  "phys_t": 0.06,
- "code_hash": "881113114bc7",
- "time": "2026-11-15 21:01:52",
+ "code_hash": "87efd0dd239b",
+ "time": "2026-11-16 05:00:34",
  "files": {
   "res_res.npz": "regenerable",
   "post.log": "keep",

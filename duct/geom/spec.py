@@ -226,7 +226,7 @@ def _canon(x):
 
 
 ID_EXCLUDED = ("name", "note", "outer_wall")  # top-level keys that are not part of the identity
-BUILDER_REV = 2  # part of the identity: bumped whenever the builder changes the geometry an existing spec produces, so results of the old build are refused as stale instead of being mistaken for the new one (2: the layered builder of 2026-11-16: the path, the passage and the mouth no longer depend on the walls, the flange or a tip-clearance correction)
+BUILDER_REV = 3  # part of the identity: bumped whenever the builder changes the geometry an existing spec produces, so results of the old build are refused as stale instead of being mistaken for the new one (2: the layered builder of 2026-11-16: the path, the passage and the mouth no longer depend on the walls, the flange or a tip-clearance correction; 3: the V6 hot end is turned to `blower.HOT_END_DEGREES` (270) in every build, so the clearance to the heater block, the fit checks and the simulated assembly differ from the 0 degree assembly of revision 2)
 
 
 def design_id(P):

@@ -2,6 +2,12 @@
 
 import os
 
+NOZZLE_TIP = (
+    325.88,
+    -258.65,
+    458.45,
+)  # the nozzle tip in the assembly frame (mm); the nozzle frame of the duct code has its origin here, z up
+HOT_END_DEGREES = 270.0  # how the V6 hot end is turned about the vertical nozzle axis in every duct build, simulation and search (owner decision 2026-11-16: the heater block's long part then points away from the blower, which leaves the room beside the nozzle open for a split duct); the stock files have it at 0
 OUT_FACE_Y, OUT_X, OUT_Z = (
     -17.0,
     (-18.5, 8.5),

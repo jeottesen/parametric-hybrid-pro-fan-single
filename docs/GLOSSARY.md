@@ -12,7 +12,7 @@ Every term below is something a file, a parameter or a report in this repository
 | **nozzle**, **tip** | the E3D V6 nozzle that melts the plastic; its tip is the origin `(0, 0, 0)` of the nozzle frame and the reference for heights. |
 | **heater block** | the metal block that holds the nozzle and the heater. The duct must keep its distance from it (limit 3.0 mm; the reference design has 4.8 mm). |
 | **heat break**, **heatsink** | the rest of the E3D V6 hot end above the heater block. The finned part is the heatsink. |
-| **hot end** | nozzle, heater block, heat break and heatsink together. |
+| **hot end** | nozzle, heater block, heat break and heatsink together. It is turned 270 degrees about the nozzle axis (`HOT_END_DEGREES` in `sim/blower.py`): the heater block reaches 15 mm from the nozzle axis toward -y and only 8 mm toward +y, the side the blower is on, so the room beside the nozzle on the far side is the open one. The stock files have it at 0. |
 | **blower** | the 4020 blower fan that makes the air. The hollow model of it is `data/blower/owner_blower.stl`. |
 | **spout** | the blower's outlet tube: a short four-walled rectangular tube on the blower housing, about 3.5 mm long. Measured on the model: it ends at `y = -20.0` in the fan frame, inside it is 17.6 mm high (z 1.2 to 18.8) and about 27 mm wide (the +x wall is slanted); the thick black outline in the picture is where it ends. Constants in `sim/blower.py`. |
 | **mount base**, **base** | the fixed fan mount of the printhead that the blower sits on, cut flat at `y = -20.5` in the fan frame (`BASE_CUT_Y`): the base is everything behind that plane. The duct starts at the cut plane and is printed fused to the base as one part. |

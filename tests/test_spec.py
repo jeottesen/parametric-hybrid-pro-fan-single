@@ -258,8 +258,8 @@ class TestLayeredBuilderIdentity(unittest.TestCase):
     def test_reference_designs_keep_their_ids(self):
         from geom import spec as SPEC
 
-        # builder revision 2: stored results are filed under these
-        for n, i in (("v2_s1_t33", "11a68b507ca0"), ("v2_fs_t35_fl05", "d7c6d6716fe9"), ("v2_fs_t35", "7fe31f6e18d6")):
+        # builder revision 3 (hot end turned to 270 degrees; revision 2 gave 11a68b507ca0, d7c6d6716fe9, 7fe31f6e18d6): stored results are filed under these
+        for n, i in (("v2_s1_t33", "b5d06130ee29"), ("v2_fs_t35_fl05", "af420802f32c"), ("v2_fs_t35", "8a354c148ff7")):
             self.assertEqual(SPEC.design_id(params(n)), i, n)
 
     def test_the_identity_includes_the_builder_revision(self):

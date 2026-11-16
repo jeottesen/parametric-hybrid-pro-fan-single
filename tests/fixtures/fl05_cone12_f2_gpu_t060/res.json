@@ -6,8 +6,8 @@
  "tip": 458.44989013671875,
  "nozzles": [
   [
-   325.8833312988281,
-   -258.6539840698242
+   325.8760159301757,
+   -258.6533312988281
   ]
  ],
  "bed_z": 446.14989013671874,
@@ -33,8 +33,8 @@
  "ring_cells_reachable_of_16": [
   16
  ],
- "fluid_cells_reachable_from_inlet": 2335500.0,
- "solid_fraction": 0.11041027467309518,
+ "fluid_cells_reachable_from_inlet": 2335396.0,
+ "solid_fraction": 0.11046011700392042,
  "body_cells": {
   "04_Hybrid_v1_1_0_X_Carriage_v1.stl": 0,
   "05_Hybrid_v1_1_0_Bearing_Trap_Front_v1.stl": 0,
