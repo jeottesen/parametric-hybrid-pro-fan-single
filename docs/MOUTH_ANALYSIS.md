@@ -353,3 +353,9 @@ Height of the fastest air above the tip, along the jet from the mouth toward the
 - **Same jet path:** within about 0.5 mm over 16 mm of travel: the three methods agree that the jet runs down to the nozzle tip level and under it, with no climb onto the nozzle or the heater block.
 - **RANS jet is weaker and wider:** peak 8 m/s against 10.5 to 10.8 m/s, as expected from a coarse 0.8 mm mesh with k-omega SST (more diffusion than the LBM's LES); the speed values are not to be compared with the LBM's, the path is.
 - **What is not shown:** the RANS case is the first mesh only (0.8 mm, no refinement near the jet or the walls), the walls use wall functions, and the domain ends 22 mm in front of the nozzle. A finer mesh with refinement along the jet (CfdOF mesh refinement objects) is the next step for a quantitative check, on the 32 GB PC.
+
+### 11.1 The assembly with the air (no-walls runs at 0.3 mm)
+
+`duct/render_assembly_flow.py` draws the duct (grey, translucent), the V6 hot end turned 270 degrees (gold, the heat sink cut off above 24 mm) and the bed cone (pink) with streamlines of the stored velocity field, started on grids across the passage near the entry and near the mouth and coloured by speed (m/s). Left: `v2_fs_t35_fl05_off`, the no-walls fl05 control (carries the extra solid blocks beside the nozzle tip described above: the vertical streamline falling from the mouth is their effect). Right: `mo_aim_30`, the no-walls aim 30 run on a clean grid.
+
+![the assembly with streamlines, two no-walls runs at 0.3 mm](images/mouth/r1_assembly_flow.png)
