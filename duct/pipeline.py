@@ -432,6 +432,9 @@ def post(name: str, options: Options) -> Run:
         run, "post", ["openlb_case/stock/postprocess.py", str(solver), str(run.base), str(out_base)], limits=post_limits,
         env={"SOLID_FROM_VTK": "1"},
     )  # fmt: skip
+    run_stage(
+        run, "stray_solid", ["duct/check_stray_solid.py", str(r / "res_res.npz")], limits=post_limits
+    )  # STRAY_SOLID: a defective run stops here
     shift = "0,0.00000,0.00000"
     log = run_stage(
         run, "post3",
