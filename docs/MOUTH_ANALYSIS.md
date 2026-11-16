@@ -138,8 +138,10 @@ Variants of fl05 (`duct/mouth_variants.py`), everything else unchanged; simulati
 | `m_aim_10` | 10.0 | -1.44 (above the tip) | 1.040 | 0.148 | 0.804 | 0.286 | 0.55 | 2.47 |
 | `m_aim_15` | 15.0 | -0.04 (at the tip level) | 1.131 | 0.120 | 0.819 | 0.273 | 0.63 | 2.11 |
 | fl05 | 20.3 | 1.62 | 1.273 | 0.089 | 0.803 | 0.245 | 0.77 | 1.32 |
+| `mo_aim_25` (offset exterior) | 25.0 | 3.04 | 1.313 | 0.071 | 0.778 | 0.235 | 0.83 | 0.95 |
+| `mo_aim_30` (offset exterior) | 30.0 | 4.69 | **1.367** | 0.063 | 0.764 | 0.227 | 0.86 | 0.58 |
 
-Aim 25 and 30 degrees fold the exterior and cannot be built with fl05's walls.
+Aims of 25 and 30 degrees fold the exterior with fl05's walls, so these two were built with the offset exterior (`exterior.mode offset`, section 10); 35 and 40 degrees fold the offset exterior too (the passage bend is tighter than the wall).
 
 **Distance with the aim point held at 1.25 mm** (the aim shallows as the mouth moves away; the mouth is raised 0.06 and 0.09 mm at 15 and 16.5 mm to keep the tip clearance)
 
@@ -149,7 +151,7 @@ Aim 25 and 30 degrees fold the exterior and cannot be built with fl05's walls.
 | `m_px_15` | 15.0 | 19.0 | 1.209 | 0.096 | 0.795 | 0.252 | 1.54 |
 | `m_px_16p5` | 16.5 | 17.4 | 1.138 | 0.074 | 0.683 | 0.244 | 1.21 |
 
-- **The aim matters most.** From 10 to 20.3 degrees net goes 1.040, 1.131, 1.273 (+22 %), and the hot-end wash falls from 0.286 to 0.245: the shallow jets go at the nozzle and the heater block (at 10 degrees the aim line passes 1.4 mm above the tip). The trend has not turned by 20 degrees: 25 and 30 could not be built, so where it stops improving is unknown (the PX analysis of `PATH_STUDY.md` section 6 allows 15 to 45 degrees; these results say the shallow end is the poor one).
+- **The aim matters most.** From 10 to 20.3 degrees net goes 1.040, 1.131, 1.273 (+22 %), and the hot-end wash falls from 0.286 to 0.245: the shallow jets go at the nozzle and the heater block (at 10 degrees the aim line passes 1.4 mm above the tip). The score keeps rising to 30 degrees (1.313 at 25, 1.367 at 30, +7 % over fl05) while the hot-end wash falls (0.227), but the front coverage pays for it: the weakest sector falls from 0.803 to 0.764 (-5 %) and uniformity8 from 0.089 to 0.063 (-29 %), because a steeper jet lands lower on the cone (flux height 0.58 mm, the aim point 4.7 mm under the tip). Where the net score peaks is above 30 degrees and not reachable yet; the weighting of the score (cooling minus half the hot-end wash) hides the loss of front coverage, which the owner may want to weigh. The PX analysis of `PATH_STUDY.md` section 6 allows 15 to 45 degrees: these results say the shallow end is the poor one.
 - **The distance matters less.** At a fixed aim, 13.5 to 16.8 mm goes 1.286 to 1.221 (-5 %) and the weakest front sector falls from 0.893 to 0.647 (-28 %). The flow does not change (duct 0.383 to 0.385 L/s, fan 0.55 L/s, 72.9 Pa in every row): the jet lands lower on the cone (flux height 1.81 to 0.45 mm), which spreads the cooling thinner over the front.
 - **The aim point is not the controlling variable.** Held at 1.25 mm, net still falls 1.289, 1.209, 1.138 with the distance, because the aim has to shallow to hold it and the shallower aim costs about what the aim series says (about 2.4 % per degree). An earlier reading of the first tables as "the aim point peaks at 1.2 to 1.6 mm" was the distance and the aim moving together; the three tables above separate them. The aim point is useful as a check (keep it between 0.5 and 2 mm under the tip), not as the parameter.
 - **The optimum distance lies at the clearance limit.** The mouth cannot get below about 13 mm: at exit.y = 13 the duct is 2.9 mm from the heater block, at 12.5 it is 2.4 and at 11 it is 0.9 mm (limit 3.0). So the distance that `duct/place_exit.py` solves from the clearance target is the best one for fl05's aim.
@@ -298,3 +300,20 @@ The aim bends the path but not the sections: up and down it works (the mouth fol
 - **Consequence for the design:** the azimuth of the jet is not a parameter of the current builder. The path turns, the mouth does not, and the sections between are sheared. A split duct needs arms whose mouths face the nozzle from the left and the right.
 
 **Three curves instead of one?** The pictures suggest splitting the path the way the duct is built: the entry (a constant: the blower's rectangle, straight for a few mm), the body (a free curve that carries the air to the neighbourhood of the nozzle, folds only for geometric reasons) and the mouth (a short, nearly straight nozzle of fixed length whose axis is the aim and whose walls converge to the mouth). The jet then follows the mouth segment by construction, the aim no longer depends on the body's bends, and the yaw-rate limit only has to hold in the body, where the section is large and the turning gentle. It matches the control sections and loft stations of #17 and the finding that the jet's direction is set by the last 3 to 6 mm of the walls (section 2).
+
+## 10. Controls without exterior walls
+
+The exterior does not matter for the flow: fl05 with the exterior replaced by the air passage grown by the wall (no flange) gives the same airflow within 0.4 % of net score and 0.3 % of duct flow, and the same holds at an aim of 15 degrees.
+
+`exterior.mode offset` (`duct/base_v2_cq.py`, `tests/test_exterior_offset.py`) builds the outer shell as the air shell grown by the wall everywhere and drops the flange stations, so the exterior cannot fold where the flange blend folds; the air passage is identical to the vertex (a test). The duct then touches the base along the entry face only, with no shared volume, so these runs set `MIN_BOND_MM3=0` (the bond check is for the printed part, not for the simulation).
+
+| design (0.5 mm grid, 0.06 s) | net | cooling power | uniformity8 | weakest front | hot-end wash | duct Q (L/s) | fan Q (L/s) | fan dP (Pa) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| fl05 (flange exterior) | 1.273 | 1.395 | 0.089 | 0.803 | 0.245 | 0.385 | 0.550 | 72.9 |
+| fl05, offset exterior (`v2_fs_t35_fl05_off`) | 1.269 (-0.3 %) | 1.392 | 0.089 | 0.800 | 0.246 | 0.384 | 0.565 (+3 %) | 72.4 |
+| aim 15, flange (`m_aim_15`) | 1.131 | 1.267 | 0.120 | 0.819 | 0.273 | 0.378 | 0.544 | 73.1 |
+| aim 15, offset (`mo_aim_15`) | 1.126 (-0.4 %) | 1.263 | 0.119 | 0.816 | 0.274 | 0.376 | 0.559 (+2 %) | 72.6 |
+
+- **The jet side is unchanged to a few tenths of a percent** (cooling, uniformity, front coverage, hot-end wash, duct flow, jet position); only the fan flow differs, by 2 to 3 % (the flange seals the entry against the base, the offset duct does not: a small leak path around the entry face), which does not reach the jet.
+- This is the evidence for moving the exterior into `outer_wall` (issue #5: a wall-only redesign keeps the stored airflow result). It is not done here because the offset mode changes the printed part; the key is `exterior.mode` for now and is part of the design id.
+- **Higher resolution and Coanda:** the pipeline now accepts a finer grid (`--dx`, `--stage-mem`, `--solver-mem`, `--solver-time`); the finer-grid controls with and without walls and the Coanda check have not been run yet.
