@@ -19,6 +19,8 @@ import json
 import math
 import os
 import sys
+from dataclasses import dataclass
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -104,9 +106,7 @@ def size_at(P, t, w0, h0):
 def cut_at(P, t):
     """path.floor_blend (bezier3d): how far (mm, along u) the passage floor is raised above the floor the centre-line sweep gives, so that the floor follows a straight line from the first to the last floor point instead of bowing down while the section is still tall.
     0 = unchanged (d0 and every earlier design); the roof is never touched. The cut is smoothed and zero at both ends."""
-    if P["path"].get("mode", "legacy") != "bezier3d" or not (
-        P["path"].get("floor_blend") or P["path"].get("lift") == "floor_cut"
-    ):
+    if P["path"].get("mode", "legacy") != "bezier3d" or not P["path"].get("floor_blend"):
         return 0.0
     ts_, H, Nf, Sd, Us = _frames3d(P)
     return float(np.interp(t, ts_, _cache[_key(P, "cut")]))
@@ -138,11 +138,26 @@ def _floor_cut(P, Hl, Us, sz, ts):
 
 
 # ---------------------------------------------------------------- path
+class Entry(NamedTuple):
+    """The rectangle where the passage starts, in the nozzle frame: its centre, the flow direction through it, and its width (fan x) and height (fan z)"""
+
+    centre: Any
+    flow: Any
+    width: float
+    height: float
+
+
 def _entry(P):
-    R, tt = fan_pose()
+    """the spec's `entry` rectangle (fan frame) posed with the fan: an Entry in the nozzle frame; the flow leaves the blower toward fan -y"""
+    rotation, translation = fan_pose()
     e = P["entry"]
-    loc = np.array([sum(e["x"]) / 2, e["y"], sum(e["z"]) / 2])
-    return R @ loc + tt - NOZ, R @ np.array([0, -1.0, 0]), e["x"][1] - e["x"][0], e["z"][1] - e["z"][0]
+    centre_fan = np.array([sum(e["x"]) / 2, e["y"], sum(e["z"]) / 2])
+    return Entry(
+        centre=rotation @ centre_fan + translation - NOZ,
+        flow=rotation @ np.array([0, -1.0, 0]),
+        width=e["x"][1] - e["x"][0],
+        height=e["z"][1] - e["z"][0],
+    )
 
 
 def _exit_dir(P):
@@ -193,15 +208,8 @@ def _curve(P):
 
 
 def _half_width(P, t, w0):
-    """half width of the widest outline at t: the flange rectangle near the entry, blending to the passage plus walls (same blend as section_pts)"""
-    Fl = P.get("flange")
-    w, h = size_raw(P, t, w0, 0.0)
-    tp, tm, ts = walls_at(P, t)
-    tight = w / 2 + ts
-    if not Fl:
-        return tight
-    u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
-    return (1 - u_) * max(abs(Fl["side_lo"]), abs(Fl["side_hi"])) + u_ * tight
+    """half width of the passage at t (the yaw-rate limit of the frames reads only the passage: no wall, no flange; a fold of the outer outline is a check, not a reason to bend the path)"""
+    return size_raw(P, t, w0, 0.0)[0] / 2
 
 
 def _frames_from(T, ds, wh, kappa):
@@ -228,135 +236,30 @@ def _frames_from(T, ds, wh, kappa):
     return Nf, np.cross(U, Nf), U
 
 
-LIFT_ENTRY_MM, LIFT_TOL = (
-    3.0,
-    0.02,
-)  # path.lift floor_cut: the cut rises from zero over the first 3 mm of the path; a section may end up to 0.02 mm under z_min_above_tip
-
-
 def _frames3d(P, N=800):
-    """bezier3d path layer: analytic curve, tip-clearance lift applied to the CURVE as a smooth envelope (iterated so the frames are those of the lifted curve; no per-station shifts, no kinks), frames from _frames_from.
-    Returns (ts, centres, normals, sides, ups)."""
+    """bezier3d path layer: the analytic curve from the entry to the exit, never moved (no lift, no tip-clearance correction: the tip clearance is a check on the outer shell), frames from _frames_from; also caches the floor cut of path.floor_blend,
+    which depends on the passage only. Returns (ts, centres, normals, sides, ups)."""
     k = _key(P, "frames")
     if k in _cache:
         return _cache[k]
-    f, n0 = _curve(P)
+    f, _ = _curve(P)
     ts = np.linspace(0, 1, N)
-    H, T = zip(*[f(t) for t in ts])
-    H = np.array(H)
-    c0, _, w0, h0 = _entry(P)
-    kappa = P["path"].get("yaw_rate_k", 0.08)
-    sz = [size_raw(P, t, w0, h0) for t in ts]
-    wl = [walls_at(P, t) for t in ts]
-    wh = np.array([_half_width(P, t, w0) for t in ts])
-    zmin = P.get("z_min_above_tip")
-    fr = P.get("floor_ramp")
-    lift = np.zeros(N)
-    cut_mode = P["path"].get("lift") == "floor_cut"
-    ccut = np.zeros(N)
-
-    def lowest(Hl, Us, Sd, cut):  # lowest corner of every outer section (z above the tip)
-        out = np.empty(N)
-        for i in range(N):
-            w, h = sz[i]
-            tp, tm, tsd = wl[i]
-            a = w / 2 + tsd
-            bb = (h / 2 + tp - cut[i], h / 2 + tm)
-            out[i] = min((Hl[i] + Sd[i] * sa + Us[i] * ub)[2] for sa in (-a, a) for ub in (-bb[1], bb[0]))
-        return out
-
-    if zmin is not None:
-        ye = P["exit"]["y"]
-        zreq = zmin + (
-            math.tan(math.radians(fr.get("deg", 0.0))) * np.maximum(0.0, H[:, 1] - ye - fr.get("hold", 0.0))
-            if fr
-            else 0.0
-        )
-        from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-
-        sig = 3.0
-        ds0 = np.linalg.norm(np.diff(H, axis=0), axis=1).mean()
-        win = int(3 * sig / ds0) | 1
-        for _it in range(
-            0 if cut_mode else 5
-        ):  # FROZEN whole-path lift (designs built before 2026-11-10 keep their shape and id): each pass filters the previous pass's SMOOTHED lift again, so the raised
-            Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]
-            Tl = np.gradient(Hl, axis=0)
-            Tl /= np.linalg.norm(Tl, axis=1)[:, None]
-            dsl = np.linalg.norm(
-                np.diff(Hl, axis=0), axis=1
-            )  # stretch widens by about 4.5 mm per pass and after five passes covers the whole path: the entry and the mouth
-            Nf, Sd, Us = _frames_from(Tl, dsl, wh, kappa)
-            minz = lowest(
-                Hl, Us, Sd, _floor_cut(P, Hl, Us, sz, ts)
-            )  # move up with it, by up to 1.5 mm (external review 2026-11-10)
-            need = lift + np.maximum(0.0, zreq - minz)
-            lift = gaussian_filter1d(
-                maximum_filter1d(need, win), sig / ds0, mode="nearest"
-            )  # smooth upper envelope of the required lift (window >= 3 sigma keeps it above the need)
-    Hl = H + np.array([0.0, 0.0, 1.0]) * lift[:, None]
-    Tl = np.gradient(Hl, axis=0)
-    Tl /= np.linalg.norm(Tl, axis=1)[:, None]
-    Nf, Sd, Us = _frames_from(Tl, np.linalg.norm(np.diff(Hl, axis=0), axis=1), wh, kappa)
-    cut = _floor_cut(P, Hl, Us, sz, ts)
-    if (
-        zmin is not None and cut_mode
-    ):  # path.lift "floor_cut": the path is NOT moved. Where a section would come under z_min_above_tip its floor is raised by the shortfall (the roof stays, as path.floor_blend does),
-        hh = np.array([q[1] for q in sz])
-        uh = np.maximum(-Us[:, 2], 0.3)
-        arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(H, axis=0), axis=1))])
-        x_ = np.clip(arc / LIFT_ENTRY_MM, 0.0, 1.0)
-        ramp = (
-            x_ * x_ * (3 - 2 * x_)
-        )  # so the entry stays on the blower and the path keeps its tangents (a local lift of the path folds the flange stations)
-        for _it in range(3):
-            short = np.maximum(0.0, zreq - lowest(Hl, Us, Sd, cut + ccut))
-            if short.max() <= LIFT_TOL / 2:
-                break
-            ccut = np.minimum(
-                gaussian_filter1d(maximum_filter1d(ccut + 1.02 * short / uh, win), sig / ds0, mode="nearest") * ramp,
-                0.6 * hh - cut,
-            )
-        short = float(np.max(np.maximum(0.0, zreq - lowest(Hl, Us, Sd, cut + ccut))))
-        if short > LIFT_TOL:
-            raise ValueError(
-                "LIFT: a section stays %.2f mm under z_min_above_tip after the floor cut (the shortfall lies within %.0f mm of the entry, where the cut is held at zero, or needs more than 60 %% of the passage height)"
-                % (short, LIFT_ENTRY_MM)
-            )
-    _cache[_key(P, "cut")] = cut + ccut
-    _cache[_key(P, "lift")] = lift
-    _cache[_key(P, "ccut")] = ccut
-    _cache[k] = (ts, Hl, Nf, Sd, Us)
+    H = np.array([f(t)[0] for t in ts])
+    _, _, w0, h0 = _entry(P)
+    half_widths = np.array([_half_width(P, t, w0) for t in ts])
+    sizes = [size_raw(P, t, w0, h0) for t in ts]
+    tangents = np.gradient(H, axis=0)
+    tangents /= np.linalg.norm(tangents, axis=1)[:, None]
+    Nf, Sd, Us = _frames_from(
+        tangents, np.linalg.norm(np.diff(H, axis=0), axis=1), half_widths, P["path"].get("yaw_rate_k", 0.08)
+    )
+    _cache[_key(P, "cut")] = _floor_cut(P, H, Us, sizes, ts)
+    _cache[k] = (ts, H, Nf, Sd, Us)
     return _cache[k]
 
 
-def lift_report(P):
-    """what the tip clearance did to the build (bezier3d): {"entry_mm", "mouth_mm", "max_mm": lift of the path, "entry_offset_mm": distance of the built entry section's centre from the spec's entry, "cut_max_mm", "cut_mouth_mm": floor raised by path.lift floor_cut}.
-    With path.lift "floor_cut" the path is not lifted (all lift values zero) and the mouth floor is raised only by its own shortfall; the frozen whole-path lift raised both ends by up to 1.5 mm, which pushed the duct into the blower's spout and made exit.z_center not the real mouth height."""
-    if prm(P)["mode"] == "legacy":
-        return {
-            "entry_mm": 0.0,
-            "mouth_mm": 0.0,
-            "max_mm": 0.0,
-            "entry_offset_mm": 0.0,
-            "cut_max_mm": 0.0,
-            "cut_mouth_mm": 0.0,
-        }
-    _frames3d(P)
-    l = _cache[_key(P, "lift")]
-    c = _cache[_key(P, "ccut")]
-    return {
-        "entry_mm": float(l[0]),
-        "mouth_mm": float(l[-1]),
-        "max_mm": float(l.max()),
-        "entry_offset_mm": float(np.linalg.norm(frame_at(P, 0.0)[0] - _entry(P)[0])),
-        "cut_max_mm": float(c.max()),
-        "cut_mouth_mm": float(c[-1]),
-    }
-
-
 def frame_at(P, t):
-    """centre (nozzle frame), flow n, side, u at t (lifted so every section stays z_min_above_tip above the tip), (w0, h0)"""
+    """centre (nozzle frame), flow n, side, u at t (the path as specified; legacy mode keeps its frozen per-station tip lift), (w0, h0)"""
     pr = prm(P)
     if pr["mode"] == "legacy":
         c0, n0, w0, h0 = _entry(P)
@@ -500,30 +403,36 @@ def offset_poly(V, d):
     return np.array(out)
 
 
+def _fillet_corner(before, corner, after, radius, nf, dmin):
+    """points of the conic arc that rounds `corner` between its neighbours `before` and `after`: tangent length d = radius / tan(interior / 2), at least dmin, at most 45 % of the shorter edge; nf segments"""
+    to_before, to_after = before - corner, after - corner
+    len_before, len_after = np.linalg.norm(to_before), np.linalg.norm(to_after)
+    to_before, to_after = to_before / len_before, to_after / len_after
+    interior = math.acos(np.clip(to_before @ to_after, -1, 1))
+    straight = interior >= math.pi - 1e-3  # a corner that is no corner
+    d = dmin if straight else radius / math.tan(interior / 2)
+    d = min(max(d, dmin), 0.45 * min(len_before, len_after))
+    start, end = corner + to_before * d, corner + to_after * d
+    weight = (
+        1.0 if straight else math.sin(interior / 2)
+    )  # conic weight of a circular arc: cos(half the central angle) = sin(interior / 2)
+    arc = []
+    for k in range(nf + 1):
+        s = k / nf
+        denominator = (1 - s) ** 2 + 2 * weight * s * (1 - s) + s**2
+        arc.append(((1 - s) ** 2 * start + 2 * weight * s * (1 - s) * corner + s**2 * end) / denominator)
+    return arc
+
+
 def round_poly(V, radii, nf, dmin=0.3):
-    """fillet each vertex with a conic arc of radius radii[i] (<0.05 -> sharp). Tangent length d = r / tan(interior/2), at least dmin, at most 45 % of the shorter edge. nf segments per arc."""
+    """fillet each vertex with a conic arc of radius radii[i] (<0.05 -> sharp). Tangent length d = radius / tan(interior/2), at least dmin, at most 45 % of the shorter edge. nf segments per arc."""
     n = len(V)
     pts = []
     for i in range(n):
-        r = radii[i]
-        if r < 0.05:
+        if radii[i] < 0.05:
             pts.append(V[i])
-            continue
-        p0, p1, p2 = V[i - 1], V[i], V[(i + 1) % n]
-        e1, e2 = p0 - p1, p2 - p1
-        l1, l2 = np.linalg.norm(e1), np.linalg.norm(e2)
-        e1, e2 = e1 / l1, e2 / l2
-        ang = math.acos(np.clip(e1 @ e2, -1, 1))
-        d = r / math.tan(ang / 2) if ang < math.pi - 1e-3 else dmin
-        d = min(max(d, dmin), 0.45 * min(l1, l2))
-        a_, b_ = p1 + e1 * d, p1 + e2 * d
-        w = (
-            math.sin(ang / 2) if ang < math.pi - 1e-3 else 1.0
-        )  # conic weight for a circular arc: cos(half the arc's central angle) = sin(interior/2)
-        for k in range(nf + 1):
-            s = k / nf
-            B = ((1 - s) ** 2 * a_ + 2 * w * s * (1 - s) * p1 + s**2 * b_) / ((1 - s) ** 2 + 2 * w * s * (1 - s) + s**2)
-            pts.append(B)
+        else:
+            pts.extend(_fillet_corner(V[i - 1], V[i], V[(i + 1) % n], radii[i], nf, dmin))
     return np.array(pts)
 
 
@@ -622,19 +531,23 @@ def _level_floor(P, t, O, c, side, u, idx=(1, 2)):
     return O
 
 
-def _plate_min():
-    """lowest print-frame coordinate of the fixed base (the plate the part rests on): the same number as _bed_s"""
-    return _bed_s()
+@dataclass(frozen=True)
+class _Section:
+    """What the outline of one section is made from: its frame (c, side, u), half sizes, wall thicknesses (floor, roof, side), the flange (None without one) with its blend factor, and the roof."""
 
-
-def _plate_clip(P, pts):
-    """flange.plate_clip: a section whose outline would reach below the base plate in the print frame is moved up along print-up by the overrun, as a whole (rigid: the section and the flange face stay planar). The flange edge of trial 35 overruns the plate by 0.13 mm; its whole-path
-    tip-clearance lift (1.5 mm) used to hide that. Off by default (earlier designs keep their geometry)."""
-    if not (P.get("flange") or {}).get("plate_clip"):
-        return pts
-    Q = np.asarray(pts, float)
-    d = max(0.0, _plate_min() - float(((Q + NOZ) @ UP).min()))
-    return pts if d <= 0 else [q + UP * d for q in Q]
+    P: dict[str, Any]
+    t: float
+    c: Any
+    side: Any
+    u: Any
+    a: float
+    b: float
+    walls: tuple[float, float, float]
+    flange: dict[str, Any] | None
+    use_flange: bool
+    blend: float
+    with_roof: bool
+    flat_top: float
 
 
 def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
@@ -642,75 +555,107 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
     pr = prm(P)
     c, n, side, u, (w0, h0) = frame_at(P, t)
     w, h = size_at(P, t, w0, h0)
-    c = c + n * ext
-    a, b = w / 2, h / 2
-    with_roof = pr["style"] != "flat"
+    fl = P.get("flange")
+    s = _Section(
+        P=P,
+        t=t,
+        c=c + n * ext,
+        side=side,
+        u=u,
+        a=w / 2,
+        b=h / 2,
+        walls=walls_at(P, t),
+        flange=fl,
+        use_flange=flange,
+        blend=_flange_blend_factor(grow, fl, flange, t),
+        with_roof=pr["style"] != "flat",
+        flat_top=min(pr["flat_top"], w),
+    )
     nse = P.get("section", {}).get("n")
-    Fl = P.get("flange")
-    tp, tm, ts = walls_at(P, t)
+    if nse and fl and fl.get("ears"):
+        raise ValueError("flange.ears cannot be combined with section.n (superellipse)")
+    if nse:  # superellipse section (exponent n: 2 round ... 8+ squareish); flat roof only
+        if s.with_roof:
+            raise ValueError("section.n (superellipse) cannot be combined with a roof style; use style 'flat'")
+        O = _superellipse_outline(s, nse, grow, air_grow)
+    else:
+        O = _hexagon_outline(s, grow, air_grow, pr["nf"])
+    return [s.c + s.side * p[0] + s.u * p[1] for p in O]
+
+
+def _hexagon_outline(s, grow, air_grow, nf):
+    """the air outline (grow=False) or the wall outline (grow=True) of a hexagon section, corners rounded with nf points"""
+    rise = rise_at(s.P, s.t) if s.with_roof else None
+    V = hexagon(-s.a, s.a, -s.b, s.b, rise, s.flat_top)  # air outline
+    if air_grow:
+        V = offset_poly(V, [air_grow] * len(V))
+    R = radii_for(s.P, s.with_roof)
+    if grow:
+        O, Rr = _wall_outline(s, V, R)
+    else:
+        O, Rr = V, [r + air_grow if r >= 0.05 else 0.0 for r in R]
+    return round_poly(O, Rr, nf) if any(r >= 0.05 for r in Rr) else O
+
+
+def _wall_outline(s, V, R):
+    """the air outline V grown by the walls, blended into the base flange where the duct leaves it; returns the outline and its corner radii"""
+    tp, tm, ts = s.walls
+    fl = s.flange
+    # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
+    d = [ts, tp, ts] + ([tm, tm, tm] if s.with_roof else [tm])
+    O = offset_poly(V, d)
+    gusset = bool(fl and fl.get("gusset"))
+    if gusset:
+        O = _level_floor(
+            s.P, s.t, O, s.c, s.side, s.u
+        )  # print-frame ramp under the bend (flange.gusset): floor vertices levelled to the target height
+    Rr = [r + tm if r >= 0.05 else 0.0 for r in R]
+    if fl and s.use_flange and fl.get("ears"):
+        # footprint flange: only two ears on the floor side (the plate end of the print), where the base actually has material at the interface; no slab around the passage
+        O, F, Rr = _ears(O, Rr, fl["ears"], s.with_roof)
+        if gusset:
+            O = _level_floor(s.P, s.t, O, s.c, s.side, s.u, idx=(3, 4))
+            F = _level_floor(
+                s.P, s.t, F, s.c, s.side, s.u, idx=(3, 4)
+            )  # the ear bottoms sit further out sideways: level them too (the section is tilted about 1 degree in the print frame)
+        O = _blend(O, F, s.blend)
+    elif fl and s.use_flange:
+        F = hexagon(
+            fl["side_lo"],
+            fl["side_hi"],
+            fl["u_lo"],
+            fl["u_hi"],
+            0.0 if s.with_roof else None,
+            s.flat_top,
+            (fl["side_lo"] + fl["side_hi"]) / 2,
+        )
+        if len(F) == len(O):
+            O = _blend(
+                O, F, s.blend
+            )  # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
+    return O, Rr
+
+
+def _superellipse_outline(s, nse, grow, air_grow):
+    """superellipse section outline: the air (grow=False) or the walls (grow=True, blended into the flange outline)"""
+    tp, tm, ts = s.walls
+    if grow:
+        O = superellipse(-s.a - ts, s.a + ts, -s.b - tm, s.b + tp, nse)
+        fl = s.flange
+        if s.blend < 1.0:
+            O = _blend(O, superellipse(fl["side_lo"], fl["side_hi"], fl["u_lo"], fl["u_hi"], 40), s.blend)
+        return O
+    return superellipse(-s.a - air_grow, s.a + air_grow, -s.b - air_grow, s.b + air_grow, nse)
+
+
+def _flange_blend_factor(grow, Fl, flange, t):
     if grow and Fl and flange:
         u_ = 1.0 if t >= Fl["end"] else (0.0 if t <= Fl["hold"] else (t - Fl["hold"]) / (Fl["end"] - Fl["hold"]))
         if Fl.get("smooth", False):
             u_ = smooth(u_)  # smoothstep blend = rounded transition where the duct leaves the base flange
     else:
         u_ = 1.0
-    if nse and Fl and Fl.get("ears"):
-        raise ValueError("flange.ears cannot be combined with section.n (superellipse)")
-    if nse:  # superellipse section (exponent n: 2 round ... 8+ squareish); flat roof only
-        if with_roof:
-            raise ValueError("section.n (superellipse) cannot be combined with a roof style; use style 'flat'")
-        O = (
-            superellipse(-a - air_grow, a + air_grow, -b - air_grow, b + air_grow, nse)
-            if not grow
-            else superellipse(-a - ts, a + ts, -b - tm, b + tp, nse)
-        )
-        if grow and u_ < 1.0:
-            O = _blend(O, superellipse(Fl["side_lo"], Fl["side_hi"], Fl["u_lo"], Fl["u_hi"], 40), u_)
-        return _plate_clip(P, [c + side * p[0] + u * p[1] for p in O])
-    rise = rise_at(P, t) if with_roof else None
-    ft = min(pr["flat_top"], 2 * a)
-    V = hexagon(-a, a, -b, b, rise, ft)  # air outline
-    if air_grow:
-        V = offset_poly(V, [air_grow] * len(V))
-    R = radii_for(P, with_roof)
-    if not grow:
-        O = V
-        Rr = [r + air_grow if r >= 0.05 else 0.0 for r in R]
-    else:
-        # edges: WL->FL (left wall, ts), FL->FR (floor, tp), FR->WR (right wall, ts), WR->TR / TR->TL / TL->WL (roof, tm)
-        d = [ts, tp, ts] + ([tm, tm, tm] if with_roof else [tm])
-        O = offset_poly(V, d)
-        if Fl and Fl.get("gusset"):
-            O = _level_floor(
-                P, t, O, c, side, u
-            )  # print-frame ramp under the bend (flange.gusset): floor vertices levelled to the target height
-        Rr = [r + tm if r >= 0.05 else 0.0 for r in R]
-        if (
-            Fl and flange and Fl.get("ears")
-        ):  # footprint flange: only two ears on the floor side (the plate end of the print), where the base actually has material at the interface; no slab around the passage
-            O, F, Rr = _ears(O, Rr, Fl["ears"], with_roof)
-            if Fl.get("gusset"):
-                O = _level_floor(P, t, O, c, side, u, idx=(3, 4))
-                F = _level_floor(
-                    P, t, F, c, side, u, idx=(3, 4)
-                )  # the ear bottoms sit further out sideways: level them too (the section is tilted about 1 degree in the print frame)
-            O = _blend(O, F, u_)
-        elif Fl and flange:
-            F = hexagon(
-                Fl["side_lo"],
-                Fl["side_hi"],
-                Fl["u_lo"],
-                Fl["u_hi"],
-                0.0 if with_roof else None,
-                ft,
-                (Fl["side_lo"] + Fl["side_hi"]) / 2,
-            )
-            if len(F) == len(O):
-                O = _blend(
-                    O, F, u_
-                )  # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
-    O = round_poly(O, Rr, pr["nf"]) if any(r >= 0.05 for r in Rr) else O
-    return _plate_clip(P, [c + side * p[0] + u * p[1] for p in O])
+    return u_
 
 
 def _blend(O, F, u_):
@@ -748,13 +693,13 @@ def wire(pts):
     return cq.Wire.makePolygon([cq.Vector(*(p + NOZ)) for p in pts], close=True)
 
 
-def station_ts(P):
-    """loft stations along the path. legacy: uniform in t plus the flange stations (frozen: reproduces d0). bezier3d: uniform in ARC LENGTH (n_stations of them, so a tight bend is not under-sampled where the path is slow in t),
-    plus the flange stations, with any arc station closer than MIN_GAP mm of path to a flange station (or to t=0 / t=1) dropped, so there are no near-duplicate stations."""
+def station_ts(P, outer=True):
+    """loft stations along the path. legacy: uniform in t plus (outer) the flange stations (frozen: reproduces d0). bezier3d: uniform in ARC LENGTH (n_stations of them, so a tight bend is not under-sampled where the path is slow in t); the outer loft adds the flange stations,
+    and an arc station closer than MIN_GAP mm of path to a mandatory station (t = 0, t = 1 and, for the outer loft, the flange stations) is dropped, so there are no near-duplicate stations. The air loft (outer=False) never sees the flange."""
     pr = prm(P)
     n = P["n_stations"]
     Fl = P.get("flange")
-    fl = sorted(set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist())) if Fl else []
+    fl = sorted(set(np.linspace(Fl["hold"], Fl["end"], 2 + Fl.get("stations", 0)).tolist())) if Fl and outer else []
     if pr["mode"] == "legacy":
         return sorted(set(np.linspace(0, 1, n).tolist()) | set(fl))
     ts_, H, Nf, Sd, Us = _frames3d(P)
@@ -770,7 +715,7 @@ def station_specs(P):
     """The stations of the two lofts, in loft order, as (t, section_pts kwargs): (outer, air). build() lofts exactly these; duct/geom/invariants.py checks exactly these (fold predictor)."""
     pr = prm(P)
     to = station_ts(P)
-    ts = np.linspace(0, 1, P["n_stations"]).tolist() if pr["mode"] == "legacy" else to
+    ts = np.linspace(0, 1, P["n_stations"]).tolist() if pr["mode"] == "legacy" else station_ts(P, outer=False)
     ov = P.get("overlap", 0.0)  # legacy: the air loft keeps its plain uniform stations (frozen, reproduces d0 exactly)
     outer = ([(0.0, dict(grow=True, ext=-ov))] if ov else []) + [(t, dict(grow=True)) for t in to]
     lip = pr["lip"]
@@ -821,36 +766,40 @@ def build(P):
     return parts
 
 
+def _edge_points(outline, spacing):
+    """points along every edge of a closed outline, at most `spacing` mm apart"""
+    following = np.roll(outline, -1, axis=0)
+    points = []
+    for a, b in zip(outline, following, strict=True):
+        k = max(1, int(np.ceil(np.linalg.norm(b - a) / spacing)))
+        points.append(a + (b - a) * (np.arange(k) / k)[:, None])
+    return np.concatenate(points)
+
+
+def _outer_surface_points(P, ninterp):
+    """points on the outer ruled surface: every strip between consecutive outer stations, densified along the edges"""
+    outer_specs, _ = station_specs(P)
+    outlines = [np.array(section_pts(P, t, **kw)) for t, kw in outer_specs]
+    points = []
+    for k in range(len(outlines) - 1):
+        if len(outlines[k]) != len(outlines[k + 1]):
+            raise ValueError(
+                "WALL_STATIONS: stations %d and %d have different outline vertex counts (%d, %d): the wall between them cannot be measured"
+                % (k, k + 1, len(outlines[k]), len(outlines[k + 1]))
+            )
+        for fraction in np.linspace(0, 1, ninterp):
+            points.append(_edge_points(outlines[k] + (outlines[k + 1] - outlines[k]) * fraction, 0.4))
+    return np.concatenate(points)
+
+
 def wall_report(P, nt=90, ninterp=14, t_lo=0.03, t_hi=0.97):
     """True 3D wall thickness: distance from points on the passage surface to the nearest point on the OUTER ruled surface (strips between consecutive outer stations, densified along each outline edge). The 2D section check measures
     in the section plane and misses thinning from shear (legacy sweeps, up to 58 deg) and tilt (aimed bezier3d). Passage points are taken at t in [t_lo, t_hi] (the open ends are excluded). Returns dict(min, p1, p05, share_below_1mm, n)."""
     from scipy.spatial import cKDTree
 
-    so, sa = station_specs(P)
-    O = [np.array(section_pts(P, t, **kw)) for t, kw in so]
-    pts = []
-
-    def edges(A, h=0.4):  # points along every outline edge, at most h mm apart
-        B = np.roll(A, -1, axis=0)
-        out = []
-        for a, b in zip(A, B):
-            k = max(1, int(np.ceil(np.linalg.norm(b - a) / h)))
-            out.append(a + (b - a) * (np.arange(k) / k)[:, None])
-        return np.concatenate(out)
-
-    for k in range(len(O) - 1):
-        if len(O[k]) != len(O[k + 1]):
-            raise ValueError(
-                "WALL_STATIONS: stations %d and %d have different outline vertex counts (%d, %d): the wall between them cannot be measured"
-                % (k, k + 1, len(O[k]), len(O[k + 1]))
-            )
-        for a in np.linspace(0, 1, ninterp):
-            pts.append(edges(O[k] + (O[k + 1] - O[k]) * a))
-    tree = cKDTree(np.concatenate(pts))
-    Q = []
-    for t in np.linspace(t_lo, t_hi, nt):
-        Q.append(edges(np.array(section_pts(P, t)), 1.0))
-    d = tree.query(np.concatenate(Q))[0]
+    tree = cKDTree(_outer_surface_points(P, ninterp))
+    passage = np.concatenate([_edge_points(np.array(section_pts(P, t)), 1.0) for t in np.linspace(t_lo, t_hi, nt)])
+    d = tree.query(passage)[0]
     return {
         "min": float(d.min()),
         "p05": float(np.percentile(d, 0.5)),
@@ -925,33 +874,29 @@ def clearance_to_block(P, ninterp=8):
     return float(cKDTree(_block_points()).query(np.concatenate(pts))[0].min())
 
 
-def resolve_placement(P, cache=True):
-    """exit.place = {clearance_mm, y_lo, y_hi}: the exit distance from the nozzle axis is not a parameter but SOLVED: the smallest y in [y_lo, y_hi] whose duct-to-heater-block clearance (clearance_to_block, matches the mesh measurement to 0.01 mm) reaches the target.
-    Scan upward, then bisect the last interval; the answer is cached in the design directory (placement.json) so later stages do not solve again. Returns a copy of P with exit.y filled in (place kept); P unchanged when there is no `place`.
-    Raises ValueError('PLACE_INFEASIBLE: ...') when even y_hi does not reach the target."""
-    pl = P.get("exit", {}).get("place")
-    if not pl:
-        return P
-    import copy
-
+def _placement_file(P):
+    """(design directory, placement.json inside it) of a design"""
     from geom import paths as PA
 
-    D = PA.design_dir(P["name"], P=P) if cache else None
-    cf = os.path.join(D, "placement.json") if cache else None
-    if cache and os.path.exists(cf):
-        with open(cf) as f:
-            c = json.load(f)
-        if c.get("design_id") == os.path.basename(D):
-            Q = copy.deepcopy(P)
-            Q["exit"]["y"] = c["exit_y"]
-            return Q
-    target, lo, hi = pl["clearance_mm"], pl.get("y_lo", 10.0), pl.get("y_hi", 22.0)
+    D = PA.design_dir(P["name"], P=P)
+    return D, os.path.join(D, "placement.json")
+
+
+def _with_exit_y(P, y):
+    """a copy of P with the exit distance y filled in"""
+    import copy
+
+    Q = copy.deepcopy(P)
+    Q["exit"]["y"] = float(y)
+    return Q
+
+
+def _solve_exit_y(P, target, lo, hi):
+    """the smallest exit y in [lo, hi] whose clearance to the heater block reaches `target`: a scan upward over nine points, then eight bisections of the last interval. Raises PLACE_INFEASIBLE when even `hi` falls short."""
 
     def clr(y):
-        Q = copy.deepcopy(P)
-        Q["exit"]["y"] = float(y)
         try:
-            return clearance_to_block(Q)
+            return clearance_to_block(_with_exit_y(P, y))
         except ValueError:
             return -1e9  # an unbuildable path at this y (too close to vertical: the frame code raises ValueError) counts as no clearance; any other exception is a bug and propagates
 
@@ -963,19 +908,33 @@ def resolve_placement(P, cache=True):
             "PLACE_INFEASIBLE: no exit distance in [%.1f, %.1f] mm reaches a clearance of %.2f mm (best %.2f)"
             % (lo, hi, target, max(cs))
         )
-    y = ys[0] if k == 0 else None
-    if y is None:
-        a, bq = ys[k - 1], ys[k]
-        for _ in range(8):
-            m = 0.5 * (a + bq)
-            if clr(m) >= target:
-                bq = m
-            else:
-                a = m
-        y = bq
-    Q = copy.deepcopy(P)
-    Q["exit"]["y"] = float(y)
-    c = clr(y)
+    if k == 0:
+        return ys[0], clr(ys[0])
+    a, bq = ys[k - 1], ys[k]
+    for _ in range(8):
+        m = 0.5 * (a + bq)
+        if clr(m) >= target:
+            bq = m
+        else:
+            a = m
+    return bq, clr(bq)
+
+
+def resolve_placement(P, cache=True):
+    """exit.place = {clearance_mm, y_lo, y_hi}: the exit distance from the nozzle axis is not a parameter but SOLVED: the smallest y in [y_lo, y_hi] whose duct-to-heater-block clearance (clearance_to_block, matches the mesh measurement to 0.01 mm) reaches the target.
+    Scan upward, then bisect the last interval; the answer is cached in the design directory (placement.json) so later stages do not solve again. Returns a copy of P with exit.y filled in (place kept); P unchanged when there is no `place`.
+    Raises ValueError('PLACE_INFEASIBLE: ...') when even y_hi does not reach the target."""
+    pl = P.get("exit", {}).get("place")
+    if not pl:
+        return P
+    D, cf = _placement_file(P) if cache else (None, None)
+    if cache and os.path.exists(cf):
+        with open(cf) as f:
+            c = json.load(f)
+        if c.get("design_id") == os.path.basename(D):
+            return _with_exit_y(P, c["exit_y"])
+    target = pl["clearance_mm"]
+    y, c = _solve_exit_y(P, target, pl.get("y_lo", 10.0), pl.get("y_hi", 22.0))
     if cache:
         with open(cf, "w") as f:
             json.dump(
@@ -983,7 +942,7 @@ def resolve_placement(P, cache=True):
                 f,
                 indent=1,
             )
-    return Q
+    return _with_exit_y(P, y)
 
 
 def load_resolved(path):

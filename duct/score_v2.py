@@ -204,7 +204,7 @@ def evaluate(name, scen="cone"):
     con["flow_Q_L_s"] = 0.6 - Q
     if (
         (M.get("run") or {}).get("fan_model", 1) >= 2
-    ):  # fan model 2: the solver's slab figure is about 45 % above the flow the duct carries (HANDOFF 1d), so the 0.6 L/s floor on it (set for model 1, whose slab figure read 0.61 to 0.68) is meaningless: the floor is on the duct's own flow, 0.33 L/s (fl05 carries 0.383 at 0.036 s, the old floor corresponded to about 0.37 for the earlier designs)
+    ):  # fan model 2: the solver's slab figure is about 45 % above the flow the duct carries (the old handoff (`git show d1da8a3:designs/HANDOFF.md`) section 1d), so the 0.6 L/s floor on it (set for model 1, whose slab figure read 0.61 to 0.68) is meaningless: the floor is on the duct's own flow, 0.33 L/s (fl05 carries 0.383 at 0.036 s, the old floor corresponded to about 0.37 for the earlier designs)
         dq0 = M.get("duct_flow", {}).get("Q_L_s")
         con["flow_Q_L_s"] = DUCT_FLOOR_M2 - dq0 if isinstance(dq0, (int, float)) and dq0 == dq0 else DUCT_FLOOR_M2
     if WASH_LIMIT is not None:

@@ -22,10 +22,8 @@
   "w": 16.29765153651286,
   "h": 4.507738231847286,
   "floor_wall": 1.3344010242615008,
-  "place": {
-   "clearance_mm": 5.6775
-  },
-  "lip_r": 0.2462
+  "lip_r": 0.2462,
+  "y": 15.6015625
  },
  "path": {
   "lead_in": 12.039732474213947,
@@ -37,8 +35,7 @@
    "az": 0
   },
   "shrink_exp": 0.8307016551444962,
-  "floor_blend": 0.9545,
-  "lift": "floor_cut"
+  "floor_blend": 0.9545
  },
  "flange": {
   "hold": 0.04,
@@ -47,8 +44,7 @@
   "side_hi": 17.95,
   "u_lo": -10.7,
   "u_hi": 10.6,
-  "smooth": true,
-  "plate_clip": true
+  "smooth": true
  },
  "splitter": {
   "count": 0,

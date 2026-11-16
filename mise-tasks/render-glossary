@@ -1,0 +1,8 @@
+#!/bin/bash
+#MISE description="Pictures for docs/GLOSSARY.md: the printhead and duct parts named on the real geometry"
+#USAGE flag "--out <dir>" help="folder for the pictures (inside the workspace)"
+#USAGE flag "--docs" help="write into docs/images/glossary (committed, used by docs/GLOSSARY.md)"
+#USAGE flag "--design <name>" default="v2_fs_t35_fl05" help="design shown in the pictures"
+#USAGE long_about "Seconds, no simulation. Draws the assembly (nozzle, heater block, heatsink, blower, spout, mount base, duct), the duct's parts, one section and a loft, from the same meshes and functions the builder uses."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/render_glossary.py --design "$usage_design" ${usage_out:+--out "$usage_out"} ${usage_docs:+--docs}

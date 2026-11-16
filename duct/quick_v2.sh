@@ -14,6 +14,11 @@ grep -q '"builder": "base_v2"' duct/params/$n.json || {
   echo "quick_v2.sh handles builder base_v2 only (use duct/quick_stock.sh for the frozen pro_like designs)"
   exit 1
 }
+# a spec that asks for its exit distance to be solved (exit.place) gets it fixed first: the design id must include it (duct/place_exit.py)
+PY_MEM=2500m PY_TIME=300 scripts/py -I duct/place_exit.py $n || {
+  echo "FAILED at place: see above"
+  exit 1
+}
 D=$(scripts/py -I duct/geom/paths.py $n) || {
   echo "spec error for $n: $(scripts/py -I -c "import sys; sys.path.insert(0,'duct'); from geom import spec; spec.load_spec('duct/params/$n.json')" 2>&1 | tail -n1)"
   exit 1

@@ -66,6 +66,20 @@ class TestPipelineDriver(unittest.TestCase):
         self.assertIn("FAILED at bool", str(caught.exception))
         self.assertIn("the last line", run.summary.read_text())
 
+    def test_the_solver_step_without_podman_says_what_to_do(self):
+        """run through scripts/py (a container without podman) the solver step used to fail with 'podman: command not found' deep in a task; now it names the cause"""
+        driver = load_driver(self.stub_launcher(0))
+        run = self.make_run(driver)
+        (self.dir / "design").mkdir(exist_ok=True)
+        saved = os.environ["PATH"]
+        os.environ["PATH"] = str(self.dir)  # an empty folder: no podman
+        try:
+            with self.assertRaises(driver.StageFailedError) as caught:
+                driver.solve_one(run)
+        finally:
+            os.environ["PATH"] = saved
+        self.assertIn("host's python3", str(caught.exception))
+
     def test_a_passing_stage_returns_its_log(self):
         driver = load_driver(self.stub_launcher(0))
         run = self.make_run(driver)

@@ -32,8 +32,7 @@
   "aim": {
    "elev": 20,
    "az": 0
-  },
-  "lift": "floor_cut"
+  }
  },
  "flange": {
   "hold": 0.04,
@@ -41,8 +40,7 @@
   "side_lo": -25.15,
   "side_hi": 17.95,
   "u_lo": -10.7,
-  "u_hi": 10.6,
-  "plate_clip": true
+  "u_hi": 10.6
  },
  "splitter": {
   "count": 0,

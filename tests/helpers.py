@@ -66,7 +66,10 @@ def design_dir(name):
 
 # Search-space samples with known outcomes (SS.RandomSampler(seed), placement solved): census 2026-11-09 (`duct/fold_census.py 1000 60`, after floor_blend and the wider exit height joined the space) gave 4 fold-free of 60 (7 %), so the tests pin seeds instead of hoping to draw one.
 # If a change to the path layer, the section or the search space flips any of these, the tests fail and `duct/fold_census.py` must be re-run and the seeds below replaced.
-FOLD_FREE_SEEDS = (1006, 1021, 1047, 1049)
+FOLD_FREE_SEEDS = (
+    1006,
+    1047,
+)  # census 2026-11-16 (`duct/fold_census.py 1000 80`) with the layered builder and the exit distance as a parameter: 2 of 80 fold-free (2 %)
 FOLDED_SEEDS = (
     1000,
     1001,
@@ -115,8 +118,8 @@ def ensure_geometry(name):
     return d
 
 
-def stored_run(name="v2_fs_t35_fl05", fixture="fl05_cone12_t060"):
-    """(name, path of res.metrics_v2.json): the small result files of the committed fixture (tests/make_fixtures.py: v2_fs_t35_fl05, cone, 0.5 mm, 0.06 s, fan model 1) copied into the design's run directory, unless a run is already there. The geometry stages are built first."""
+def stored_run(name="v2_fs_t35_fl05", fixture="fl05_cone12_f2_gpu_t060"):
+    """(name, path of res.metrics_v2.json): the small result files of the committed fixture (tests/make_fixtures.py: v2_fs_t35_fl05, cone, 0.5 mm, 0.06 s, fan model 2, GPU, double) copied into the design's run directory. The geometry stages are built first."""
     import shutil
 
     from geom import paths as PA
@@ -124,15 +127,18 @@ def stored_run(name="v2_fs_t35_fl05", fixture="fl05_cone12_t060"):
     ensure_geometry(name)
     r = PA.run_dir(name, "cone", 0.06, create=True)
     src = os.path.join(FIXTURES, fixture)
-    if not os.path.exists(r + "/res.json"):
-        for f in ("res.json", "res.metrics_v2.json", "res.metrics_v2_zmax22.json", "run.json"):
-            shutil.copy(os.path.join(src, f), os.path.join(r, f))
-        os.makedirs(r + "/solver", exist_ok=True)
-        shutil.copy(os.path.join(src, "fan_state.txt"), r + "/solver/fan_state.txt")
+    for f in (
+        "res.json",
+        "res.metrics_v2.json",
+        "run.json",
+    ):  # always copied: the tests' artifact root outlives a regenerated fixture, and an older copy would be refused as stale
+        shutil.copy(os.path.join(src, f), os.path.join(r, f))
+    os.makedirs(r + "/solver", exist_ok=True)
+    shutil.copy(os.path.join(src, "fan_state.txt"), r + "/solver/fan_state.txt")
     return name, r + "/res.metrics_v2.json"
 
 
-def duct_window(fixture="fl05_cone12_t060"):
+def duct_window(fixture="fl05_cone12_f2_gpu_t060"):
     """the velocity and solid grid around the duct of the fixture run: (ux, uy, uz lattice units, solid, origin mm, dx mm)"""
     import numpy as np
 

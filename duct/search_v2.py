@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import contextlib
 
 import optuna
+import repair_spec
 import search_space as SS
 from geom import paths as PA
 from geom import spec as SPEC
@@ -63,10 +64,29 @@ def clean(name):
         os.remove("duct/params/%s.json" % name)
 
 
+_ANCHORS = []
+
+
+def anchors():
+    """the fold-free designs of the current builder and space (duct/fold_anchors.json), read once"""
+    if not _ANCHORS:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fold_anchors.json")) as f:
+            _ANCHORS.extend(json.load(f))
+    return _ANCHORS
+
+
 def make_design(trial):
     """spec for this trial, validated; written to duct/params/<name>.json for the pipeline (removed by clean) and kept under SPEC_DIR"""
     name = "w%d" % trial.number
     v, c = SS.suggest(trial)
+    repaired = repair_spec.repair(
+        v, c, anchors()
+    )  # a draw whose loft would fold is moved toward the nearest design that does not (duct/repair_spec.py), not run and rejected
+    trial.set_user_attr("repaired", repaired["repaired"])
+    trial.set_user_attr("repair_moved", repaired["moved"])
+    if not repaired["free"]:
+        return name, None, "FOLD"
+    v = repaired["v"]
     P = SS.build_spec(name, v, c)
     try:
         SPEC.validate(P, expect_name=name)

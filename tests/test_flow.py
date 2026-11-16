@@ -65,7 +65,7 @@ class TestDuctFlow(unittest.TestCase):
         self.assertTrue(r0["Q_L_s"] != r0["Q_L_s"], "no station: NaN, which the mass balance refuses")
 
     def test_stored_fl05_run_golden(self):
-        # the review's mass balance on the real fl05 field (committed window, fan model 1, 0.06 s): fan slab 0.626 L/s, duct 0.375, the same at every station
+        # the review's mass balance on the real fl05 field (committed window of the GPU double precision run of 2026-11-16, fan model 2, 0.06 s): fan slab 0.550 L/s, duct 0.385, the same at every station
         ux, uy, uz, solid, O, dx = duct_window()
         d = ensure_geometry("v2_fs_t35_fl05")
         import base_v2_cq as b
@@ -76,13 +76,14 @@ class TestDuctFlow(unittest.TestCase):
         fr = [(t, np.asarray(b.frame_at(P, t)[0], float) + b.NOZ, b.frame_at(P, t)[1]) for t in self.DF.STATIONS]
         q = self.DF.duct_flow(ux, uy, uz, solid, O, dx, am, fr)
         self.assertEqual(len(q["stations"]), 4)
-        self.assertAlmostEqual(q["Q_L_s"], 0.375, delta=0.008)
+        self.assertAlmostEqual(q["Q_L_s"], 0.385, delta=0.008)
         self.assertLess(q["spread"], 0.02)
-        self.assertEqual(self.I.mass_balance(q["Q_L_s"], 0.626, q["spread"]), [])
-        self.assertLess(
-            q["Q_L_s"] / 0.626,
-            0.7,
-            "model 1: a third of the slab flow never enters the duct (the solver's slab figure reads high, HANDOFF 1d)",
+        self.assertEqual(self.I.mass_balance(q["Q_L_s"], 0.550, q["spread"]), [])
+        self.assertAlmostEqual(
+            q["Q_L_s"] / 0.550,
+            0.70,
+            delta=0.03,
+            msg="fan model 2: the slab carries the whole spout flow and the duct receives about 70 % of it (model 1 read 60 %: a third never entered the duct, the old handoff 1d, git show d1da8a3:designs/HANDOFF.md)",
         )
 
 

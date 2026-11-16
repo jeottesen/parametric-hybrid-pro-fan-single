@@ -17,8 +17,15 @@ class SpecError(Exception):
         self.message = message
 
 
+# outer_wall: parameters of the outer wall that must NOT change the air passage (issue #5). They are left out of design_id, so a wall-only redesign keeps the id and the stored airflow result of its passage.
+# A key may be added to SCHEMA["outer_wall"] only together with a sample value in OUTER_WALL_SAMPLES: tests/test_builder.py builds the air shell with and without it and fails if one vertex moves. The keys
+# wall, wall_profile, exit.floor_wall and flange.* are NOT outer_wall keys (2026-11-15, fl05): they feed the frames (the yaw-rate limit uses the outline half width) and the station positions, so changing them moves the
+# air shell by up to 0.5 mm; moving them here needs the builder to stop reading them for the passage first.
+OUTER_WALL_SAMPLES = {}
+
 # allowed keys, nested; None = leaf, a dict = sub-object, "*" = free-form list/value
 SCHEMA = {
+    "outer_wall": {},
     "name": None,
     "builder": None,
     "note": None,
@@ -47,12 +54,10 @@ SCHEMA = {
         "shrink_exp": None,
         "yaw_rate_k": None,
         "floor_blend": None,
-        "lift": None,
         "aim": {"elev": None, "az": None},
         "waypoint": {"on": None, "pos": None, "tangent": None},
     },
     "flange": {
-        "plate_clip": None,
         "hold": None,
         "end": None,
         "side_lo": None,
@@ -163,18 +168,12 @@ def validate(P, expect_name=None):
     mode = P.get("path", {}).get("mode", "legacy")
     if mode not in ("legacy", "bezier3d"):
         raise SpecError("MODE_INVALID", "path.mode must be legacy or bezier3d, got %r" % mode)
-    if _get(P, ("path", "lift")) not in (None, "floor_cut"):
-        raise SpecError(
-            "MODE_INVALID",
-            'path.lift must be "floor_cut" or absent (absent = the frozen whole-path lift of designs built before 2026-11-10)',
-        )
     if mode == "legacy":
         for k in (
             ("path", "aim"),
             ("path", "waypoint"),
             ("path", "yaw_rate_k"),
             ("path", "floor_blend"),
-            ("path", "lift"),
         ):
             if _get(P, k) is not None:
                 raise SpecError(
@@ -226,9 +225,15 @@ def _canon(x):
     return x
 
 
+ID_EXCLUDED = ("name", "note", "outer_wall")  # top-level keys that are not part of the identity
+BUILDER_REV = 2  # part of the identity: bumped whenever the builder changes the geometry an existing spec produces, so results of the old build are refused as stale instead of being mistaken for the new one (2: the layered builder of 2026-11-16: the path, the passage and the mouth no longer depend on the walls, the flange or a tip-clearance correction)
+
+
 def design_id(P):
-    """geometry identity: sha1 of the canonical spec without name / note, first 12 hex digits"""
+    """identity of the passage: sha1 of the canonical spec without name, note and outer_wall, first 12 hex digits"""
     return hashlib.sha1(
-        json.dumps(_canon({k: v for k, v in P.items() if k not in ("name", "note")}), sort_keys=True).encode(),
+        json.dumps(
+            _canon({"builder_rev": BUILDER_REV, **{k: v for k, v in P.items() if k not in ID_EXCLUDED}}), sort_keys=True
+        ).encode(),
         usedforsecurity=False,
     ).hexdigest()[:12]

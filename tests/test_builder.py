@@ -37,6 +37,34 @@ class TestBuilder(unittest.TestCase):
         self.assertAlmostEqual(o, 12197, delta=0.005 * 12197)
         self.assertAlmostEqual(a, 7939, delta=0.005 * 7939)  # golden
 
+    def test_outer_wall_keys_do_not_move_the_air_passage(self):
+        """Issue #5: a key of the spec's outer_wall object may change the outer shell but never the air shell, because the design id (and with it the stored airflow result) ignores it. Every key in the schema is tried with its
+        sample value; the air shell vertices must be identical to the build without it. (No key exists yet: the test is the gate each one has to pass.)"""
+        from geom.spec import OUTER_WALL_SAMPLES
+
+        P = self.b.resolve_placement(params("v2_fs_t35_fl05"))
+        reference = self.b.build(P)["air"].val().Volume()
+        for key, sample in OUTER_WALL_SAMPLES.items():
+            Q = copy.deepcopy(P)
+            Q["outer_wall"] = {key: sample}
+            self.assertEqual(self.b.build(Q)["air"].val().Volume(), reference, key)
+
+    def test_reference_design_fl05_golden(self):
+        """The reference design of the airflow work (v2_fs_t35_fl05), numbers taken from `mise run design` on 2026-11-16 with the layered builder (they moved from the 2026-11-14 values 9385 / 5626 / wall 1.176 / clearance 4.774 when the frames stopped reading the flange
+        and the walls): a change to the builder that moves any of them has to say so (and the stored simulation of fl05 is then no longer of this geometry). Volumes from the CadQuery solids, exit area from the exit outline, the 3D wall from `wall_report`, the exit distance and block clearance from the placement solve."""
+        from shapely.geometry import Polygon
+
+        P = self.b.resolve_placement(params("v2_fs_t35_fl05"))
+        o, a = self.vol(P)
+        self.assertAlmostEqual(o, 9446.8, delta=0.002 * 9446.8)
+        self.assertAlmostEqual(a, 5658.0, delta=0.002 * 5658.0)
+        c, n, side, u, _ = self.b.frame_at(P, 1.0)
+        exit_area = Polygon([((p - c) @ side, (p - c) @ u) for p in self.b.section_pts(P, 1.0)]).area
+        self.assertAlmostEqual(exit_area, 54.58, delta=0.05)
+        self.assertAlmostEqual(self.b.wall_report(P)["min"], 1.214, delta=0.01)
+        self.assertAlmostEqual(P["exit"]["y"], 14.7695, delta=0.01)
+        self.assertAlmostEqual(self.b.clearance_to_block(P), 4.612, delta=0.01)
+
     def test_cache_isolation(self):
         P = params("v2_cmb_c20x")
         v0 = self.vol(P)[1]
@@ -105,25 +133,6 @@ class TestBuilder(unittest.TestCase):
         for x, y in zip(A[2:-2], B1[2:-2]):
             self.assertLessEqual(y[2], x[2] + 1e-9, "the cut only raises the floor: the passage never gets taller")
 
-    def test_plate_clip_keeps_the_flange_above_the_base_plate_and_is_off_by_default(self):
-        P = self.b.resolve_placement(params("v2_fs_t35_fl10"))
-        P["flange"]["u_hi"] = 10.6
-        P["flange"].pop("plate_clip", None)  # the untrimmed flange of trial 35 without its whole-path lift
-        low = lambda Q: min(
-            float(((np.asarray(self.b.section_pts(Q, t, grow=True)) + self.b.NOZ) @ self.b.UP).min())
-            for t in np.linspace(0, 1, 41)
-        )
-        plate = self.b._plate_min()
-        self.assertLess(
-            low(P), plate - 0.06, "without the clip this design overruns the plate by about 0.13 mm (BELOW_PLATE)"
-        )
-        Q = copy.deepcopy(P)
-        Q["flange"]["plate_clip"] = True
-        self.assertGreaterEqual(low(Q), plate - 1e-9, "plate_clip must keep every outline vertex on or above the plate")
-        self.assertEqual(
-            self.b.build(Q)["outer"].val().isValid(), True, "the shifted sections must still loft into a valid solid"
-        )
-
     def test_fold_predictor_is_sensitive_to_the_yaw_limit(self):
         P = params("v2_cmb_c20x")
         P["path"]["yaw_rate_k"] = 1.0  # no effective limit: the original bezier3d behaviour that folded the flange
@@ -170,14 +179,18 @@ class TestBuilder(unittest.TestCase):
 
     def test_exit_placement_solver(self):
         P = params("v2_cmb_c20x")
+        clearance_now = self.b.clearance_to_block(P)
         y0 = P["exit"].pop("y")
         P["name"] = "zz_place_test"
-        P["exit"]["place"] = {"clearance_mm": 4.5}
+        P["exit"]["place"] = {"clearance_mm": clearance_now}
         Q = self.b.resolve_placement(P, cache=False)
         self.assertAlmostEqual(
-            Q["exit"]["y"], y0, delta=0.05, msg="a 4.5 mm target reproduces the hand-set c20x exit distance (14.54)"
+            Q["exit"]["y"],
+            y0,
+            delta=0.05,
+            msg="the clearance a design has at its exit distance gives that distance back",
         )
-        self.assertAlmostEqual(self.b.clearance_to_block(Q), 4.5, delta=0.02)
+        self.assertAlmostEqual(self.b.clearance_to_block(Q), clearance_now, delta=0.02)
         ys = []
         for tg in (3.5, 4.5, 5.5):
             P["exit"]["place"]["clearance_mm"] = tg
@@ -377,8 +390,9 @@ class TestBuilder(unittest.TestCase):
 
 
 @need("numpy", "scipy")
-class TestTipClearance(unittest.TestCase):
-    """external review 2026-11-10: the tip-clearance lift moved the whole duct (entry and mouth included) by up to 1.5 mm in three of five designs"""
+class TestNothingMovesThePath(unittest.TestCase):
+    """external review 2026-11-10: the tip-clearance lift moved the whole duct (entry and mouth included) by up to 1.5 mm in three of five designs. Since the layered builder (2026-11-16) nothing corrects a clearance: the entry and the mouth are where the spec puts them, and a design
+    that comes too close to the tip is rejected by the fit stage instead of being moved"""
 
     @classmethod
     def setUpClass(cls):
@@ -387,74 +401,24 @@ class TestTipClearance(unittest.TestCase):
         cls.b = b
 
     def lowest(self, P):
-        ts, H, Nf, Sd, Us = self.b._frames3d(P)
         out = 1e9
         for t in np.linspace(0, 1, 60):
-            out = min(out, float(np.array(self.b.section_pts(P, t))[:, 2].min()))
+            out = min(out, float(np.array(self.b.section_pts(P, t, grow=True))[:, 2].min()))
         return out
 
-    def test_frozen_lift_is_unchanged_and_moves_the_entry(self):
-        r = self.b.lift_report(self.b.resolve_placement(params("v2_s1_t33")))
-        self.assertAlmostEqual(
-            r["entry_mm"],
-            1.439,
-            delta=0.005,
-            msg="designs without path.lift keep the shape their stored results were made with",
-        )
-        self.assertAlmostEqual(r["entry_offset_mm"], 1.439, delta=0.005)
-        self.assertAlmostEqual(r["mouth_mm"], 1.418, delta=0.005)
-        r = self.b.lift_report(self.b.resolve_placement(params("v2_fs_t35_fl05")))
-        self.assertEqual(
-            (r["entry_mm"], r["mouth_mm"], r["max_mm"]), (0.0, 0.0, 0.0), "fl05 needs no lift and is built as specified"
-        )
-
-    def test_floor_cut_keeps_the_entry_and_the_path(self):
-        for n in ("v2_s1_t56_ll", "v2_cmb_c20x_ll"):
-            P = self.b.resolve_placement(params(n))
-            r = self.b.lift_report(P)
-            self.assertEqual((r["entry_mm"], r["mouth_mm"], r["max_mm"]), (0.0, 0.0, 0.0), n)
-            self.assertLess(r["entry_offset_mm"], 1e-6, "%s: the built entry section must be the spec's entry" % n)
-            self.assertGreater(r["cut_max_mm"], 1.0, "%s needs about 1.1 to 1.5 mm of clearance mid-path" % n)
-            self.assertLess(r["cut_mouth_mm"], 0.1, "%s: the mouth floor moves by its own shortfall only" % n)
-            self.assertGreaterEqual(
-                self.lowest(P),
-                P["z_min_above_tip"] - self.b.LIFT_TOL - 0.01,
-                "%s: every section stays z_min_above_tip above the tip" % n,
-            )
-            c0 = self.b.frame_at(P, 0.0)[0]
-            e0 = self.b._entry(P)[0]
-            self.assertLess(float(np.linalg.norm(c0 - e0)), 1e-6)
-            from geom import duct3d as D3
-
-            r = D3.assert_built(P)
-            self.assertLess(r["mouth_offset_mm"], 0.1, "%s: the built mouth centre is the spec's exit" % n)
+    def test_the_entry_and_the_mouth_are_where_the_spec_puts_them(self):
         from geom import duct3d as D3
 
-        with self.assertRaises(ValueError) as c:
-            D3.assert_built(self.b.resolve_placement(params("v2_s1_t33")))
-        self.assertIn("ENTRY_MOVED", str(c.exception), "the frozen build of t33 is 1.44 mm off its spec at the entry")
+        for n in ("v2_fs_t35_fl05", "v2_cmb_c20x_ll", "v2_s1_t56", "v2_s1_t33"):
+            P = self.b.resolve_placement(params(n))
+            placed = D3.assert_built(P)
+            self.assertLess(placed["entry_offset_mm"], 1e-6, "%s: the built entry section is the spec's entry" % n)
+            self.assertLess(placed["mouth_offset_mm"], 1e-6, "%s: the built mouth centre is the spec's exit" % n)
 
-    def test_floor_cut_mouth_is_where_the_spec_puts_it(self):
-        P = self.b.resolve_placement(params("v2_s1_t56_ll"))
-        Q = self.b.resolve_placement(params("v2_s1_t56"))
-        e = P["exit"]
-        zc = float(self.b.frame_at(P, 1.0)[0][2])
-        zq = float(self.b.frame_at(Q, 1.0)[0][2])
-        self.assertAlmostEqual(zc, e["z_center"], delta=0.1, msg="mouth centre height = exit.z_center")
-        self.assertGreater(
-            zq - Q["exit"]["z_center"], 1.0, "the frozen build of t56 sits 1.1 mm higher than its exit.z_center says"
-        )
-
-    def test_shortfall_at_the_entry_is_an_error_not_a_silent_shift(self):
-        P = self.b.resolve_placement(params("v2_s1_t56_ll"))
-        P = json.loads(json.dumps(P))
-        P["name"] = "zz_lift"
-        P["z_min_above_tip"] = (
-            20.0  # a limit above the entry itself (about 15 mm above the tip): the cut is held at zero there, so it cannot be met
-        )
-        with self.assertRaises(ValueError) as c:
-            self.b._frames3d(P)
-        self.assertIn("LIFT", str(c.exception))
+    def test_a_design_too_close_to_the_tip_is_not_moved_to_clear_it(self):
+        """t33's outer shell came 1.4 mm under its limit when the old builder lifted the whole path; now it is built as specified and the clearance is the fit stage's to judge"""
+        P = self.b.resolve_placement(params("v2_s1_t33"))
+        self.assertLess(self.lowest(P) - self.b.NOZ[2], P["z_min_above_tip"] - 0.2)
 
 
 @need("numpy", "scipy")
@@ -473,14 +437,11 @@ class TestFeasible(unittest.TestCase):
             self.assertEqual(f, [], n)
             self.assertEqual(self.D3.unsupported(params(n)), [])
             self.assertEqual(self.D3.entry_vs_blower(params(n)), 0.0)
-            self.assertLess(num["mouth_cut_mm"], 0.15)
-            self.assertEqual(num["entry_offset_mm"], 0.0)
 
     def test_each_rule_catches_its_case(self):
         # designs found fold-free in the first census that the check stage then rejected for the other rules (2026-11-10)
         self.assertEqual(self.D3.feasible(params("v2_an_2112"))[0], ["INNER"], "passage under 3 mm")
         self.assertIn("WALL", self.D3.feasible(params("v2_an_2016"))[0])
-        self.assertIn("MOUTH_MOVED", self.D3.feasible(params("v2_an_2299"))[0])
         import search_space as SS
 
         P = SS.sample_spec("zf", SS.RandomSampler(1000))
@@ -490,9 +451,13 @@ class TestFeasible(unittest.TestCase):
 
     def test_feasible_agrees_with_the_check_stage(self):
         # the cheap proxies must not accept what the check stage rejects: an_2006 and an_2247 passed the whole stage, the other seven of the first nine did not
-        for n in ("v2_an_2006", "v2_an_2247"):
+        for n in (
+            "v2_an_2006",
+            "v2_an_2247",
+            "v2_an_2299",
+        ):  # an_2299 needed a mouth lift of the old builder; nothing lifts now
             self.assertEqual(self.D3.feasible(params(n))[0], [], n)
-        for n in ("v2_an_2016", "v2_an_2112", "v2_an_2299"):
+        for n in ("v2_an_2016", "v2_an_2112"):
             self.assertNotEqual(self.D3.feasible(params(n))[0], [], n)
 
     def test_archive_entries_are_still_feasible(self):

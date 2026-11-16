@@ -1,0 +1,8 @@
+#!/bin/bash
+#MISE description="Side-by-side pictures of two ducts (parts on the base, and silhouettes) for a report"
+#USAGE arg "<name_a>" help="first design (for example the control)"
+#USAGE arg "<name_b>" help="second design (for example a search result)"
+#USAGE arg "<out_prefix>" help="path prefix inside the workspace; writes <prefix>_parts.png and <prefix>_silhouettes.png"
+#USAGE long_about "Seconds, no simulation. Both designs need their meshes (mise run design <name>). Same nozzle-frame bounds for both so the sizes compare; orange is the duct, tan the base. The stage pictures of one design are `mise run render`."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/render_compare.py "$usage_name_a" "$usage_name_b" "$usage_out_prefix"

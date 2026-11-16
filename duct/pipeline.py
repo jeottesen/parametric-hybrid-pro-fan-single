@@ -1,9 +1,9 @@
 """One design through the pipeline, as Python: the stages of duct/quick_v2.sh as functions (`prepare`, `post`), plus a batch solver for many designs in one GPU container.
 
-usage (from the repo root; every stage runs through scripts/py):
-  python duct/pipeline.py prepare <name> ... [options]   geometry stages, base grids, fluid domain, duct-volume guard
-  python duct/pipeline.py post <name> ...  [options]     metrics, score, manifest and clean-up of a finished solver run
-  python duct/pipeline.py run <name> [options]           prepare, the solver (mise run gpu:run / cpu:run) and post, like quick_v2.sh
+usage (from the repo root, with the HOST's python3, not scripts/py: the solver step needs podman, which the scripts/py container does not have; every stage still runs through scripts/py):
+  python3 -I duct/pipeline.py prepare <name> ... [options]   geometry stages, base grids, fluid domain, duct-volume guard
+  python3 -I duct/pipeline.py post <name> ...  [options]     metrics, score, manifest and clean-up of a finished solver run
+  python3 -I duct/pipeline.py run <name> [options]           prepare, the solver (mise run gpu:run / cpu:run) and post, like quick_v2.sh
 options: --artifact-root DIR  --scenario flat|cone  --phys-t S  --fan-model 1|2  --platform cpu|gpu  --cores 0,1  --threads 2  --nu 3e-4
 
 quick_v2.sh stays as the reference and still does what this does not yet: cropped windows (CROP), mount heights (SLOT_MM), finer grids and a non-default
@@ -337,9 +337,18 @@ def fluid_stage(run: Run) -> None:
     run.log(f"fluid domain built, duct volume in it matches ({in_fluid} vs {fused} mm3)")
 
 
+def fix_exit_distance(name: str, options: Options) -> None:
+    """a spec with exit.place gets its exit.y solved and written before anything is filed under its design id (the id includes y); a spec with exit.y is left alone"""
+    command, environment = stage_command(["duct/place_exit.py", name], StageLimits(cpus=options.cores))
+    result = launch(command, cwd=ROOT, env=environment, capture=True)
+    if result.returncode != 0:
+        raise StageFailedError(f"FAILED at place: {result.stdout.strip()[-200:]}{result.stderr.strip()[-200:]}")
+
+
 def prepare(name: str, options: Options) -> Run:
     """Everything before the solver for one design; returns the run (raises StageFailedError with the reason)."""
     reject_unsupported(options)
+    fix_exit_distance(name, options)
     run = make_run(name, options)
     geometry_stages(run)
     build_inputs(run)
@@ -372,6 +381,10 @@ def solver_args(run: Run) -> list[str]:
 def solve_one(run: Run) -> None:
     """The solver for one run through the mise tasks (gpu:run or cpu:run), as quick_v2.sh does."""
     o = run.options
+    if not shutil.which("podman"):
+        message = "FAILED at sim: no podman here (the solver runs in containers): run the driver with the host's python3, not through scripts/py"
+        run.log(message)
+        raise StageFailedError(message)
     for previous in run.run_dir.glob(
         "res.metrics_v2*.json"
     ):  # a failed re-run must not leave the old metrics where the score reads them

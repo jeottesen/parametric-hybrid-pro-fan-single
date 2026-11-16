@@ -31,8 +31,6 @@ def unsupported(P):
     out = []
     if pa.get("mode") != "bezier3d":
         out.append("path.mode %r (the legacy path is frozen)" % pa.get("mode", "legacy"))
-    if pa.get("lift") != "floor_cut":
-        out.append("no path.lift floor_cut (the frozen whole-path lift moves the entry and the mouth)")
     if (pa.get("waypoint") or {}).get("on"):
         out.append("path.waypoint")
     if S.get("roll_deg"):
@@ -105,15 +103,13 @@ def entry_vs_blower(P):
 
 
 def built_vs_spec(P):
-    """P with the placement solved. Entry: centre of the built section at t = 0 against the spec's entry. Mouth: centre of the built section at t = 1 against exit (x_center, y, z_center), and how far the tip clearance raised its floor"""
+    """Entry: centre of the built section at t = 0 against the spec's entry. Mouth: centre of the built section at t = 1 against exit (x_center, y, z_center). Nothing moves either (the layers above the walls are fixed); the check stays as the guard of that rule"""
     b = _b()
-    r = b.lift_report(P)
     e = P["exit"]
-    c1 = np.asarray(b.frame_at(P, 1.0)[0], float)
+    centre_entry, centre_mouth = (np.asarray(b.frame_at(P, t)[0], float) for t in (0.0, 1.0))
     return {
-        "entry_offset_mm": r["entry_offset_mm"],
-        "mouth_offset_mm": float(np.linalg.norm(c1 - np.array([e["x_center"], e["y"], e["z_center"]]))),
-        "mouth_cut_mm": r["cut_mouth_mm"],
+        "entry_offset_mm": float(np.linalg.norm(centre_entry - np.asarray(b._entry(P).centre, float))),
+        "mouth_offset_mm": float(np.linalg.norm(centre_mouth - np.array([e["x_center"], e["y"], e["z_center"]]))),
         "entry_vs_blower_mm": entry_vs_blower(P),
     }
 
@@ -122,11 +118,8 @@ def assert_built(P):
     r = built_vs_spec(P)
     if r["entry_offset_mm"] > ENTRY_TOL:
         raise ValueError("ENTRY_MOVED: built entry %.2f mm from the spec's" % r["entry_offset_mm"])
-    if r["mouth_offset_mm"] > MOUTH_TOL or r["mouth_cut_mm"] > MOUTH_TOL:
-        raise ValueError(
-            "MOUTH_MOVED: built mouth centre %.2f mm from the spec's, floor raised %.2f mm"
-            % (r["mouth_offset_mm"], r["mouth_cut_mm"])
-        )
+    if r["mouth_offset_mm"] > MOUTH_TOL:
+        raise ValueError("MOUTH_MOVED: built mouth centre %.2f mm from the spec's" % r["mouth_offset_mm"])
     return r
 
 
@@ -148,7 +141,6 @@ def feasible(P):
         fails.append("FOLD")
     n = {"fold_worst_mm": float(wo[0])}
     if not fv:
-        lr = b.lift_report(P)
         w0, h0 = b._entry(P)[2:]
         mi = float(min(min(b.size_at(P, t, w0, h0)) for t in np.linspace(0, 1, 41)))
         wr = b.wall_report(P)
@@ -156,16 +148,9 @@ def feasible(P):
             min_inner_mm=mi,
             wall_p1_mm=float(wr["p1"]),
             wall_min_mm=float(wr["min"]),
-            mouth_cut_mm=lr["cut_mouth_mm"],
-            entry_offset_mm=lr["entry_offset_mm"],
-            cut_max_mm=lr["cut_max_mm"],
         )
         if mi < MIN_INNER_MM:
             fails.append("INNER")
         if wr["p1"] < WALL_P1_MM or wr["min"] < WALL_MIN_MM:
             fails.append("WALL")
-        if lr["entry_offset_mm"] > ENTRY_TOL:
-            fails.append("ENTRY_MOVED")
-        if lr["cut_mouth_mm"] > MOUTH_TOL:
-            fails.append("MOUTH_MOVED")
     return fails, n

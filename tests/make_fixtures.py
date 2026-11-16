@@ -1,8 +1,8 @@
 """Makes the committed test fixtures from a local stored run (the run itself is too big for git: grids of 40 MB). usage (lbm venv): python -I tests/make_fixtures.py
-Source: duct/out/d/<fl05 id>/sim/cone12_t060 (v2_fs_t35_fl05, cone, 0.5 mm, 0.06 s, fan model 1, made 2026-11-09). Writes tests/fixtures/fl05_cone12_t060/:
-  res.json res.metrics_v2.json res.metrics_v2_zmax22.json run.json fan_state.txt   the small result files (tests copy them into the run directory when it is missing: tests/helpers.stored_run)
+Source: <artifact root>/d/<fl05 id>/sim/cone12_f2_gpu_t060 (v2_fs_t35_fl05, cone, 0.5 mm, 0.06 s, fan model 2, GPU, double precision, made 2026-11-16 by `python3 -I duct/pipeline.py run v2_fs_t35_fl05 --platform gpu --phys-t 0.06` with the layered builder). Writes tests/fixtures/fl05_cone12_f2_gpu_t060/:
+  res.json res.metrics_v2.json run.json fan_state.txt   the small result files (tests copy them into the run directory when it is missing: tests/helpers.stored_run)
   duct_window.npz                                                                    ux uy uz (float32, lattice units) and solid of the grid cut to the duct's bounding box plus 3 mm, with its origin and dx: the part of the field the duct-flow measure and the duct-in-grid guard read
-Regenerating needs the stored run (SCENARIO=cone PHYS_T=0.06 FAN_MODEL=1 duct/quick_v2.sh v2_fs_t35_fl05) or the fixtures already in git."""
+Regenerating needs the stored run (the command above) or the fixtures already in git."""
 
 import json
 import os
@@ -17,10 +17,10 @@ import numpy as np
 from geom import paths as PA
 
 D = PA.design_dir("v2_fs_t35_fl05", create=False)
-R = D + "/sim/cone12_t060"
-O = os.path.join(HERE, "fixtures", "fl05_cone12_t060")
+R = D + "/sim/cone12_f2_gpu_t060"
+O = os.path.join(HERE, "fixtures", "fl05_cone12_f2_gpu_t060")
 os.makedirs(O, exist_ok=True)
-for f in ("res.json", "res.metrics_v2.json", "res.metrics_v2_zmax22.json", "run.json"):
+for f in ("res.json", "res.metrics_v2.json", "run.json"):
     shutil.copy(os.path.join(R, f), os.path.join(O, f))
 shutil.copy(R + "/solver/fan_state.txt", O + "/fan_state.txt")
 M = json.load(open(R + "/res.json"))

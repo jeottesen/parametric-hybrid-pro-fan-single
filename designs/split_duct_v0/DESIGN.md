@@ -1,12 +1,12 @@
 # Split duct: design doc (idea on paper, nothing built yet)
 
-**STATUS (2026-11-08): the plan below is largely executed up to the split.** Current state, next steps and how to run: `../HANDOFF.md`. What became of each part:
+**STATUS (2026-11-08): the plan below is largely executed up to the split.** Current state and next steps: the GitHub issues (the split duct plan is #17). What became of each part:
 | part | status |
 |---|---|
 | R1 cone scenario (and a thin spire variant) | done: `CONE_VS_FLAT.md`; the flat-bed and cone numbers are both used, the search runs on the cone |
 | R2 cooling-power objective (speed^0.6) + 8-sector uniformity + nozzle wash | done in `sim/post_v2.py` / `duct/score_v2.py`; nozzle wash became hot-end wash (nozzle, break, block, heat sink) and feeds `net_score`; ring and front-coverage metrics added for two jets |
 | R3 order (single duct first, then dual) | followed: base v2 built, re-baselined (`REFOLD_BATCH.md`); the dual version is the next big step |
-| R4 symmetry about x = 0 with a trunk | NOT built; requirements and risks in `DESIGN_REVIEW_opus.md` section F and `../HANDOFF.md` N4 |
+| R4 symmetry about x = 0 with a trunk | NOT built; requirements and risks in `DESIGN_REVIEW_opus.md` section F and issue #17 |
 | R5 smoothing, new parameters, printability | done (fillets, superellipse, roofs experimental, flange ears, aim, placement); **R5.2 "no support inside passages" could not be met by a single duct** (best 190 mm2 under 30 degrees): the criterion is now an objective with a cap of 350 mm2 (`GEOMETRY_SEARCH_V2.md`, owner decision 2026-11-08); outside support is reported only |
 | R6 slicer profile and roofs | profile done (`SLICER_PROFILE.md`); the printed passage coupon is still open |
 | "Plan 0-4" (builder, baseline, search, refine, robustness) | done for the single duct except the full search itself (next step N1); robustness (fan curve +-30 %, grid refinement) still open |
