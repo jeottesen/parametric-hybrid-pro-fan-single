@@ -571,7 +571,7 @@ def section_pts(P, t, grow=False, ext=0.0, air_grow=0.0, flange=True):
         with_roof=pr["style"] != "flat",
         flat_top=min(pr["flat_top"], w),
     )
-    nse = P.get("section", {}).get("n")
+    nse = exponent_at(P, t)
     if nse and fl and fl.get("ears"):
         raise ValueError("flange.ears cannot be combined with section.n (superellipse)")
     if nse:  # superellipse section (exponent n: 2 round ... 8+ squareish); flat roof only
@@ -634,6 +634,21 @@ def _wall_outline(s, V, R):
                 O, F, s.blend
             )  # the flange rectangle blends into the tight outline; corner order matches, flat-top vertices sit on the flange's roof line
     return O, Rr
+
+
+def exponent_at(P, t):
+    """the superellipse exponent of the sections at t: section.n, or with section.entry_rect the exponent of a true rectangle (a large n) at the entry, falling to section.n over `blend_mm` of path length. The corner rounding
+    (about 1 / n) changes linearly with the path length, with a smooth start and end, so the corners round gradually instead of all at once"""
+    S = P.get("section", {})
+    nse = S.get("n")
+    ER = S.get("entry_rect")
+    if not nse or not ER:
+        return nse
+    ts_, H, _, _, _ = _frames3d(P)
+    arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(H, axis=0), axis=1))])
+    x = min(1.0, max(0.0, float(np.interp(t, ts_, arc)) / ER["blend_mm"]))
+    share = smooth(x)
+    return 1.0 / ((1.0 - share) / ER["n"] + share / nse)
 
 
 def _superellipse_outline(s, nse, grow, air_grow):
@@ -707,6 +722,13 @@ def station_ts(P, outer=True):
     at = lambda t: float(np.interp(t, ts_, L))
     MIN_GAP = 0.6
     must = sorted(set([0.0, 1.0] + fl))
+    ER = P.get("section", {}).get("entry_rect")
+    if ER:  # the stations along which the entry rectangle rounds (section.entry_rect): a quarter of the blend length apart, in both lofts, unless one is within MIN_GAP of a mandatory station
+        for k in (1, 2, 3, 4):
+            if k * ER["blend_mm"] / 4 < L[-1]:
+                t_blend = float(np.interp(k * ER["blend_mm"] / 4, L, ts_))
+                if all(abs(at(t_blend) - at(m)) >= MIN_GAP for m in must):
+                    must = sorted(must + [t_blend])
     arc = np.interp(np.linspace(0, L[-1], n), L, ts_).tolist()
     return sorted(set(must + [t for t in arc if all(abs(at(t) - at(m)) >= MIN_GAP for m in must)]))
 
