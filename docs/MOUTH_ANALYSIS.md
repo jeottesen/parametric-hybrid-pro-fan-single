@@ -115,27 +115,47 @@ Not today, for two reasons, and only one is a limit of the mouth family: the sea
 - A corner at 0.2 mm from the sharp one is below what a 0.4 mm nozzle prints. Within the spec (n 20) fl05's mouth is at 0.28 mm: near enough. The 26 x 7 mm mouth (0.46 mm) and bigger are not.
 - Where it falls short: the spec limit of n (20 against about 50), the search range of n (6), one exponent for the whole passage (so a rectangular mouth makes a rectangular entry; see section 6 for the entry), and the exterior folding that blocks every mouth taller than 4 mm when `exit_h` moves P3.
 
-## 5. The distance of the mouth from the nozzle, and where the aim lands
+## 5. The distance of the mouth from the nozzle, and the aim
 
-The net score improves as the mouth comes closer to the nozzle, but the real variable is where the aim line meets the nozzle axis (PX): net peaks when that point is 1.2 to 1.6 mm under the tip, falls slowly below it (2.4 mm: -5 %) and fast above it (at the tip level -11 %, 1.4 mm above -18 %). That supports the PX of 1.25 mm of `PATH_STUDY.md` section 6.
+Two things move the score, and the aim moves it more: a steeper aim is clearly better between 10 and 20 degrees (about +2.4 % of net per degree), and a closer mouth is better by about 1.5 % per mm. Holding the aim point on the nozzle axis (PX) does not hold the score: with PX fixed, a farther mouth needs a shallower aim and loses 5 % at 15 mm and 11 % at 16.5 mm.
 
-Variants of fl05 (`duct/mouth_variants.py`), everything else unchanged; simulations at the fl05 conditions. The aim point is the depth under the tip at which the line from the mouth centre along the aim crosses the nozzle axis (the same PX as in `PATH_STUDY.md` section 6).
+Variants of fl05 (`duct/mouth_variants.py`), everything else unchanged; simulations at the fl05 conditions. "Aim point" is the depth under the tip at which the line from the mouth centre along the aim crosses the nozzle axis (the PX of `PATH_STUDY.md` section 6).
 
-| design | exit.y (mm) | aim | aim point under the tip (mm) | net | uniformity8 | weakest front | hot-end wash | low share | flux height (mm) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `m_aim_10` | 14.77 | 10.0 | -1.44 (above the tip) | 1.040 | 0.148 | 0.804 | 0.286 | 0.55 | 2.47 |
-| `m_aim_15` | 14.77 | 15.0 | -0.04 (at the tip level) | 1.131 | 0.120 | 0.819 | 0.273 | 0.63 | 2.11 |
-| `m_ey_13p5` | 13.5 | 20.3 | 1.15 | **1.286** | 0.112 | 0.893 | 0.259 | 0.70 | 1.81 |
-| fl05 | 14.77 | 20.3 | 1.62 | 1.273 | 0.089 | 0.803 | 0.245 | 0.77 | 1.32 |
-| `m_ey_15p4` | 15.4 | 20.3 | 1.85 | 1.270 | 0.084 | 0.779 | 0.240 | 0.79 | 1.13 |
-| `m_ey_16` | 16.0 | 20.3 | 2.07 | 1.252 | 0.074 | 0.735 | 0.232 | 0.82 | 0.86 |
-| `m_ey_16p8` | 16.8 | 20.3 | 2.37 | 1.221 | 0.055 | 0.647 | 0.222 | 0.85 | 0.45 |
+**Distance at a fixed aim (20.3 degrees)**
 
-- **Distance:** from 13.5 to 16.8 mm net falls from 1.286 to 1.221 (-5 %), and the weakest front sector from 0.893 to 0.647 (-28 %). The flow itself does not change (duct 0.383 to 0.385 L/s, fan 0.55 L/s, 72.9 Pa in every row): what changes is where the jet lands. A farther mouth drops the jet lower on the cone (the flux height falls from 1.81 to 0.45 mm), which lowers the hot-end wash and the share of the cooling that reaches the part's front.
-- **Aim 15 and 10 degrees:** at 15 degrees the aim line reaches the axis at the tip level and net is already 11 % lower (hot-end wash +11 %); at 10 degrees the aim line passes 1.4 mm above the tip, the jet goes at the nozzle and the heater block, the hot-end wash rises by 17 % and net falls by 18 %. That is the case the PX depth of 0.5 to 2 mm is meant to avoid. The entry-rectangle versions (`me_*`) give the same numbers within 0.5 %.
-- **The optimum lies at the clearance limit.** The distance of the mouth cannot get below about 13 mm: at exit.y = 13 the duct is 2.9 mm from the heater block, at 12.5 it is 2.4 and at 11 it is 0.9 mm (limit 3.0). So the earlier "solved" distance (from the clearance target, `duct/place_exit.py`) is the best one for fl05's aim, but only because the aim line then meets the axis at 1.2 mm under the tip. Move the aim and the distance moves with it: +1.5 mm of distance per 10 degrees of aim keeps the aim point.
-- **The far end is not reachable with fl05's path:** exit.y of 17.5, 19 and 21 mm fold the exterior (and the wall gets as thin as 0.13 mm at 21 mm); aim 25 and 30 degrees fold the exterior too. Never the passage.
-- **Jet and aim:** at 4 mm from the mouth the jet follows the aim to 0.3 degrees at 13.5 mm and 0.7 degrees at 16.8 mm, so the aim point above is where the jet goes, to a good approximation.
+| design | exit.y (mm) | aim point (mm) | net | uniformity8 | weakest front | hot-end wash | low share | flux height (mm) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `m_ey_13p5` | 13.5 | 1.15 | **1.286** | 0.112 | 0.893 | 0.259 | 0.70 | 1.81 |
+| fl05 | 14.77 | 1.62 | 1.273 | 0.089 | 0.803 | 0.245 | 0.77 | 1.32 |
+| `m_ey_15p4` | 15.4 | 1.85 | 1.270 | 0.084 | 0.779 | 0.240 | 0.79 | 1.13 |
+| `m_ey_16` | 16.0 | 2.07 | 1.252 | 0.074 | 0.735 | 0.232 | 0.82 | 0.86 |
+| `m_ey_16p8` | 16.8 | 2.37 | 1.221 | 0.055 | 0.647 | 0.222 | 0.85 | 0.45 |
+
+**Aim at a fixed distance (14.77 mm)**
+
+| design | aim | aim point (mm) | net | uniformity8 | weakest front | hot-end wash | low share | flux height (mm) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `m_aim_10` | 10.0 | -1.44 (above the tip) | 1.040 | 0.148 | 0.804 | 0.286 | 0.55 | 2.47 |
+| `m_aim_15` | 15.0 | -0.04 (at the tip level) | 1.131 | 0.120 | 0.819 | 0.273 | 0.63 | 2.11 |
+| fl05 | 20.3 | 1.62 | 1.273 | 0.089 | 0.803 | 0.245 | 0.77 | 1.32 |
+
+Aim 25 and 30 degrees fold the exterior and cannot be built with fl05's walls.
+
+**Distance with the aim point held at 1.25 mm** (the aim shallows as the mouth moves away; the mouth is raised 0.06 and 0.09 mm at 15 and 16.5 mm to keep the tip clearance)
+
+| design | exit.y (mm) | aim | net | uniformity8 | weakest front | hot-end wash | flux height (mm) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `m_px_13p5` | 13.5 | 20.7 | 1.289 | 0.113 | 0.895 | 0.258 | 1.79 |
+| `m_px_15` | 15.0 | 19.0 | 1.209 | 0.096 | 0.795 | 0.252 | 1.54 |
+| `m_px_16p5` | 16.5 | 17.4 | 1.138 | 0.074 | 0.683 | 0.244 | 1.21 |
+
+- **The aim matters most.** From 10 to 20.3 degrees net goes 1.040, 1.131, 1.273 (+22 %), and the hot-end wash falls from 0.286 to 0.245: the shallow jets go at the nozzle and the heater block (at 10 degrees the aim line passes 1.4 mm above the tip). The trend has not turned by 20 degrees: 25 and 30 could not be built, so where it stops improving is unknown (the PX analysis of `PATH_STUDY.md` section 6 allows 15 to 45 degrees; these results say the shallow end is the poor one).
+- **The distance matters less.** At a fixed aim, 13.5 to 16.8 mm goes 1.286 to 1.221 (-5 %) and the weakest front sector falls from 0.893 to 0.647 (-28 %). The flow does not change (duct 0.383 to 0.385 L/s, fan 0.55 L/s, 72.9 Pa in every row): the jet lands lower on the cone (flux height 1.81 to 0.45 mm), which spreads the cooling thinner over the front.
+- **The aim point is not the controlling variable.** Held at 1.25 mm, net still falls 1.289, 1.209, 1.138 with the distance, because the aim has to shallow to hold it and the shallower aim costs about what the aim series says (about 2.4 % per degree). An earlier reading of the first tables as "the aim point peaks at 1.2 to 1.6 mm" was the distance and the aim moving together; the three tables above separate them. The aim point is useful as a check (keep it between 0.5 and 2 mm under the tip), not as the parameter.
+- **The optimum distance lies at the clearance limit.** The mouth cannot get below about 13 mm: at exit.y = 13 the duct is 2.9 mm from the heater block, at 12.5 it is 2.4 and at 11 it is 0.9 mm (limit 3.0). So the distance that `duct/place_exit.py` solves from the clearance target is the best one for fl05's aim.
+- **The far end is not reachable with fl05's path:** exit.y of 17.5, 19 and 21 mm fold the exterior (and the wall gets as thin as 0.13 mm at 21 mm), as does 18 mm with the aim point held; aim 25 and 30 degrees fold it too. Never the passage.
+- **Jet and aim:** at 4 mm from the mouth the jet follows the aim to 0.3 degrees at 13.5 mm and 0.7 degrees at 16.8 mm.
+- The entry-rectangle versions (`me_*`) give the same numbers within 0.5 %.
 
 ## 6. The constant entry rectangle (#4) and what it changes
 
@@ -188,11 +208,11 @@ Five changes would let the search reach any mouth from a small circle to a large
 
 | # | what is wrong today | evidence | what to do |
 | --- | --- | --- | --- |
-| 1 | The mouth height moves the exit point: the search sets `z_center` = `exit_z_bottom` + `exit_h` / 2, so a taller mouth lifts P3 | with the bottom kept, 90 of 324 buildable mouths pass and every fold is in the exterior but one; with P3 kept, 324 of 324 (section 3) | parametrise the mouth by its centre P3; make the tip clearance a check (floor = z_center - h / 2 - floor_wall, at least 0.9 mm) |
-| 2 | The aim and the distance are coupled: for a fixed aim the distance moves the aim point on the nozzle axis | net peaks with the aim point 1.2 to 1.6 mm under the tip, -11 % at the tip level, -18 % above it (section 5) | take PX (the aim point, 1.25 mm, or a range of 0.5 to 2) as the parameter and derive the aim from P3 and PX; the heater-block clearance (about 13 mm of distance for fl05) stays a check |
+| 1 | The mouth height moves the exit point: the search sets `z_center` = `exit_z_bottom` + `exit_h` / 2, so a taller mouth lifts P3 | with the bottom kept, 90 of 324 buildable mouths pass and every fold is in the exterior except the 12 mm mouths; with P3 kept, 324 of 324 (section 3) | parametrise the mouth by its centre P3; make the tip clearance a check (floor = z_center - h / 2 - floor_wall, at least 0.9 mm) |
+| 2 | The aim cannot be searched where it matters: 25 and 30 degrees fold the exterior, and net is still rising at 20 | net 1.040, 1.131, 1.273 for aim 10, 15, 20.3 (+2.4 % per degree), and the distance costs 1.5 % per mm (section 5) | keep the aim and the distance as separate parameters, search the aim up to at least 30 degrees once the exterior no longer folds, and check the aim point (0.5 to 2 mm under the tip) as a relation instead of making it the parameter; the heater-block clearance (about 13 mm of distance for fl05) stays a check |
 | 3 | The exponent range stops before the gain does | n 2.5 / 3.76 / 6 / 10: duct flow -10 / 0 / +4 / +6 %, net -5 / 0 / +2 / +3 % (section 6.1); the spec allows n up to 20, the search up to 6 | search n up to 20, and let the corner come within printer resolution: n of 28 for a 16 x 3.7 mm mouth, 46 for 26 x 7 mm |
 | 4 | One exponent for the whole passage | the entry rectangle changes nothing in the flow (section 6), so the entry does not need its own shape; but squarer sections everywhere fold the exterior more (n of 6 and above with the bottom kept) | keep one exponent for now; revisit when the exterior is an offset of the passage |
-| 5 | Mouth sizes: w 14 to 26, h 3 to 7 | flow follows the exit area almost one to one (section 6.1), and the spec allows 2 to 40 by 2.5 to 15 | widen the ranges once 1 is in place (nothing folds with P3 kept, from 4 x 3 to 30 x 12 mm); tip clearance limits h (floor wall 1.27 mm: h of about 3.3 mm at fl05's centre height, more when P3 is higher) |
+| 5 | Mouth sizes: w 14 to 26, h 3 to 7 | flow follows the exit area almost one to one (section 6.1), and the spec allows 2 to 40 by 2.5 to 15 | widen the ranges once 1 is in place (nothing folds with P3 kept, from 4 x 3 to 30 x 12 mm); tip clearance limits h (estimate, not tested: floor wall 1.27 mm and a 0.9 mm limit leave h of about 3.3 mm at fl05's centre height, more when P3 is higher) |
 
 **What the exterior does not need to carry.** At the mouth no exterior face touches the air (section 1): the outside is free to be anything that holds the passage, which is what the offset-shell plan asks for. Every fold found in this study sits in the outer loft near the flange (stations 3 to 5), and the passage never folds below a mouth of 12 mm: the folds are an exterior-construction limit, not a limit of the passage or of the mouth.
 
