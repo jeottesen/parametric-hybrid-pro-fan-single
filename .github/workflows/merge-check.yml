@@ -17,7 +17,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/mise" trust .mise.toml
           "$HOME/.local/bin/mise" install
-      - name: Environments (pixi.lock: Python, libGL and the pinned packages; the small venvs)
+      - name: "Environments (pixi.lock: Python, libGL and the pinned packages; the small venvs)"
         run: mise exec -- scripts/setup.sh
       - name: Check (format, lint, tests, warnings)
         run: mise run check
