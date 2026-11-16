@@ -537,6 +537,7 @@ def parse_options(args: argparse.Namespace) -> Options:
         threads=args.threads,
         nu=args.nu,
         dx=args.dx,
+        precision=args.precision,
         stage_mem_mb=args.stage_mem,
         solver_mem=args.solver_mem,
         solver_time=args.solver_time,
@@ -557,6 +558,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--nu", default="3e-4")
     parser.add_argument(
         "--dx", default="0.5", help="grid spacing in mm (a finer one needs --stage-mem, --solver-mem and --solver-time)"
+    )
+    parser.add_argument(
+        "--precision",
+        default="double",
+        choices=["double", "float"],
+        help="solver precision (float halves the GPU memory: needed for 0.3 mm on 8 GB; the binary must be built to match)",
     )
     parser.add_argument("--stage-mem", type=int, default=3000, help="memory in MB of the stage containers")
     parser.add_argument("--solver-mem", default="2500m", help="host memory of the solver container")

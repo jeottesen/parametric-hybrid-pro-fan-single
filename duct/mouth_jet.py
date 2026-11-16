@@ -20,7 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent
 for folder in (ROOT, ROOT / "duct", ROOT / "sim"):
     sys.path.insert(0, str(folder))
 
+import base_v2_cq as builder
 import mouth_contact as contact
+import render_aim_views
 
 PLANE_DISTANCES_MM = (0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0)
 PLANE_HALF_WIDTH_MM = 14.0
@@ -126,16 +128,59 @@ def render(results: list[dict], out: Path) -> Path:
     return path
 
 
+SLICE_Y_MM, SLICE_Z_MM = (-12.0, 26.0), (-4.0, 14.0)
+SLICE_STEP_MM = 0.2
+SLICE_SPEED_MAX_MS = 12.0
+
+
+def render_slices(designs: list[tuple[str, Path]], out: Path) -> Path:
+    """the speed in the plane through the mouth centre (x = the mouth's x, y to the right, z up) for each design, with the hot end cut by the same plane: where the jet goes after the mouth, and whether it climbs the nozzle"""
+    fig = Figure(figsize=(7.2 * len(designs), 4.6))
+    FigureCanvasAgg(fig)
+    axes = np.atleast_1d(fig.subplots(1, len(designs), sharey=True))
+    ys = np.arange(SLICE_Y_MM[0], SLICE_Y_MM[1], SLICE_STEP_MM)
+    zs = np.arange(SLICE_Z_MM[0], SLICE_Z_MM[1], SLICE_STEP_MM)
+    grid_y, grid_z = np.meshgrid(ys, zs, indexing="ij")
+    for ax, (name, sim) in zip(axes, designs, strict=True):
+        spec, _ = contact.load_design(name)
+        x_plane = spec["exit"]["x_center"]
+        points = np.stack([np.full(grid_y.size, x_plane), grid_y.ravel(), grid_z.ravel()], axis=1) + builder.NOZ
+        speed = np.linalg.norm(contact.speed_field(sim)(points), axis=1).reshape(grid_y.shape)
+        image = ax.pcolormesh(ys, zs, speed.T, cmap="viridis", vmin=0, vmax=SLICE_SPEED_MAX_MS, shading="auto")
+        for line in render_aim_views._hot_end_cut(0, x_plane):
+            ax.plot(*line.T, color="white", linewidth=1.2)
+        ax.set_xlim(*SLICE_Y_MM)
+        ax.set_ylim(*SLICE_Z_MM)
+        ax.set_aspect("equal")
+        ax.set_title(name, fontsize=10)
+        ax.set_xlabel("y (mm): the nozzle axis is at 0, the blower to the right")
+    axes[0].set_ylabel("z above the nozzle tip (mm)")
+    fig.colorbar(image, ax=list(axes), shrink=0.8, label="speed (m/s)")
+    fig.suptitle("Speed in the plane through the mouth centre; the hot end in white", fontsize=11)
+    path = out / "slices.png"
+    fig.savefig(path, dpi=100, facecolor="white", bbox_inches="tight")
+    return path
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out", type=Path)
     parser.add_argument("designs", nargs="+", help="<design name>[=<sim folder>]")
+    parser.add_argument(
+        "--scenario",
+        default=contact.DEFAULT_SCENARIO,
+        help="run folder name of the designs given without a folder, e.g. cone12_d0.3_f2_gpu_t060",
+    )
+    parser.add_argument(
+        "--slices", action="store_true", help="also draw the speed in the plane through the mouth centre"
+    )
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    results = []
+    results, sims = [], []
     for item in args.designs:
         name, _, sim = item.partition("=")
-        results.append(analyse(name, Path(sim) if sim else contact.default_sim(name)))
+        sims.append(Path(sim) if sim else contact.default_sim(name, args.scenario))
+        results.append(analyse(name, sims[-1]))
     (args.out / "jet.json").write_text(json.dumps(results, indent=1))
     for result in results:
         exit_ = result["exit"]
@@ -147,6 +192,8 @@ def main(argv: list[str]) -> int:
                 f"   {p['distance_mm']:5.1f} mm: jet {p['elevation_deg']:5.1f} deg ({p['elevation_deg'] - result['aim_elevation_deg']:+.1f}), centre floor {p['floor_mm']:+.2f} mm side {p['side_mm']:+.2f} mm, peak {p['peak_ms']:.1f} m/s"
             )
     print(render(results, args.out))
+    if args.slices:
+        print(render_slices([(r["name"], sim) for r, sim in zip(results, sims, strict=True)], args.out))
     return 0
 
 

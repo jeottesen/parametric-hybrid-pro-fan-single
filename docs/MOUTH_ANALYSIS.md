@@ -317,3 +317,39 @@ The exterior does not matter for the flow: fl05 with the exterior replaced by th
 - **The jet side is unchanged to a few tenths of a percent** (cooling, uniformity, front coverage, hot-end wash, duct flow, jet position); only the fan flow differs, by 2 to 3 % (the flange seals the entry against the base, the offset duct does not: a small leak path around the entry face), which does not reach the jet.
 - This is the evidence for moving the exterior into `outer_wall` (issue #5: a wall-only redesign keeps the stored airflow result). It is not done here because the offset mode changes the printed part; the key is `exterior.mode` for now and is part of the design id.
 - **Higher resolution and Coanda:** the pipeline now accepts a finer grid (`--dx`, `--stage-mem`, `--solver-mem`, `--solver-time`); the finer-grid controls with and without walls and the Coanda check have not been run yet.
+
+## 11. Finer grids and a second solver: does the jet attach to the nozzle?
+
+No Coanda attachment shows up in any of the clean runs: not in the lattice-Boltzmann runs at 0.3 mm, and not in a steady RANS model (k-omega SST) in OpenFOAM. All three put the jet on the same path past the mouth.
+
+**Finer LBM grid** (`duct/pipeline.py --dx 0.3 --precision float`, GPU, 0.06 s; viscosity 1.8e-4 as in `FINE_GRID_AND_CROP.md`; double precision does not fit the 8 GB card at 16 million cells, float does, in 11 minutes). Clean runs only, see the caveat below:
+
+| design (0.3 mm, float) | net | cooling power | weakest front | hot-end wash | low share | duct Q (L/s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `m_n_2p5` (exponent 2.5) | 1.579 | 1.724 | 1.028 | 0.290 | 0.76 | 0.371 |
+| `m_n_10` (exponent 10) | 1.597 | 1.753 | 1.067 | 0.312 | 0.74 | 0.431 |
+| `mo_aim_30` (aim 30, no walls) | 1.670 | 1.812 | 0.854 | 0.285 | 0.77 | 0.400 |
+
+The order of the 0.5 mm runs holds (exponent 10 above 2.5, aim 30 the highest net) and every number is higher than at 0.5 mm (net 1.209, 1.307, 1.367), as `FINE_GRID_AND_CROP.md` found: absolute numbers keep rising as the grid gets finer, so designs are compared at the same grid. Jet direction against the walls, planes 0.5 to 8 mm from the mouth (`duct/mouth_jet.py --scenario cone12_d0.3_f2_gpu_t060`): exponent 2.5: 19.4 degrees at every plane (aim 20.3); exponent 10: 19.1 to 19.4; aim 30: 23.4 to 24.9 degrees (the walls point at 23, not at 30, as in section 2). **No lift toward the roof or the nozzle.**
+
+![the speed in the plane through the mouth centre, three finer-grid runs](images/mouth/j4_slices_hires.png)
+
+**Caveat: fl05 itself at 0.3 mm is not usable.** fl05 and its no-walls twin show two extra solid blocks (about 9 x 7 x 4.5 mm each) beside the nozzle tip, in the path of the jet, that none of the other runs have (the solid share in the box next to the tip is 0.23 against 0.00). The fluid STLs of the designs agree (403,202 against 403,255 mm3), a rerun reproduced it, and I have not found the cause. Those two runs (net 1.232, jet turning up 10 degrees at 8 mm) are what the blocks do to the jet; there is no clean fl05 baseline at 0.3 mm yet. (The 0.3 mm base grids were also rebuilt once between runs, the cause of the first suspicion: two builds of the same grid were not identical in the solid cells near the tip; that is a second thing to look at.)
+
+**Second solver: FreeCAD + CfdOF + OpenFOAM** (`cfd/`, `mise run cfd:setup`, `cfd:case`, `cfd:run`; pins in `cfd/pins.env`; `cfd/README.md`). The case is made in FreeCAD by CfdOF, headless (`FreeCADCmd` in the pinned FreeCAD image), from the STEP files: the fl05 duct, the V6 hot end turned 270 degrees, the bed cone, a box around them; the duct's entry end closed by a slab, the passage's opening (420 mm2) the inlet at 0.40 L/s (the LBM duct flow), the box faces open at total pressure 0, steady incompressible k-omega SST, air. It is written as `jet.FCStd` (open it in FreeCAD with CfdOF) plus the OpenFOAM case folders; meshing (cfMesh, 259,000 cells at 0.8 mm) and solving run in the OpenFOAM image of `kktse/cfdof-openfoam-docker` (v2512): it converged in 157 iterations, 4.5 minutes on 4 cores, 5 minutes with the mesh. The same folders run on any machine (the 32 GB PC: `--memory 20g` and a finer `--cell-mm`).
+
+Height of the fastest air above the tip, along the jet from the mouth toward the nozzle (plane through the mouth centre):
+
+| y (mm) | OpenFOAM k-omega SST, 0.8 mm | LBM 0.5 mm, fl05 | LBM 0.3 mm, exponent 2.5 |
+| --- | --- | --- | --- |
+| 12 | 3.2 mm, 8.1 m/s | 2.8 mm, 10.5 m/s | 3.2 mm, 10.8 m/s |
+| 8 | 1.6, 7.9 | 1.6, 9.8 | 2.0, 10.6 |
+| 4 | 0.8, 6.8 | 0.4, 7.6 | 0.8, 9.0 |
+| 0 (over the nozzle) | -0.4, 7.4 | 0.0, 8.2 | -0.4, 9.5 |
+| -4 | -2.0, 6.3 | 0.4, 7.2 | -0.8, 8.3 |
+
+![speed in the plane through the mouth centre: OpenFOAM RANS against two LBM runs](images/mouth/f1_foam_vs_lbm.png)
+
+- **Same jet path:** within about 0.5 mm over 16 mm of travel: the three methods agree that the jet runs down to the nozzle tip level and under it, with no climb onto the nozzle or the heater block.
+- **RANS jet is weaker and wider:** peak 8 m/s against 10.5 to 10.8 m/s, as expected from a coarse 0.8 mm mesh with k-omega SST (more diffusion than the LBM's LES); the speed values are not to be compared with the LBM's, the path is.
+- **What is not shown:** the RANS case is the first mesh only (0.8 mm, no refinement near the jet or the walls), the walls use wall functions, and the domain ends 22 mm in front of the nozzle. A finer mesh with refinement along the jet (CfdOF mesh refinement objects) is the next step for a quantitative check, on the 32 GB PC.

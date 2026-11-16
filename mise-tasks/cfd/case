@@ -1,0 +1,16 @@
+#!/bin/bash
+#MISE description="CFD: build the jet case in FreeCAD with CfdOF (headless): the fluid domain and the OpenFOAM mesh and solver case folders"
+#USAGE arg "[out]" help="output folder (default cfd/out)" default="cfd/out"
+#USAGE flag "--design <name>" help="design whose STEP file is used (designs/split_duct_v0/step/<name>_duct_only.step)" default="v2_fs_t35_fl05"
+#USAGE flag "--cell-mm <mm>" help="largest cell of the cfMesh mesh in mm (0.8: about 400000 cells, 0.4: several million)" default="0.8"
+#USAGE long_about "Runs cfd/build_case.py in FreeCADCmd inside the pinned FreeCAD image (mise run cfd:setup first). Writes <out>/jet.FCStd (open it in FreeCAD with CfdOF to look at or change the case), <out>/meshCase and <out>/case. About a minute."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source cfd/pins.env
+CONTAINER=${CONTAINER:-podman}
+ROOT=$PWD
+OUT=$(mkdir -p "${usage_out}" && cd "${usage_out}" && pwd)
+$CONTAINER run --rm -v "$ROOT":"$ROOT" -v "$OUT":"$OUT" -v "$ROOT/cfd/.freecad/Mod":/root/.local/share/FreeCAD/Mod -w "$ROOT" \
+  -e CFD_ROOT="$ROOT" -e CFD_OUT="$OUT" -e CFD_DESIGN="${usage_design}" -e CFD_CELL_MM="${usage_cell_mm}" \
+  "${FREECAD_IMAGE}@${FREECAD_DIGEST}" FreeCADCmd "$ROOT/cfd/build_case.py"

@@ -51,9 +51,9 @@ def load_design(name: str) -> tuple[dict, Path]:
 DEFAULT_SCENARIO = "cone12_f2_gpu_t060"
 
 
-def default_sim(name: str) -> Path:
-    """the simulation folder of the standard run of design `name`"""
-    return load_design(name)[1] / "sim" / DEFAULT_SCENARIO
+def default_sim(name: str, scenario: str = DEFAULT_SCENARIO) -> Path:
+    """the simulation folder of run `scenario` (by default the standard 0.5 mm run) of design `name`"""
+    return load_design(name)[1] / "sim" / scenario
 
 
 def mouth_frame(spec: dict) -> dict:

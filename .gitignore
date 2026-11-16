@@ -54,3 +54,5 @@ htmlcov/
 docs/api/
 openlb_case/**/.built-with
 openlb_case/**/.precision
+cfd/.freecad/
+cfd/out/
