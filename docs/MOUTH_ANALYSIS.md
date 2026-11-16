@@ -264,3 +264,37 @@ Highest aim elevation that builds (all lower elevations down to -5 build too, un
 - **The exterior sets everything else.** The flange blend limits the elevation at 0 degrees azimuth to 20 degrees. The offset exterior, which has no blend, gains 10 degrees there and at +30, 10 at +60 and +90 (up to the spec's 45) and opens the whole -90 side up to 10 degrees. Beyond that the offset exterior still folds on the inside of tight bends (aim 35 and 40 at 0 degrees): the passage bend is tighter than the wall thickness there.
 - **The entry rectangle costs a little:** 35 cells build against 38 for fl05 (the cells at azimuth +90 elevation 35, -30 elevation 10 and -60 elevation 0), never a passage fold more or less.
 - The other cells in the polar maps (purple) are the builder refusing the path near vertical, and the wall check failing at one to three cells.
+
+## 9. How the aim is turned, and what it does to the mouth (side and top view)
+
+The aim bends the path but not the sections: up and down it works (the mouth follows the elevation exactly), left and right it does not: with the builder's default the mouth plane faces about 12 degrees whatever azimuth is asked, so the aim scan of section 8 measured paths whose mouth did not turn.
+
+**How the rotation is done.** The path is one cubic Bezier curve from the blower (P0) to the mouth centre (P3) with two handles: P1 = P0 + the blower's flow direction x `lead_in`, P2 = P3 - the aim direction x `lead_out`. The aim is `path.aim.elev` (degrees below horizontal) and `path.aim.az` (degrees from -y, away from the blower, positive toward +x). Turning the aim swings the last handle about P3: P0, P3 and both handle lengths stay put, the centre line bends differently, and its end tangent points where asked (it does, to 0.2 degrees, at every azimuth from -90 to +90). The sections are then placed along the curve by frames (`_frames_from`): the pitch follows the tangent exactly, but the yaw is rate limited, |d yaw| <= `path.yaw_rate_k` x ds / half width (default 0.08), so that the far edge of a wide outline cannot move backwards between two stations (the fold test). Over the roughly 20 mm of path where the tangent turns, that lets the sections yaw only about 12 degrees.
+
+![side view: the aim 0 to 40 degrees below horizontal, the passage cut through the mouth centre](images/mouth/a1_side_view.png)
+
+![top view: the aim turned from -60 to +90 degrees, default frames above, a higher yaw-rate limit with the offset exterior below](images/mouth/a2_top_view.png)
+
+- **Up and down (side view):** the mouth plane's elevation equals the asked elevation (0.0 to 0.1 degrees). The passage is a bowl that widens behind the mouth (y 18 to 30 mm) and narrows to the mouth; the exterior turns orange at 30 and 40 degrees because the outer shell folds against the flange blend, never the passage.
+- **Left and right (top view):** the path's end tangent (dashed) turns to the asked azimuth, the mouth plane (red) stays at 9 to 12 degrees. The jet follows the walls, so it would not turn either (the aim 10 variant of section 2 showed the jet following the walls, not the nominal aim).
+- **Raising the yaw-rate limit lets the mouth turn, at a price** (mouth plane azimuth reached / verdict, elevation 20.3 degrees):
+
+| asked azimuth | k = 0.08 | k = 0.15 | k = 0.2 | k = 0.3 | k = 0.45 | k = 0.6 | k = 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **flange exterior** | | | | | | | |
+| 15 | 12 / ok | 20 / ok | 25 / exterior fold | 30 / exterior fold | 26 / exterior fold | 23 / exterior fold | 17 / passage fold |
+| 30 | 12 / ok | 22 / ok | 29 / ok | 34 / exterior fold | 32 / exterior fold | 31 / exterior fold | 30 / passage fold |
+| 45 | 12 / ok | 22 / ok | 29 / ok | 43 / exterior fold | 45 / exterior fold | 45 / exterior fold | 45 / passage fold |
+| 60 | 12 / ok | 22 / ok | 29 / ok | 43 / exterior fold | 60 / exterior fold | 60 / exterior fold | 60 / passage fold |
+| 90 | 12 / ok | 22 / ok | 29 / exterior fold | 44 / exterior fold | 66 / exterior fold | 75 / exterior fold | 84 / passage fold |
+| **offset exterior** | | | | | | | |
+| 15 | 12 / ok | 20 / ok | 25 / ok | 30 / ok | 26 / exterior fold | 23 / exterior fold | 17 / passage fold |
+| 30 | 12 / ok | 22 / ok | 29 / ok | 34 / ok | 32 / exterior fold | 31 / exterior fold | 30 / passage fold |
+| 45 | 12 / ok | 22 / ok | 29 / ok | 43 / ok | 45 / exterior fold | 45 / exterior fold | 45 / passage fold |
+| 60 | 12 / ok | 22 / ok | 29 / ok | 43 / ok | 60 / ok | 60 / exterior fold | 60 / passage fold |
+| 90 | 12 / ok | 22 / ok | 29 / ok | 44 / ok | 66 / ok | 75 / exterior fold | 84 / passage fold |
+
+- **Reading it:** with the flange exterior the mouth can turn 22 degrees (k = 0.15) or 29 (k = 0.2) fold-free and no further; the offset exterior reaches 44 degrees at k = 0.3 and 60 to 66 degrees at k = 0.45 for aims of 60 to 90. At k = 1 the sections follow the tangent (up to 84 degrees) and the passage itself folds. Turning left (negative azimuth) is worse: for asked -90 to 0 the mouth faces 6 to 31 degrees to the right at every k (k = 0.3: 26 to 31, k = 1: 6 to 17), so the frames cannot be made to face left at all, in line with the empty left half of the polar maps in section 8.
+- **Consequence for the design:** the azimuth of the jet is not a parameter of the current builder. The path turns, the mouth does not, and the sections between are sheared. A split duct needs arms whose mouths face the nozzle from the left and the right.
+
+**Three curves instead of one?** The pictures suggest splitting the path the way the duct is built: the entry (a constant: the blower's rectangle, straight for a few mm), the body (a free curve that carries the air to the neighbourhood of the nozzle, folds only for geometric reasons) and the mouth (a short, nearly straight nozzle of fixed length whose axis is the aim and whose walls converge to the mouth). The jet then follows the mouth segment by construction, the aim no longer depends on the body's bends, and the yaw-rate limit only has to hold in the body, where the section is large and the turning gentle. It matches the control sections and loft stations of #17 and the finding that the jet's direction is set by the last 3 to 6 mm of the walls (section 2).
