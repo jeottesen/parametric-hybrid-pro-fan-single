@@ -56,6 +56,29 @@ def path_values(spec: dict) -> dict[str, float]:
     }
 
 
+def fold_margins(spec: dict) -> dict[str, dict]:
+    """the fold test of `geom.invariants.fold_report`, kept per loft: for the air passage and for the outer shell the smallest advance of an outline vertex along the flow between two stations (below 0: that strip is turned inside out), with where it is:
+    {loft: {"margin", "t0", "t1", "vertex", "vertices"}}. The air loft depends on the layers up to the passage only; the outer loft also on the walls"""
+    import base_v2_cq as builder
+
+    outer_stations, air_stations = builder.station_specs(spec)
+    result = {}
+    for name, stations in (("air", air_stations), ("outer", outer_stations)):
+        outlines = [np.array(builder.section_pts(spec, t, **kwargs)) for t, kwargs in stations]
+        normals = [builder.frame_at(spec, t)[1] for t, _ in stations]
+        worst = {"margin": 1e9, "t0": None, "t1": None, "vertex": None, "vertices": len(outlines[0])}
+        for k in range(len(stations) - 1):
+            mean_normal = normals[k] + normals[k + 1]
+            mean_normal = mean_normal / np.linalg.norm(mean_normal)
+            advance = (outlines[k + 1] - outlines[k]) @ mean_normal
+            if float(advance.min()) < worst["margin"]:
+                worst.update(
+                    margin=float(advance.min()), t0=stations[k][0], t1=stations[k + 1][0], vertex=int(advance.argmin())
+                )
+        result[name] = worst
+    return result
+
+
 def census(first_seed: int, count: int, out: Path) -> None:
     """draw `count` designs from the search space exactly as drawn (RandomSampler, no repair), and record path, bend radius and the exact fold verdict of each"""
     import search_space as space
@@ -68,6 +91,7 @@ def census(first_seed: int, count: int, out: Path) -> None:
         spec = space.build_spec("census", values, choices)
         try:
             violations, _, worst = invariants.fold_report(spec)
+            margins = fold_margins(spec)
         except Exception:  # noqa: S112 - a draw the builder cannot evaluate is not a data point
             continue
         controls = control_points(spec)
@@ -79,6 +103,8 @@ def census(first_seed: int, count: int, out: Path) -> None:
                 "bend_radius": foldbound.spec_bend_radius(spec),
                 "worst_advance": float(worst[0]),
                 "folds": bool(violations),
+                "air": margins["air"],
+                "outer": margins["outer"],
                 "curve": curve_points(controls).round(3).tolist(),
             }
         )
@@ -88,6 +114,69 @@ def census(first_seed: int, count: int, out: Path) -> None:
     print(f"wrote {len(rows)} designs ({sum(not r['folds'] for r in rows)} fold-free) to {out}")
 
 
+AROUND_NOZZLE = {  # where the exit may roam in the study of the whole half circle around the nozzle (the basis of the split duct)
+    "angle_deg": (
+        -90.0,
+        90.0,
+    ),  # 0 = straight behind the nozzle on the fan side (+y, where the single duct has its mouth), +-90 = the two sides
+    "radius_mm": (6.0, 16.0),  # distance from the nozzle axis in the horizontal plane
+    "z_mm": (2.0, 9.0),
+    "aim_off_deg": (-25.0, 25.0),  # how far the aim may deviate from pointing at the nozzle
+    "aim_elev_deg": (0.0, 35.0),
+    "lead_in": (10.0, 16.0),
+    "lead_out": (5.0, 9.0),
+}
+
+
+def around_nozzle_spec(sample: dict[str, float]) -> dict:
+    """the reference design (its entry, exit size, walls and section) with its exit moved to a point of the half circle around the nozzle and its aim set; only the path layer changes"""
+    import copy
+
+    spec = copy.deepcopy(json.loads((ROOT / "duct" / "params" / "v2_fs_t35_fl05.json").read_text()))
+    angle = np.radians(sample["angle_deg"])
+    spec["exit"].update(
+        x_center=float(sample["radius_mm"] * np.sin(angle)),
+        y=float(sample["radius_mm"] * np.cos(angle)),
+        z_center=float(sample["z_mm"]),
+    )
+    # aim azimuth is measured from -y toward +x: pointing at the nozzle from angle theta is az = -theta
+    spec["path"]["aim"] = {
+        "elev": float(sample["aim_elev_deg"]),
+        "az": float(-sample["angle_deg"] + sample["aim_off_deg"]),
+    }
+    spec["path"]["lead_in"], spec["path"]["lead_out"] = float(sample["lead_in"]), float(sample["lead_out"])
+    return spec
+
+
+def around_census(first_seed: int, count: int, out: Path) -> None:
+    """draw exits from the half circle around the nozzle (AROUND_NOZZLE), keep the path and the fold margins of the passage (air) and of the outer shell of each"""
+    import random
+
+    rows = []
+    started = time.time()
+    for seed in range(first_seed, first_seed + count):
+        rnd = random.Random(seed)  # noqa: S311 - reproducible sampling
+        sample = {key: rnd.uniform(*bounds) for key, bounds in AROUND_NOZZLE.items()}
+        spec = around_nozzle_spec(sample)
+        row = {"seed": seed, "sample": sample, "path": path_values(spec) | {"aim_az": spec["path"]["aim"]["az"]}}
+        try:
+            row["curve"] = curve_points(control_points(spec)).round(3).tolist()
+            margins = fold_margins(spec)
+            row["air"], row["outer"] = margins["air"], margins["outer"]
+        except ValueError as error:  # the level-floor frame is undefined (the path runs steeply up or down) or similar
+            row["error"] = str(error)[:80]
+        rows.append(row)
+        if len(rows) % 500 == 0:
+            print(f"{len(rows)} exits, {time.time() - started:.0f} s", flush=True)
+    out.write_text(json.dumps(rows))
+    valid = [r for r in rows if "error" not in r]
+    print(
+        f"wrote {len(rows)} exits: {len(rows) - len(valid)} without a frame, {sum(r['air']['margin'] >= 0 for r in valid)} passages fold-free, {sum(r['outer']['margin'] >= 0 for r in valid)} outer shells fold-free"
+    )
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "census":
         census(int(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))
+    elif sys.argv[1] == "around":
+        around_census(int(sys.argv[2]), int(sys.argv[3]), Path(sys.argv[4]))

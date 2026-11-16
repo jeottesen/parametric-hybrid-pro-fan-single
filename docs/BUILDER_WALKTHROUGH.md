@@ -35,23 +35,7 @@ The centre line is one cubic Bezier curve. It starts at the blower outlet, leave
 
 Code: `_entry` (the outlet), `_exit_dir` (aim), `_curve` (the Bezier).
 
-### The path numbers and the folds (study of 2026-11-16)
-
-The path has six numbers: the exit centre (x, y, z), the aim elevation, `lead_in` and `lead_out`; the four Bezier control points are made from them as in the figure above (`duct/path_study.py`, `mise run render-paths`).
-
-![how the path is defined](images/paths/p1_definition.png)
-
-Every path the search space can draw, folds ignored (1,500 draws): all start with the same steep drop from the entry (fixed by the blower outlet) and differ afterwards.
-
-![all paths](images/paths/p2_all_paths.png)
-
-4,000 designs drawn exactly as the search space draws them (no repair) and tested with the exact fold test: 198 (5.0 %) are fold-free. The fold-free paths leave lower and aim flatter than the folded ones.
-
-![folded and fold-free paths](images/paths/p3_folded_and_not.png)
-
-In the six path numbers the fold-free designs lie where the exit is low (`exit_z_center` up to about 5.8 mm keeps 94 % of them while dropping 55 % of the draws), the aim is flat (up to about 12 degrees), `lead_out` is short and `lead_in` long; `exit_y` and `exit_x_center` matter little. The last panel shows why: the fold margin of a design grows with the smallest bend radius of its path, and the fold-free designs all have one of at least 8.6 mm. No box of ranges captures the region (the best narrow box keeps a quarter to three quarters of the fold-free designs at a fold-free rate of 20 to 55 %): it is a tilted slab, so the interactions between the numbers matter.
-
-![the six numbers against the fold verdict](images/paths/p4_parameter_space.png)
+The paths the search space draws, which of them fold, and why the exterior is the bottleneck are in [PATH_STUDY.md](PATH_STUDY.md) (with the pictures).
 
 ## Stage 2: the frames
 

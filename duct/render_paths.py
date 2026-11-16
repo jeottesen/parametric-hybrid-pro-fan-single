@@ -185,9 +185,167 @@ def render_parameter_space(rows: list[dict], out: Path) -> Path:
     return _save(fig, out / "p4_parameter_space.png")
 
 
+def classify(row: dict) -> str:
+    """'free': neither loft folds; 'outer only': the passage is fine and only the outer shell folds; 'air': the passage itself folds"""
+    if row["air"]["margin"] < 0:
+        return "air"
+    return "outer only" if row["outer"]["margin"] < 0 else "free"
+
+
+CLASS_COLORS = {"free": FREE_COLOR, "outer only": "#ff7f0e", "air": FOLD_COLOR}
+
+
+def render_where_folds_are(rows: list[dict], out: Path) -> Path:
+    """which loft folds (the passage or only the exterior), where along the path, and which vertex of the outline"""
+    counts = {name: sum(classify(r) == name for r in rows) for name in CLASS_COLORS}
+    fig = Figure(figsize=(18, 5.6))
+    ax_bar, ax_t, ax_vertex = fig.subplots(1, 3)
+    ax_bar.bar(list(counts), list(counts.values()), color=[CLASS_COLORS[k] for k in counts])
+    for position, value in enumerate(counts.values()):
+        ax_bar.text(position, value, f"{value}\n{100 * value / len(rows):.0f} %", ha="center", va="bottom", fontsize=9)
+    ax_bar.set_title(f"{len(rows)} designs: which loft folds", fontsize=10)
+    ax_bar.set_ylabel("designs")
+    for loft, color in (("air", FOLD_COLOR), ("outer", "#ff7f0e")):
+        middles = [(r[loft]["t0"] + r[loft]["t1"]) / 2 for r in rows if r[loft]["margin"] < 0]
+        ax_t.hist(middles, bins=40, range=(0, 1), color=color, alpha=0.6, label=f"{loft} loft ({len(middles)} folds)")
+        vertices = [r[loft]["vertex"] / r[loft]["vertices"] for r in rows if r[loft]["margin"] < 0]
+        ax_vertex.hist(vertices, bins=48, range=(0, 1), color=color, alpha=0.6, label=loft)
+    ax_t.set_xlabel("position along the path t of the worst strip (0 entry, 1 exit)")
+    ax_t.set_ylabel("designs")
+    ax_t.legend(fontsize=8)
+    ax_t.set_title("where along the path", fontsize=10)
+    ax_vertex.set_xlabel("which vertex of the outline (fraction of the way round)")
+    ax_vertex.set_title("which part of the outline", fontsize=10)
+    ax_vertex.legend(fontsize=8)
+    fig.suptitle(
+        "Where the folds are: the loft of the passage (air) or the exterior (outer), along the path, and on the outline",
+        fontsize=11,
+    )
+    return _save(fig, out / "p5_where_folds_are.png")
+
+
+def render_air_only(rows: list[dict], out: Path, show: int = 400) -> Path:
+    """the paths split by what folds when only the passage is built (the exterior ignored): passage fold-free, outer shell the only trouble, passage folds"""
+    reference = path_study.curve_points(path_study.control_points(reference_spec()))
+    groups = {
+        name: [np.array(r["curve"]) for r in rows if classify(r) == name] for name in ("free", "outer only", "air")
+    }
+    rng = np.random.default_rng(1)
+    shown = {name: [c[k] for k in rng.permutation(len(c))[:show]] for name, c in groups.items()}
+    passage_ok = groups["free"] + groups["outer only"]
+    columns = (
+        (
+            f"passage fold-free: {len(passage_ok)} ({100 * len(passage_ok) / len(rows):.0f} %)",
+            shown["free"] + shown["outer only"],
+            "#1f77b4",
+            0.08,
+        ),
+        (f"passage fold-free, outer shell folds: {len(groups['outer only'])}", shown["outer only"], "#ff7f0e", 0.12),
+        (f"passage folds: {len(groups['air'])}", shown["air"], FOLD_COLOR, 0.08),
+    )
+    fig = Figure(figsize=(18, 9))
+    axes = fig.subplots(2, 3)
+    for column, (title, curves, color, alpha) in enumerate(columns):
+        for row, view in enumerate(VIEWS):
+            _bundle(axes[row][column], curves, view, color, alpha, reference)
+            axes[row][column].set_title(f"{view[4]}: {title}", fontsize=9)
+    fig.suptitle(
+        "With the exterior walls ignored: the bends the passage itself allows (up to 400 paths drawn per picture)",
+        fontsize=12,
+    )
+    return _save(fig, out / "p6_passage_only.png")
+
+
+def render_around_nozzle(rows: list[dict], out: Path) -> Path:
+    """exits on the half circle around the nozzle: where the passage and the exterior can be built, and the valid paths"""
+    valid = [r for r in rows if "error" not in r]
+    fig = Figure(figsize=(18, 10))
+    (ax_map, ax_angle, ax_side), (ax_top, ax_curves, ax_z) = fig.subplots(2, 3)
+    for name, color in CLASS_COLORS.items():
+        picked = [r for r in valid if classify(r) == name]
+        ax_map.scatter(
+            [r["path"]["exit_x_center"] for r in picked],
+            [r["path"]["exit_y"] for r in picked],
+            s=6,
+            color=color,
+            alpha=0.5,
+            label=f"{name} ({len(picked)})",
+        )
+    ax_map.plot(0, 0, marker="x", color="black", markersize=10)
+    ax_map.set_aspect("equal")
+    ax_map.set_xlabel("exit x (mm)")
+    ax_map.set_ylabel("exit y (mm)")
+    ax_map.legend(fontsize=8)
+    ax_map.set_title("exits around the nozzle (x at the nozzle)", fontsize=10)
+    edges = np.linspace(-90, 90, 13)
+    centres = (edges[:-1] + edges[1:]) / 2
+    for label, margin_key, color in (
+        ("passage fold-free", "air", "#1f77b4"),
+        ("exterior fold-free", "outer", "#ff7f0e"),
+    ):
+        fractions = []
+        for lo, hi in zip(edges[:-1], edges[1:], strict=True):
+            group = [r for r in valid if lo <= r["sample"]["angle_deg"] < hi]
+            fractions.append(100 * np.mean([r[margin_key]["margin"] >= 0 for r in group]) if group else np.nan)
+        ax_angle.plot(centres, fractions, "-o", color=color, label=label)
+    ax_angle.set_xlabel("angle of the exit around the nozzle (0 behind it, +-90 at the sides)")
+    ax_angle.set_ylabel("share of draws that do not fold (%)")
+    ax_angle.legend(fontsize=8)
+    ax_angle.grid(color="#eeeeee")
+    ax_angle.set_title("how the share changes around the nozzle", fontsize=10)
+    rng = np.random.default_rng(2)
+    free = [np.array(r["curve"]) for r in valid if r["air"]["margin"] >= 0]
+    folded = [np.array(r["curve"]) for r in valid if r["air"]["margin"] < 0]
+    for ax, view in ((ax_side, VIEWS[0]), (ax_top, VIEWS[1])):
+        for curve in [folded[k] for k in rng.permutation(len(folded))[:250]]:
+            ax.plot(curve[:, view[0]], curve[:, view[1]], color=FOLD_COLOR, alpha=0.05, linewidth=0.7)
+        for curve in [free[k] for k in rng.permutation(len(free))[:250]]:
+            ax.plot(curve[:, view[0]], curve[:, view[1]], color="#1f77b4", alpha=0.12, linewidth=0.7)
+        ax.plot(0, 0, marker="x", color="black", markersize=8)
+        ax.set_xlabel(view[2])
+        ax.set_ylabel(view[3])
+        ax.set_aspect("equal")
+        ax.set_title(f"{view[4]}: passage folds (red) and does not (blue)", fontsize=9)
+    side_exits = [r for r in valid if abs(r["sample"]["angle_deg"]) >= 60 and r["air"]["margin"] >= 0]
+    for curve in [np.array(r["curve"]) for r in side_exits[:150]]:
+        ax_curves.plot(curve[:, 0], curve[:, 1], color="#1f77b4", alpha=0.25, linewidth=0.8)
+    ax_curves.plot(0, 0, marker="x", color="black", markersize=10)
+    ax_curves.set_aspect("equal")
+    ax_curves.set_xlabel("x (mm)")
+    ax_curves.set_ylabel("y (mm)")
+    ax_curves.set_title(f"valid passages with the exit at the sides (|angle| >= 60): {len(side_exits)}", fontsize=9)
+    ax_z.scatter(
+        [r["sample"]["z_mm"] for r in valid],
+        [r["air"]["margin"] for r in valid],
+        s=4,
+        alpha=0.3,
+        color="#1f77b4",
+        label="passage",
+    )
+    ax_z.scatter(
+        [r["sample"]["z_mm"] for r in valid],
+        [r["outer"]["margin"] for r in valid],
+        s=4,
+        alpha=0.3,
+        color="#ff7f0e",
+        label="exterior",
+    )
+    ax_z.axhline(0, color="black", linewidth=0.8)
+    ax_z.set_xlabel("exit height z (mm)")
+    ax_z.set_ylabel("fold margin (mm)")
+    ax_z.legend(fontsize=8)
+    ax_z.set_title("fold margin against exit height", fontsize=10)
+    fig.suptitle(
+        "Exits anywhere on the half circle around the nozzle (the split duct's reach): passage and exterior",
+        fontsize=12,
+    )
+    return _save(fig, out / "p7_around_the_nozzle.png")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("census", type=Path, help="census.json made by duct/path_study.py census")
+    parser.add_argument("--around", type=Path, help="around.json made by duct/path_study.py around")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--docs", action="store_true", help="write into docs/images/paths (committed)")
     args = parser.parse_args(argv)
@@ -195,12 +353,17 @@ def main(argv: list[str]) -> int:
     if out is None:
         parser.error("give --out <folder> or --docs")
     rows = load_census(args.census)
-    for path in (
+    made = [
         render_definition(out),
         render_all_paths(out),
         render_folded_and_not(rows, out),
         render_parameter_space(rows, out),
-    ):
+    ]
+    if "air" in rows[0]:
+        made += [render_where_folds_are(rows, out), render_air_only(rows, out)]
+    if args.around:
+        made.append(render_around_nozzle(load_census(args.around), out))
+    for path in made:
         print(path)
     return 0
 
