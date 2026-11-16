@@ -10,7 +10,7 @@
 # env: MEM (default 2500m), CPUS (default 0,1), THREADS (default 2), TIME (seconds, default 3600), NAME=<job> (run detached as container <job>; wait with podman wait)
 set -e
 cd "$(dirname "$0")/../.."
-IMG=localhost/hybrid-fan-openlb
+IMG=${OPENLB_IMAGE:-localhost/hybrid-fan-openlb}
 C=$1
 D=$(mkdir -p "$2" && cd "$2" && pwd)
 shift 2

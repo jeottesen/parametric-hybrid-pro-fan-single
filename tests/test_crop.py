@@ -1,4 +1,4 @@
-"""Crop window tests (numpy only; run under .venv-py). Would have caught: a window that is off by a cell between the base grid and the fluid-domain build (the solver then maps the dump onto the wrong cells), a cropped base that keeps the old shape or origin,
+"""Crop window tests (numpy only; run under scripts/py). Would have caught: a window that is off by a cell between the base grid and the fluid-domain build (the solver then maps the dump onto the wrong cells), a cropped base that keeps the old shape or origin,
 a profile file that is not on the full run's lattice."""
 
 import os
@@ -9,7 +9,6 @@ from helpers import *  # noqa: E402  (must come before the repo imports below)
 import json
 import shutil
 import subprocess
-import tempfile
 
 import numpy as np
 from geom import crop as CR
@@ -40,7 +39,7 @@ class TestCrop(unittest.TestCase):
                 CR.window(org, (30, 30, 30), 0.5, bad)
 
     def test_crop_base_slices_the_arrays_and_moves_the_origin(self):
-        d = tempfile.mkdtemp()
+        d = shared_tmpdir()
         try:
             org = CR.NOZ - np.array([10.0, 10.0, 10.0])
             solid = np.zeros((40, 40, 40), bool)

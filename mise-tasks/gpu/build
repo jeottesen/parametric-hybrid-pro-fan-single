@@ -8,12 +8,21 @@
 set -e
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
-IMG=localhost/hybrid-fan-openlb-gpu
+IMG=${OPENLB_GPU_IMAGE:-localhost/hybrid-fan-openlb-gpu}
 podman image exists $IMG || {
   echo "no image $IMG: build it with mise run gpu:image"
   exit 1
 }
 CASES=${*:-stock_fan_gpu stock_crop_gpu}
+# objects compiled by another image (another compiler, float or double) must not be reused: make cannot see that the image's config.mk differs
+ID=$(podman image inspect "$IMG" --format '{{.Id}}')
+for c in $CASES; do
+  d=openlb_case/$c
+  if [ "$(cat "$d/.built-with" 2>/dev/null)" != "$ID" ]; then
+    rm -rf "${d:?}/build" "${d:?}"/*.o "${d:?}"/*.d "${d:?}/${c%_gpu}" "${d:?}/libolbcuda.so"
+    echo "$ID" >"$d/.built-with"
+  fi
+done
 RUN=(podman run --rm)
 LOG=/dev/stdout
 [ -n "${NAME:-}" ] && {

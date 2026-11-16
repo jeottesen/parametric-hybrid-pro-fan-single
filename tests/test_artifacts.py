@@ -1,4 +1,4 @@
-"""Artifact layout and clean-up tests (stdlib only; run under .venv-py). Would have caught: a clean-up pattern that also matched the current designs' grids (2026-11-08), a trial that shares a design directory with a reference design deleting its grids, results read from the wrong fidelity.
+"""Artifact layout and clean-up tests (stdlib only; run under scripts/py). Would have caught: a clean-up pattern that also matched the current designs' grids (2026-11-08), a trial that shares a design directory with a reference design deleting its grids, results read from the wrong fidelity.
 Works on a temporary directory; the real duct/out is only read."""
 
 import os

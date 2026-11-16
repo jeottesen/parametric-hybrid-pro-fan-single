@@ -1,4 +1,4 @@
-"""Duct-flow measure and mass balance (numpy, scipy: run under .venv-py). Synthetic pipes with a known flow, plus the stored t33 run. Would have caught: a flow guard built on the fan slab's figure while a third of it
+"""Duct-flow measure and mass balance (numpy, scipy: run under scripts/py). Synthetic pipes with a known flow, plus the stored t33 run. Would have caught: a flow guard built on the fan slab's figure while a third of it
 never entered the duct, and a duct with a piece missing whose result still looked valid (external review 2026-11-10)."""
 
 import os

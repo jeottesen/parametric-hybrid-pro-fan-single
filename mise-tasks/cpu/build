@@ -7,11 +7,20 @@
 set -e
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
-IMG=localhost/hybrid-fan-openlb
+IMG=${OPENLB_IMAGE:-localhost/hybrid-fan-openlb}
 podman image exists $IMG || {
   echo "no image $IMG: build it with mise run cpu:image"
   exit 1
 }
 CASES=${*:-stock stock_fan stock_stl stock_crop}
+# objects compiled by another image (another compiler, float or double) must not be reused: make cannot see that the image's config.mk differs
+ID=$(podman image inspect "$IMG" --format '{{.Id}}')
+for c in $CASES; do
+  d=openlb_case/$c
+  if [ "$(cat "$d/.built-with" 2>/dev/null)" != "$ID" ]; then
+    rm -rf "${d:?}/build" "${d:?}"/*.o "${d:?}"/*.d "${d:?}/${c%_gpu}" "${d:?}/libolbcuda.so"
+    echo "$ID" >"$d/.built-with"
+  fi
+done
 exec podman run --rm --userns=keep-id --network=none --memory=${MEM:-3500m} --memory-swap=${MEM:-3500m} --cpuset-cpus=${CPUS:-0,1} \
   -v "$ROOT":"$ROOT" -w "$ROOT" $IMG timeout 5400 bash -c 'set -e; for c in '"$CASES"'; do make -C openlb_case/$c $c -j'"${JOBS:-2}"'; done'

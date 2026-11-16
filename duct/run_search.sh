@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.." || exit 1
 TOTAL=${1:?total trials}
 CHUNK=${2:-100}
-OPT=.venv-opt/bin/python
+OPT=.pixi/envs/opt/bin/python
 OUT=$(scripts/py -I duct/geom/paths.py root)
 mkdir -p $OUT
 rm -f $OUT/STOP

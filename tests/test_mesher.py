@@ -1,4 +1,4 @@
-"""Direct ruled-loft mesher (needs numpy, trimesh, manifold3d: run under .venv-py; the CadQuery comparison lives in test_builder.py). Would have caught: cap triangulations that leave T-junctions, inverted shells, outlines with different vertex counts,
+"""Direct ruled-loft mesher (needs numpy, trimesh, manifold3d: run under scripts/py; the CadQuery comparison lives in test_builder.py). Would have caught: cap triangulations that leave T-junctions, inverted shells, outlines with different vertex counts,
 non-convex (ear) caps, disagreement with the geometry the design describes."""
 
 import os

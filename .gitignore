@@ -4,7 +4,7 @@ runs/*.npz
 runs/stock_owner7_s0_*.json
 runs/*.log
 __pycache__/
-.venv-py/
+.pixi/
 archive/freecad/*.step
 archive/freecad/*.stl
 
@@ -52,4 +52,4 @@ openlb_case/stock_crop_gpu/stock_crop
 .coverage.*
 htmlcov/
 docs/api/
-.venv-docs/
+openlb_case/**/.built-with

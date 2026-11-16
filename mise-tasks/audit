@@ -1,7 +1,13 @@
 #!/bin/bash
-#MISE description="Dependency audit (pip-audit) and secret scan (gitleaks); needs the network"
+#MISE description="Dependency audit (pip-audit on the installed pixi environments) and secret scan (gitleaks); needs the network"
 set -u
 rc=0
-for f in requirements/*.txt; do pip-audit --disable-pip --no-deps -r "$f" || rc=1; done
+for env in default opt docs; do
+  site=$(ls -d .pixi/envs/$env/lib/python3*/site-packages 2>/dev/null | head -n 1)
+  if [ -n "$site" ]; then pip-audit --path "$site" || rc=1; else
+    echo "audit: the $env environment is not installed (mise run doctor --fix): its PyPI packages were not audited" >&2
+    rc=1
+  fi
+done
 gitleaks dir --no-banner . || rc=1
 exit $rc

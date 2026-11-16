@@ -9,7 +9,12 @@
 using namespace olb;
 using namespace olb::names;
 
-using MyCase = Case<NavierStokes, Lattice<float, descriptors::D3Q19<descriptors::FORCE>>>;
+// Lattice precision. float on CPU and GPU (the stored results); the GPU precision test builds with -DFAN_LATTICE_T=double (openlb_case/stock_fan_gpu/Makefile, OLB_FP).
+// This is set here, not by OpenLB's FLOATING_POINT_TYPE, which only changes the defaults of code outside the lattice.
+#ifndef FAN_LATTICE_T
+#define FAN_LATTICE_T float
+#endif
+using MyCase = Case<NavierStokes, Lattice<FAN_LATTICE_T, descriptors::D3Q19<descriptors::FORCE>>>;
 
 struct VoxelData {                                          // only the grid description is used (no voxel mask in this case)
   int nx = 0, ny = 0, nz = 0, kb = 0; double dx = 0, o[3] = {0, 0, 0}, u[3] = {0, 0, 0}; std::string dir;

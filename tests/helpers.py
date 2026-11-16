@@ -53,8 +53,8 @@ def params(name):
 
 LBM = HERO = os.path.join(
     ROOT, "scripts/py"
-)  # python with the repo dependencies: the container, or .venv-py (scripts/py decides)
-OPT = os.path.join(ROOT, ".venv-opt/bin/python")
+)  # python with the repo dependencies: the container or the pixi environment (scripts/py decides)
+OPT = os.path.join(ROOT, ".pixi/envs/opt/bin/python")
 
 
 def design_dir(name):
@@ -74,6 +74,17 @@ FOLDED_SEEDS = (
 )  # census 2026-11-10 (`duct/fold_census.py 1000 80`) after the search space took the blower's entry, the 0.95 mm tip clearance by floor cut and only the flat roof / slab flange: 4 of 80 fold-free (5 %)
 
 FIXTURES = os.path.join(ROOT, "tests/fixtures")
+
+
+def shared_tmpdir():
+    """a scratch folder the container and the host both see (in the tests' artifact root, not /tmp): for tests that hand files to scripts/py"""
+    import tempfile
+
+    from geom import paths
+
+    parent = os.path.join(paths.OUT, "tmp")
+    os.makedirs(parent, exist_ok=True)
+    return tempfile.mkdtemp(dir=parent)
 
 
 @functools.cache
