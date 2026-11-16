@@ -48,7 +48,7 @@ ENV CUDA_HOME=/opt/env/.pixi/envs/gpu
 ENV PATH=/opt/env/.pixi/envs/gpu/bin:$PATH
 ENV LD_LIBRARY_PATH=/opt/env/.pixi/envs/gpu/lib
 ARG JOBS=2
-ARG OLB_FP=float
+ARG OLB_FP=double
 ENV OLB_FP=${OLB_FP}
 COPY --from=fetch /openlb /opt/openlb
 COPY tools/openlb/config-gpu.mk /opt/openlb/config.mk

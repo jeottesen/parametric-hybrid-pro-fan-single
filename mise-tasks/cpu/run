@@ -20,6 +20,12 @@ B=openlb_case/$C
   echo "no binary $B/$C: build it with mise run cpu:build $C"
   exit 1
 }
+want=${SOLVER_PRECISION:-double}
+have=$(cat "$B/.precision" 2>/dev/null || echo unknown)
+[ "$have" = "$want" ] || {
+  echo "the binary in $B was built in $have precision, this run asks for $want (SOLVER_PRECISION): rebuild with mise run cpu:build"
+  exit 1
+}
 mkdir -p $D/tmp
 cp $B/$C $D/
 ENVS=()

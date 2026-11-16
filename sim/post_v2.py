@@ -65,6 +65,11 @@ ap.add_argument(
     help="where the solver ran (recorded): the CPU and GPU builds give different jet splits, so results of the two are not interchangeable",
 )
 ap.add_argument(
+    "--precision",
+    choices=("double", "float"),
+    help="lattice precision the solver ran with (recorded; results that lack it come from older builds)",
+)
+ap.add_argument(
     "--fan-model",
     type=int,
     default=1,
@@ -279,6 +284,7 @@ out["run"] = {
     "nu": a.nu,
     "fan_model": a.fan_model,
     "platform": a.platform,
+    "precision": a.precision,
 }  # what the numbers were made with: a cropped run takes its inlet from a full run of another grid, and the viscosity changes with the grid
 out["design_id"] = a.design_id
 out["invalid"] = [{"code": v.code, "message": v.message} for v in viol]

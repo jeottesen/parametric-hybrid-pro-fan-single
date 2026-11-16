@@ -9,10 +9,10 @@
 using namespace olb;
 using namespace olb::names;
 
-// Lattice precision. float on CPU and GPU (the stored results); the GPU precision test builds with -DFAN_LATTICE_T=double (openlb_case/stock_fan_gpu/Makefile, OLB_FP).
+// Lattice precision: double by default since 2026-11-14 (float scatters up to 15 % per sector between CPU and GPU, double agrees); float with -DFAN_LATTICE_T=float (OLB_LATTICE=float for cpu:build, gpu:build).
 // This is set here, not by OpenLB's FLOATING_POINT_TYPE, which only changes the defaults of code outside the lattice.
 #ifndef FAN_LATTICE_T
-#define FAN_LATTICE_T float
+#define FAN_LATTICE_T double
 #endif
 using MyCase = Case<NavierStokes, Lattice<FAN_LATTICE_T, descriptors::D3Q19<descriptors::FORCE>>>;
 

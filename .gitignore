@@ -53,3 +53,4 @@ openlb_case/stock_crop_gpu/stock_crop
 htmlcov/
 docs/api/
 openlb_case/**/.built-with
+openlb_case/**/.precision

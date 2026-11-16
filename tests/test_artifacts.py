@@ -209,7 +209,7 @@ class TestArtifacts(unittest.TestCase):
         d = tempfile.mkdtemp()
         self.assertIsNone(PA.same_run(d, 3e-4), "an empty directory takes any run")
         with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
-            json.dump({"run": {"dx": 0.25, "nu": 1.5e-4, "inlet_dx": 0.3}}, f)
+            json.dump({"run": {"dx": 0.25, "nu": 1.5e-4, "inlet_dx": 0.3, "precision": "double"}}, f)
         self.assertIsNone(PA.same_run(d, "1.5e-4", "0.3"))
         self.assertIn("viscosity", PA.same_run(d, 3e-4, 0.3))
         self.assertIn("inlet", PA.same_run(d, 1.5e-4, 0.5))
@@ -217,7 +217,29 @@ class TestArtifacts(unittest.TestCase):
         self.assertIn("viscosity", PA.same_run(d, 3e-4), "the result moved aside by a re-run still counts")
         with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
             json.dump({"design_id": "x"}, f)
-        self.assertIsNone(PA.same_run(d, 3e-4), "a result from before the record existed cannot be compared")
+        self.assertIn(
+            "did not record its precision", PA.same_run(d, 3e-4), "a result from an older build is not let through"
+        )
+
+    def test_precision_is_part_of_what_a_run_may_overwrite(self):
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
+            json.dump({"run": {"nu": 3e-4, "fan_model": 2, "precision": "float"}}, f)
+        old = os.environ.get("SOLVER_PRECISION")
+        try:
+            os.environ.pop("SOLVER_PRECISION", None)
+            self.assertEqual(PA.solver_precision(), "double", "double is the default")
+            self.assertIn(
+                "float precision",
+                PA.same_run(d, 3e-4, fan_model=2),
+                "a float result is not overwritten by a default (double) run",
+            )
+            os.environ["SOLVER_PRECISION"] = "float"
+            self.assertIsNone(PA.same_run(d, 3e-4, fan_model=2), "the same precision may write")
+            with self.assertRaises(ValueError):
+                PA.solver_precision("half")
+        finally:
+            os.environ.pop("SOLVER_PRECISION", None) if old is None else os.environ.__setitem__("SOLVER_PRECISION", old)
 
     def test_fan_model_has_its_own_run_directory(self):
         self.assertEqual(
@@ -241,7 +263,7 @@ class TestArtifacts(unittest.TestCase):
             )
             d = tempfile.mkdtemp()
             with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
-                json.dump({"run": {"nu": 3e-4}}, f)
+                json.dump({"run": {"nu": 3e-4, "precision": "double"}}, f)
             self.assertIn("fan model", PA.same_run(d, 3e-4), "a result without a recorded model is model 1")
             self.assertIsNone(PA.same_run(d, 3e-4, fan_model=1))
         finally:
@@ -265,13 +287,13 @@ class TestArtifacts(unittest.TestCase):
             self.assertRaises(ValueError, PA.solver_platform)
             d = tempfile.mkdtemp()
             with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
-                json.dump({"run": {"nu": 3e-4, "fan_model": 1}}, f)
+                json.dump({"run": {"nu": 3e-4, "fan_model": 1, "precision": "double"}}, f)
             self.assertIn(
                 "CPU", PA.same_run(d, 3e-4, fan_model=1, platform="gpu"), "a result without a platform is CPU"
             )
             self.assertIsNone(PA.same_run(d, 3e-4, fan_model=1, platform="cpu"))
             with open(os.path.join(d, "res.metrics_v2.json"), "w") as f:
-                json.dump({"run": {"nu": 3e-4, "fan_model": 1, "platform": "gpu"}}, f)
+                json.dump({"run": {"nu": 3e-4, "fan_model": 1, "platform": "gpu", "precision": "double"}}, f)
             self.assertIn("GPU", PA.same_run(d, 3e-4, fan_model=1, platform="cpu"))
             self.assertIsNone(PA.same_run(d, 3e-4, fan_model=1, platform="gpu"))
         finally:

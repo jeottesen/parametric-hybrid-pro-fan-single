@@ -33,7 +33,8 @@ step() {
   }
 }
 if [ -n "${GPU:-}" ]; then SOLVER_PLATFORM=gpu; else SOLVER_PLATFORM=cpu; fi
-export STAGE_DIR=$D FAN_MODEL=${FAN_MODEL:-2} SOLVER_PLATFORM # fan model (sim/designs.py): 2 = the slab over the whole spout section; 1 = the 27 x 18 mm rectangle of every result before 2026-11-10
+SOLVER_PRECISION=${SOLVER_PRECISION:-double}
+export STAGE_DIR=$D FAN_MODEL=${FAN_MODEL:-2} SOLVER_PLATFORM SOLVER_PRECISION # fan model (sim/designs.py): 2 = the slab over the whole spout section; 1 = the 27 x 18 mm rectangle of every result before 2026-11-10
 # the fit verdict is the "violations" list duct/check_duct.py writes into fit.json (limits live there), not a search of its printed text
 fitstop() {
   local v
@@ -155,7 +156,7 @@ else
 fi
 step post env PY_MEM=${POST_MEM:-3000}m PY_TIME=${POST_TIME:-600} PY_CPUS=$C env SOLID_FROM_VTK=1 scripts/py -I openlb_case/stock/postprocess.py $d $BASE $OUTB
 DID=$(basename $D)
-step post3 env PY_MEM=${POST_MEM:-3000}m PY_TIME=${POST_TIME:-600} PY_CPUS=$C scripts/py -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/duct_mesh.npz --air-mesh $D/parts/air_mesh.npz --spec $D/spec.json --nu ${NU:-3e-4} --fan-model $FAN_MODEL --platform $SOLVER_PLATFORM ${FULL_DX:+--inlet-dx $FULL_DX} --shift $SHIFT
+step post3 env PY_MEM=${POST_MEM:-3000}m PY_TIME=${POST_TIME:-600} PY_CPUS=$C scripts/py -I sim/post_v2.py $OUTB --fan $d/fan_state.txt --design-id $DID --duct-mesh $D/duct_mesh.npz --air-mesh $D/parts/air_mesh.npz --spec $D/spec.json --nu ${NU:-3e-4} --fan-model $FAN_MODEL --platform $SOLVER_PLATFORM --precision $SOLVER_PRECISION ${FULL_DX:+--inlet-dx $FULL_DX} --shift $SHIFT
 grep -a "INVALID RESULT" $R/post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 $R/post3.log | cut -c1-300)"
 scripts/py -I duct/score_v2.py $n $SC | tee -a $S

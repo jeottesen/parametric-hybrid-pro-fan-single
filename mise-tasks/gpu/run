@@ -24,6 +24,12 @@ for id in $(podman ps -q); do podman inspect $id --format '{{range .HostConfig.D
   echo "another container is using the GPU: $(podman inspect $id --format '{{.Name}}')"
   exit 1
 }; done
+want=${SOLVER_PRECISION:-double}
+have=$(cat "$B/.precision" 2>/dev/null || echo unknown)
+[ "$have" = "$want" ] || {
+  echo "the binary in $B was built in $have precision, this run asks for $want (SOLVER_PRECISION): rebuild with mise run gpu:build"
+  exit 1
+}
 mkdir -p $D/tmp
 cp $B/${C%_gpu} $B/libolbcuda.so $D/
 ENVS=()

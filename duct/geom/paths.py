@@ -93,6 +93,15 @@ def solver_platform(platform: str | None = None) -> str:
     return p
 
 
+def solver_precision(precision: str | None = None) -> str:
+    """double | float: the precision of the solver's lattice. SOLVER_PRECISION env, default double (the default since 2026-11-14: float scatters up to 15 % per sector between platforms,
+    double agrees across CPU and GPU). Results record it (run.precision); one without it comes from an older build."""
+    p = precision or os.environ.get("SOLVER_PRECISION") or "double"
+    if p not in ("double", "float"):
+        raise ValueError("solver precision must be double or float, not %r" % p)
+    return p
+
+
 def scen_key(scenario, cone_tag=None, slot=None, dx=None, inlet_dx=None, fan=None, platform=None):
     """flat | cone tag, then _s<k> for a mount height other than 0, _d<dx> for a grid spacing other than 0.5 mm (DX env), _c<tag> for a cropped run (CROP_TAG env) and, for a cropped run only, _i<dx> when its inlet profile comes from a full run
     of a grid other than 0.5 mm (FULL_DX env), then _f<n> for a fan model other than 1 (FAN_MODEL env, default 2), then _gpu for a run on the GPU (solver_platform; every result before 2026-11-12 is CPU): two crops of one design that differ only in the inlet used to share a directory, and the second would have replaced the first (external review 2026-11-10)"""
@@ -137,6 +146,17 @@ def same_run(run_dir, nu, inlet_dx=None, fan_model=None, platform=None):
                 run_dir,
                 (r.get("platform") or "cpu").upper(),
                 solver_platform(platform).upper(),
+            )
+        if r.get("precision") != solver_precision():
+            return (
+                "the result in %s was made %s, this run asks for %s precision: older builds are not comparable, rerun (FORCE_RERUN=1 replaces it)"
+                % (
+                    run_dir,
+                    "in %s precision" % r["precision"]
+                    if r.get("precision")
+                    else "by a build that did not record its precision (float)",
+                    solver_precision(),
+                )
             )
         if r.get("nu") is not None and abs(float(r["nu"]) - float(nu)) > 1e-9 * max(abs(float(nu)), 1e-12) + 1e-12:
             return "the result in %s was made with viscosity %g, this run asks for %g" % (run_dir, r["nu"], float(nu))
