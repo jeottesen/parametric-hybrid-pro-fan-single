@@ -1,6 +1,6 @@
 """Does the jet leave the mouth where the duct points? The Coanda effect in the simulations (issue #21).
 
-    scripts/py -I duct/mouth_jet.py <out folder> <design name>=<sim folder> [<design name>=<sim folder> ...]
+    scripts/py -I duct/mouth_jet.py <out folder> <design name>[=<sim folder>] [...]     (no folder: the design's cone12_f2_gpu_t060 run)
 
 A jet that leaves a curved wall can cling to it and bend toward it (the Coanda effect), so the air does not go where the duct is aimed. For every design: planes perpendicular to the aim of the mouth (the flow direction of the last section) at
 PLANE_DISTANCES_MM downstream of the mouth centre are cut through the simulated velocity field. On each plane the jet is its cells faster than JET_SHARE of the plane's peak speed. Reported per plane: where the jet's flux-weighted
@@ -129,13 +129,13 @@ def render(results: list[dict], out: Path) -> Path:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out", type=Path)
-    parser.add_argument("designs", nargs="+", help="<design name>=<sim folder>")
+    parser.add_argument("designs", nargs="+", help="<design name>[=<sim folder>]")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     results = []
     for item in args.designs:
-        name, sim = item.split("=", 1)
-        results.append(analyse(name, Path(sim)))
+        name, _, sim = item.partition("=")
+        results.append(analyse(name, Path(sim) if sim else contact.default_sim(name)))
     (args.out / "jet.json").write_text(json.dumps(results, indent=1))
     for result in results:
         exit_ = result["exit"]

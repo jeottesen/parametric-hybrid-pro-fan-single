@@ -48,6 +48,14 @@ def load_design(name: str) -> tuple[dict, Path]:
     return spec, Path(PA.design_dir(name, create=False))
 
 
+DEFAULT_SCENARIO = "cone12_f2_gpu_t060"
+
+
+def default_sim(name: str) -> Path:
+    """the simulation folder of the standard run of design `name`"""
+    return load_design(name)[1] / "sim" / DEFAULT_SCENARIO
+
+
 def mouth_frame(spec: dict) -> dict:
     """the mouth in the assembly frame: centre, flow direction, side and floor (+u) directions, half width and half height"""
     import base_v2_cq as builder
@@ -255,15 +263,16 @@ def render_rings(duct: trimesh.Trimesh, frame: dict, spec: dict, at, out: Path) 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("name")
-    parser.add_argument("sim", type=Path)
+    parser.add_argument("sim", type=Path, help="the simulation folder, or - for the design's standard run")
     parser.add_argument("out", type=Path)
     args = parser.parse_args(argv)
+    sim = default_sim(args.name) if str(args.sim) == "-" else args.sim
     spec, folder = load_design(args.name)
     duct = trimesh.load(folder / "duct.stl")
     air = trimesh.load(folder / "parts" / "air.stl")
     frame = mouth_frame(spec)
     tags = tag_faces(duct, air, frame)
-    flow = contact(duct, tags, speed_field(args.sim))
+    flow = contact(duct, tags, speed_field(sim))
     rows = summarise(duct, tags, flow)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "contact.json").write_text(json.dumps(rows, indent=1))
@@ -272,7 +281,7 @@ def main(argv: list[str]) -> int:
             f"{row['tag']:8s} {row['place']:6s} {row['where']:6s} faces {row['faces']:5d} area {row['area_mm2']:7.1f} mm2  speed {row['speed_ms']:5.2f} m/s  along {100 * row['along_share']:3.0f} %  touched {100 * row['touched_share']:3.0f} %"
         )
     print(render(duct, tags, flow, frame, spec, args.out))
-    print(render_rings(duct, frame, spec, speed_field(args.sim), args.out))
+    print(render_rings(duct, frame, spec, speed_field(sim), args.out))
     return 0
 
 

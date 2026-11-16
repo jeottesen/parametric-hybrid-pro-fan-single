@@ -114,3 +114,88 @@ Not today, for two reasons, and only one is a limit of the mouth family: the sea
 - The 48 points of the outline are not the problem: the polygon stays within 0.003 to 0.03 mm of the exact superellipse for every case above, n of 46 included.
 - A corner at 0.2 mm from the sharp one is below what a 0.4 mm nozzle prints. Within the spec (n 20) fl05's mouth is at 0.28 mm: near enough. The 26 x 7 mm mouth (0.46 mm) and bigger are not.
 - Where it falls short: the spec limit of n (20 against about 50), the search range of n (6), one exponent for the whole passage (so a rectangular mouth makes a rectangular entry; see section 6 for the entry), and the exterior folding that blocks every mouth taller than 4 mm when `exit_h` moves P3.
+
+## 5. The distance of the mouth from the nozzle, and where the aim lands
+
+The net score improves as the mouth comes closer to the nozzle, but the real variable is where the aim line meets the nozzle axis (PX): net peaks when that point is 1.2 to 1.6 mm under the tip, falls slowly below it (2.4 mm: -5 %) and fast above it (at the tip level -11 %, 1.4 mm above -18 %). That supports the PX of 1.25 mm of `PATH_STUDY.md` section 6.
+
+Variants of fl05 (`duct/mouth_variants.py`), everything else unchanged; simulations at the fl05 conditions. The aim point is the depth under the tip at which the line from the mouth centre along the aim crosses the nozzle axis (the same PX as in `PATH_STUDY.md` section 6).
+
+| design | exit.y (mm) | aim | aim point under the tip (mm) | net | uniformity8 | weakest front | hot-end wash | low share | flux height (mm) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `m_aim_10` | 14.77 | 10.0 | -1.44 (above the tip) | 1.040 | 0.148 | 0.804 | 0.286 | 0.55 | 2.47 |
+| `m_aim_15` | 14.77 | 15.0 | -0.04 (at the tip level) | 1.131 | 0.120 | 0.819 | 0.273 | 0.63 | 2.11 |
+| `m_ey_13p5` | 13.5 | 20.3 | 1.15 | **1.286** | 0.112 | 0.893 | 0.259 | 0.70 | 1.81 |
+| fl05 | 14.77 | 20.3 | 1.62 | 1.273 | 0.089 | 0.803 | 0.245 | 0.77 | 1.32 |
+| `m_ey_15p4` | 15.4 | 20.3 | 1.85 | 1.270 | 0.084 | 0.779 | 0.240 | 0.79 | 1.13 |
+| `m_ey_16` | 16.0 | 20.3 | 2.07 | 1.252 | 0.074 | 0.735 | 0.232 | 0.82 | 0.86 |
+| `m_ey_16p8` | 16.8 | 20.3 | 2.37 | 1.221 | 0.055 | 0.647 | 0.222 | 0.85 | 0.45 |
+
+- **Distance:** from 13.5 to 16.8 mm net falls from 1.286 to 1.221 (-5 %), and the weakest front sector from 0.893 to 0.647 (-28 %). The flow itself does not change (duct 0.383 to 0.385 L/s, fan 0.55 L/s, 72.9 Pa in every row): what changes is where the jet lands. A farther mouth drops the jet lower on the cone (the flux height falls from 1.81 to 0.45 mm), which lowers the hot-end wash and the share of the cooling that reaches the part's front.
+- **Aim 15 and 10 degrees:** at 15 degrees the aim line reaches the axis at the tip level and net is already 11 % lower (hot-end wash +11 %); at 10 degrees the aim line passes 1.4 mm above the tip, the jet goes at the nozzle and the heater block, the hot-end wash rises by 17 % and net falls by 18 %. That is the case the PX depth of 0.5 to 2 mm is meant to avoid. The entry-rectangle versions (`me_*`) give the same numbers within 0.5 %.
+- **The optimum lies at the clearance limit.** The distance of the mouth cannot get below about 13 mm: at exit.y = 13 the duct is 2.9 mm from the heater block, at 12.5 it is 2.4 and at 11 it is 0.9 mm (limit 3.0). So the earlier "solved" distance (from the clearance target, `duct/place_exit.py`) is the best one for fl05's aim, but only because the aim line then meets the axis at 1.2 mm under the tip. Move the aim and the distance moves with it: +1.5 mm of distance per 10 degrees of aim keeps the aim point.
+- **The far end is not reachable with fl05's path:** exit.y of 17.5, 19 and 21 mm fold the exterior (and the wall gets as thin as 0.13 mm at 21 mm); aim 25 and 30 degrees fold the exterior too. Never the passage.
+- **Jet and aim:** at 4 mm from the mouth the jet follows the aim to 0.3 degrees at 13.5 mm and 0.7 degrees at 16.8 mm, so the aim point above is where the jet goes, to a good approximation.
+
+## 6. The constant entry rectangle (#4) and what it changes
+
+Making the entry a true rectangle changes the passage near the entry and nothing at the mouth: net 1.274 against fl05's 1.273, and the duct flow is the same to the third digit (0.385 L/s). On this evidence the superellipse entry of fl05 is not what limits its airflow.
+
+**What was built** (`section.entry_rect`, `base_v2_cq.exponent_at`, `tests/test_entry_rect.py`): the sections start as a rectangle the size of the blower opening (a superellipse of exponent 100, corner 0.1 mm from sharp) and round to `section.n` over `blend_mm` of path length, the corner rounding (about 1 / n) changing linearly with a smooth start and end. Absent, the geometry and the design ids are unchanged. Extra loft stations along the blend are added unless one would sit within 0.6 mm of a mandatory one (a first version put one 0.015 of t from the flange end station and produced a numerical fold of -0.01 mm in half the variants: found by the scan, fixed, tested). `v2_fs_t35_fl05_er` = fl05 with `entry_rect` {n 100, blend 10 mm}.
+
+| | fl05 | fl05 + entry rectangle |
+| --- | --- | --- |
+| air in the passage | 5,658 mm3 | 5,883 mm3 (+4 %) |
+| clearance to the heater block | 4.65 mm | 4.66 mm |
+| lowest point above the tip | 0.91 mm | 0.91 mm |
+| passage overhang at 30 / 45 degrees | 299 / 425 mm2 | 306 / 433 mm2 |
+| 3D wall p1 | 1.26 mm | 1.11 mm |
+
+Simulation (fl05 conditions), from `duct/mouth_compare.py`:
+
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| v2_fs_t35_fl05 | 1.273 | 1.395 | 0.089 | 0.803 | 0.245 | 0.77 | 1.32 | 0.385 | 0.550 | 72.9 |
+| v2_fs_t35_fl05_er | 1.274 (+0 %) | 1.396 (+0 %) | 0.089 (-0 %) | 0.805 (+0 %) | 0.245 (-0 %) | 0.77 (+0 %) | 1.32 (-1 %) | 0.385 (-0 %) | 0.557 (+1 %) | 72.7 (-0 %) |
+
+- **No change at the mouth:** the speeds next to every face group agree with fl05's to 0.03 m/s (`c3_rings_fl05_er.png` is the same picture as `c1_rings_fl05.png`), the jet direction agrees to 0.1 degrees and the jet centre to 0.02 mm.
+- **The fan sees a little less resistance:** the fan flow goes up 1 % (0.550 to 0.557 L/s) and its pressure down 0.3 % (72.9 to 72.7 Pa), but the flow through the duct does not change (0.385 L/s), so the extra goes to the leak path around the duct, not through it. The score does not move (+0.1 %).
+- **Caveat:** the grid is 0.5 mm, and the corner that the entry rectangle fills (the region between the rectangle and fl05's n = 3.76 curve, about 2.9 mm along the diagonal) is six cells across: resolved, but the stagnant air in it is exactly what a 0.5 mm grid would smear. A finer run of both entries (0.25 mm does not fit in memory here; a cropped window of the entry would) would settle it.
+- **Cost:** the entry rectangle makes the exterior fold slightly more often: with the mouth's bottom kept, 20 of the 48 cells inside the search range build (24 for fl05), because the outer shell now starts square (`m1_status_fl05_er_bottom.png`); with the exit centre kept nothing folds, as before. The distance variants lose exit.y = 16.8 (it builds for fl05 but folds the exterior with the entry rectangle).
+
+### 6.1 The exponent is what limits the flow, through the mouth area
+
+The airflow through the duct is set by the exit area, and the exponent of the superellipse sets the exit area: a squarer mouth carries more air in proportion, and it is the only change in this study that moved the duct flow.
+
+fl05 (and, in the second block, the entry-rectangle design) with `section.n` changed, everything else unchanged. The exponent is the shape of every section, entry included.
+
+| `section.n` | exit area (mm2) | duct Q (L/s) | fan Q (L/s) | fan dP (Pa) | net | weakest front | uniformity8 | hot-end wash |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.5 | 50.2 | 0.347 (-10 %) | 0.512 | 74.1 | 1.209 (-5 %) | 0.744 (-7 %) | 0.082 | 0.235 |
+| 3.76 (fl05) | 54.6 | 0.385 | 0.550 | 72.9 | 1.273 | 0.803 | 0.089 | 0.245 |
+| 6 | 57.3 | 0.400 (+4 %) | 0.566 | 72.3 | 1.295 (+2 %) | 0.817 (+2 %) | 0.087 | 0.249 |
+| 10 | 58.6 | 0.410 (+6 %) | 0.577 | 72.0 | 1.307 (+3 %) | 0.844 (+5 %) | 0.091 | 0.253 |
+
+- **Flow follows the exit area almost one to one:** area -8 %, +5 %, +7 % gives duct flow -10 %, +4 %, +6 %. The passage behind the mouth is not the bottleneck at these sizes; the throat is.
+- **The entry rectangle does not add to it:** `me_n_2p5`, `me_n_6` and `me_n_10` give the same duct flow and score as `m_n_2p5`, `m_n_6`, `m_n_10` (0.347, 0.400, 0.410 L/s; net 1.207, 1.296, 1.307). So the superellipse costs flow at the mouth (a round mouth wastes its corners), not at the inlet: a rounder entry does no harm, a rounder mouth does.
+- **Jet and Coanda:** the jet direction changes by 0.4 degrees at most between n of 2.5 and 10 (`j3_jet_n_aim15.png`: -0.4, +0.0 and +0.3 degrees at 4 mm), so the curvature of the mouth's corners does not bend the jet either.
+- **Direction to follow:** n of 10 and above is better in every column but the hot-end wash (+3 %), and the corner of a 16 x 3.7 mm mouth is 0.55 mm from a sharp one at n = 10, 0.28 mm at n = 20. The search range (n 2.5 to 6) stops before the gain does.
+
+![the jet direction and centre against distance for n 2.5, 3.76 and 10, and aim 15](images/mouth/j3_jet_n_aim15.png)
+
+## 7. What the opening needs parameter-wise, and where the parameters fall short
+
+Five changes would let the search reach any mouth from a small circle to a large rectangle, in the order the layers need them (constants > exit > path > passage > walls).
+
+| # | what is wrong today | evidence | what to do |
+| --- | --- | --- | --- |
+| 1 | The mouth height moves the exit point: the search sets `z_center` = `exit_z_bottom` + `exit_h` / 2, so a taller mouth lifts P3 | with the bottom kept, 90 of 324 buildable mouths pass and every fold is in the exterior but one; with P3 kept, 324 of 324 (section 3) | parametrise the mouth by its centre P3; make the tip clearance a check (floor = z_center - h / 2 - floor_wall, at least 0.9 mm) |
+| 2 | The aim and the distance are coupled: for a fixed aim the distance moves the aim point on the nozzle axis | net peaks with the aim point 1.2 to 1.6 mm under the tip, -11 % at the tip level, -18 % above it (section 5) | take PX (the aim point, 1.25 mm, or a range of 0.5 to 2) as the parameter and derive the aim from P3 and PX; the heater-block clearance (about 13 mm of distance for fl05) stays a check |
+| 3 | The exponent range stops before the gain does | n 2.5 / 3.76 / 6 / 10: duct flow -10 / 0 / +4 / +6 %, net -5 / 0 / +2 / +3 % (section 6.1); the spec allows n up to 20, the search up to 6 | search n up to 20, and let the corner come within printer resolution: n of 28 for a 16 x 3.7 mm mouth, 46 for 26 x 7 mm |
+| 4 | One exponent for the whole passage | the entry rectangle changes nothing in the flow (section 6), so the entry does not need its own shape; but squarer sections everywhere fold the exterior more (n of 6 and above with the bottom kept) | keep one exponent for now; revisit when the exterior is an offset of the passage |
+| 5 | Mouth sizes: w 14 to 26, h 3 to 7 | flow follows the exit area almost one to one (section 6.1), and the spec allows 2 to 40 by 2.5 to 15 | widen the ranges once 1 is in place (nothing folds with P3 kept, from 4 x 3 to 30 x 12 mm); tip clearance limits h (floor wall 1.27 mm: h of about 3.3 mm at fl05's centre height, more when P3 is higher) |
+
+**What the exterior does not need to carry.** At the mouth no exterior face touches the air (section 1): the outside is free to be anything that holds the passage, which is what the offset-shell plan asks for. Every fold found in this study sits in the outer loft near the flange (stations 3 to 5), and the passage never folds below a mouth of 12 mm: the folds are an exterior-construction limit, not a limit of the passage or of the mouth.
+
+**The entry (#4).** The inlet superellipse does not choke fl05: the true rectangle leaves duct flow and score where they were (section 6). What restricts the flow is the throat, the mouth (section 6.1). If the inlet is to be nailed down first, the evidence says the mouth area is the thing to fix first, and the entry rectangle can stay optional.
+
+**Open:** the effect of the mouth's centre height and x position on the cooling at fixed PX; a finer grid test of the entry rectangle (a cropped window); and the exterior as an offset shell, after which the distance limit of 16.8 mm (fold) and the folds at aim 25 and 30 degrees should be retested.
