@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="Renders of our own fan mount against the stock base, alone, as a distance map, and with the duct attached"
+#USAGE flag "--out <dir>" help="folder for the pictures (inside the workspace)" default="duct/out/mount/renders"
+#USAGE flag "--design <name>" default="v2_fs_t35_fl05_rect" help="the duct attached in the third picture (its meshes: mise run design <name>)"
+#USAGE long_about "Seconds, no simulation (duct/render_mount.py). The stock base is a local measuring reference, so the pictures are not committed."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/render_mount.py --out "$usage_out" --design "$usage_design"
