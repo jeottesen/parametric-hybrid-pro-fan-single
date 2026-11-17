@@ -38,6 +38,7 @@ run "exit placement" $HERO tests/test_place_exit.py
 run "parameter layers" $HERO tests/test_layers.py
 run "entry rectangle (issue #4)" $HERO tests/test_entry_rect.py
 run "exterior offset" $HERO tests/test_exterior_offset.py
+run "mouth aim gate" $HERO tests/test_mouth_aim.py
 run "hot end orientation" $HERO tests/test_hot_end.py
 run "stray solid guard" $LBM tests/test_stray_solid.py
 run "fold bound and repair" $HERO tests/test_foldbound.py
