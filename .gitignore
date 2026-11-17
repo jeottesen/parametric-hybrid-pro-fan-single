@@ -59,3 +59,11 @@ cfd/out/
 
 # STEP exports (about 4 MB each, regenerable with `mise run step <design>`): the CFD case builder reads them, but only reviewed ones are committed (the two tracked ones stay tracked)
 designs/split_duct_v0/step/*.step
+
+# a third-party model (CC BY, see data/NOTES.md) and its derived copies: kept in the owner's working folders, purged from the history on 2026-11-17
+data/alt/BB_Dual*.stl
+data/alt/assembly*/shroud*.stl
+data/alt/linkage/*/shroud.stl
+data/alt/split/base_bbdual.stl
+data/alt/split/duct_bbdual_original.stl
+
