@@ -74,3 +74,8 @@ The duct's flange meets the base at the cut plane. Two options make that join ea
 - The pipeline still reads the stock base: its path is written into `duct/pipeline.py` (`BASE_STL`), `duct/quick_v2.sh`, `duct/base_v2_cq.py` (line 462) and `duct/build_stock_like.py`, and the simulation grids are built from the whole stock assembly. Switching a design to this mount needs those places to read one setting, and a fresh simulation of one design on both bases to confirm the airflow does not change. Until then the mount is a drawn, tested part, not yet the one the simulations use.
 - Small details of the stock part are not copied: it has extra vertex levels at 15.4 mm and 19.2 mm of height whose features were not examined, and its exact fillets. The two shapes differ by 2.5 % of their combined volume, partly because of the join options and partly of such details.
 - The numbers were measured on the stock mount's fit surfaces so that the part is compatible (same holes, same blower seat, same cut plane). The drawing, its structure and its code are our own.
+
+## Licence
+
+The mount (`duct/mount_cq.py`, this page and the files `mise run mount` generates) is licensed under **Creative Commons Attribution-ShareAlike 4.0** (`LICENSES/CC-BY-SA-4.0.txt`): copy, change and redistribute it, with credit and under the same licence. The rest of the repository is MIT. The part is made to fit the E3D BigBox Hybrid printhead, whose printed parts are CC BY-SA 3.0 (Bigbox3DP / E3D, Thingiverse thing 1521722, available in the manual rebuild repository named in `data/NOTES.md`); a CC BY-SA 3.0 work may be adapted under a later version of the same licence.
+

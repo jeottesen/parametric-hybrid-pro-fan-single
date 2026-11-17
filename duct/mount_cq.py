@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# The fan mount is licensed under Creative Commons Attribution-ShareAlike 4.0 (LICENSES/CC-BY-SA-4.0.txt); the rest of the repository is MIT (LICENSE).
 """Our own fan mount base: the plate that carries the blower and the duct, drawn in CadQuery from a handful of numbers.
 
     scripts/py -I duct/mount_cq.py [--out <dir>]      writes mount_fan_local.stl and mount_assembly.stl (the assembly frame of the simulations)
