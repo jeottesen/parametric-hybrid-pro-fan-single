@@ -1,0 +1,6 @@
+#!/bin/bash
+#MISE description="Our own fan mount base (duct/mount_cq.py): write it as STL files in the fan-local and the assembly frame"
+#USAGE flag "--out <dir>" help="folder for the STL files (inside the workspace)" default="duct/out/mount"
+#USAGE long_about "Seconds, no simulation. Draws the mount from its numbers (docs/MOUNT.md) and writes mount_fan_local.stl and mount_assembly.stl. `mise run mount-compare` measures it against the stock mount base."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/mount_cq.py --out "$usage_out"

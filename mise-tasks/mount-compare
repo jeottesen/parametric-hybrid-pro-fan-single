@@ -1,0 +1,6 @@
+#!/bin/bash
+#MISE description="Compare our own fan mount base with the stock mount base: shared volume, and what each fills of the blower and its opening"
+#USAGE flag "--reference <file>" help="the stock mount base (a local measurement reference, not part of the design)" default="data/alt/split/base_stock.stl"
+#USAGE long_about "Seconds, no simulation (duct/mount_compare.py). The overlap is shared volume over the union of the two (1 is identical)."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/mount_compare.py --reference "$usage_reference"

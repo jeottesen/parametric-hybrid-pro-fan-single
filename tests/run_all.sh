@@ -30,6 +30,7 @@ run "pipeline driver" $LBM tests/test_pipeline_driver.py
 run "post_v2 golden master" $LBM tests/test_post_v2_golden.py
 run "duct flow" $LBM tests/test_flow.py
 run "builder (cadquery)" $HERO tests/test_builder.py
+run "fan mount (cadquery)" $HERO tests/test_mount_cq.py
 run "section outlines (golden)" $HERO tests/test_sections_golden.py
 run "path frames (golden)" $HERO tests/test_frames_golden.py
 run "print frame (issue #4)" $HERO tests/test_printframe.py
