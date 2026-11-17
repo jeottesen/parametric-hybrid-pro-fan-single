@@ -12,6 +12,8 @@ source cfd/hostpath.sh
 CONTAINER=${CONTAINER:-podman}
 ROOT=$PWD
 OUT=$(cd "${usage_out}" && pwd)
+# a Windows checkout that converted line endings leaves a CR after 'fi' in the stub ("syntax error: unexpected end of file" when the case scripts source it)
+sed -i 's/\r$//' "$ROOT/cfd/foam-stub/etc/bashrc"
 sed -i 's|^FOAMDIR=.*|FOAMDIR="/cfd-stub"|' "$OUT/meshCase/Allmesh" "$OUT/case/Allrun"
 # results of an earlier run (time folders, processor*) made the reconstruct step of a second run crash
 rm -rf "$OUT"/case/processor*
