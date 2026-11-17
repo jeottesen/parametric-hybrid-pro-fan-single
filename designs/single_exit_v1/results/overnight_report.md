@@ -6,7 +6,7 @@ Search: 60 trials started, 56 completed, 4 rejected, Pareto front 14. Objectives
 | design | first-layer m/s | uniformity | ring | tip8 | probe |
 |---|---|---|---|---|---|
 | stock Hybrid | 0.75 | 0.08 | 1.84 | 2.06 | 2.22 |
-| BB Dual (slot 3) | 0.64 | 0.29 | 2.60 | 1.64 | 2.33 |
+| semicircular alternative duct (slot 3) | 0.64 | 0.29 | 2.60 | 1.64 | 2.33 |
 | Pro bracket | 0.30 | 0.11 | 0.91 | 1.39 | 1.66 |
 | s0 | 0.66 | 0.03 | 1.96 | 1.67 | 1.72 |
 | s1 | 0.91 | 0.31 | 2.85 | 3.74 | 4.20 |

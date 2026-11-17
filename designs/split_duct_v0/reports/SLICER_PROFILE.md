@@ -28,7 +28,7 @@ superseded_by:
 | d3 | 267 | 2.8 % | 0 | 51m 16s | 12.6 g |
 | d4 | 297 | 3.1 % | 0 | 50m 57s | 12.4 g |
 | stock Hybrid mount | 621 | 6.1 % | not split | 58m 50s | 13.8 g |
-| BB Dual shroud | 3082 | 27.3 % | not split | 1h 22m | 18.3 g |
+| semicircular alternative duct | 3082 | 27.3 % | not split | 1h 22m | 18.3 g |
 | Pro outlet (up = +X) | 0 | 0 % | n/a | 35m 52s | 10.5 g |
 
 ## Reading the numbers

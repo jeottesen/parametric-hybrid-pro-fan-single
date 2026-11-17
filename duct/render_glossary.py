@@ -202,7 +202,7 @@ def _shell_axes(
 
 
 def render_duct_parts(spec: Spec, out: Path) -> Path:
-    """Figure 2: the outer shell (left) with the flange, wall and exit marked, and the air passage (right) with its entry and mouth"""
+    """Figure 2: the outer shell (left) with the flange (if the design has one), wall and exit marked, and the air passage (right) with its entry and mouth"""
     shells = mesher.shells(spec)
     fig = Figure(figsize=(12, 5.5))
     outer_v, outer_f = shells["outer"]
@@ -210,14 +210,18 @@ def render_duct_parts(spec: Spec, out: Path) -> Path:
     outer_v, air_v = outer_v - builder.NOZ, air_v - builder.NOZ
     outer_ax = _shell_axes(fig, 1, outer_v, outer_f, "#e8a46f", "outer shell")
     air_ax = _shell_axes(fig, 2, outer_v, air_f, "#7fb2d9", "air passage") if False else None
-    flange = spec["flange"]
+    has_flange = (
+        spec.get("exterior", {}).get("mode", "flange") != "offset"
+    )  # the offset exterior is the passage grown by the wall: no plate on the base
     start = _ring(outer_ax, spec, 0.0, "#1b7837", 3.0, grow=True)
-    _ring(outer_ax, spec, flange["end"], "#1b7837", 3.0, grow=True)
+    if has_flange:
+        _ring(outer_ax, spec, spec["flange"]["end"], "#1b7837", 3.0, grow=True)
     exit_ring = _ring(outer_ax, spec, 1.0, "#2166ac", 3.0, grow=True)
     middle = np.asarray(builder.section_pts(spec, 0.55, grow=True))
     elev, azim = np.radians(VIEW[0]), np.radians(VIEW[1])
     towards_camera = np.array([np.cos(elev) * np.cos(azim), np.cos(elev) * np.sin(azim), np.sin(elev)])
-    _label(outer_ax, start[np.argmax(start @ towards_camera)], "flange (the plate on the base)", (-110, 85))
+    entry_label = "flange (the plate on the base)" if has_flange else "entry end of the wall (no flange plate)"
+    _label(outer_ax, start[np.argmax(start @ towards_camera)], entry_label, (-110, 85))
     _label(outer_ax, middle[np.argmin(middle[:, 2])], "wall (the shell around the passage)", (80, -90))
     _label(outer_ax, exit_ring[np.argmax(exit_ring @ towards_camera)], "exit (mouth)", (-100, -50))
     air_ax = _shell_axes(fig, 2, air_v, air_f, "#4c78a8", "air passage (what the air flows through)")
