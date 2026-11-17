@@ -41,7 +41,7 @@ FOAM_STUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "foam-stub"
 
 
 def arg(name, default):
-    """a setting from the environment (FreeCADCmd reads the command line itself): CFD_ROOT, CFD_OUT, CFD_DESIGN, CFD_CELL_MM"""
+    """a setting from the environment (FreeCADCmd reads the command line itself): CFD_ROOT, CFD_OUT, CFD_DESIGN, CFD_CELL_MM, CFD_CORES"""
     return os.environ.get("CFD_" + name.lstrip("-").replace("-", "_").upper(), default)
 
 
@@ -229,7 +229,11 @@ def main() -> None:
     solver = CfdSolverFoam.makeCfdSolverFoam()
     analysis.addObject(solver)
     solver.EndTime = 1500
-    solver.Parallel = False
+    cores = int(arg("--cores", "1"))
+    solver.Parallel = (
+        cores > 1
+    )  # simpleFoam on one core is the long part of a fine mesh; CfdOF writes decomposePar, mpiexec and reconstructPar into Allrun
+    solver.ParallelCores = max(cores, 2)
     solver.InputCaseName = "case"
     mesh.CaseName = "meshCase"
     doc.recompute()
