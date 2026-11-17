@@ -9,7 +9,7 @@ The pictures show the best v0 duct, `v2_fs_t35_fl05_rect`, and are regenerated f
 | name | meaning |
 |---|---|
 | **v0** | The current design program and its search. It is the initial attempt, made before the analysis described in this repository. |
-| **the semicircular alternative duct** | A third-party cooling duct for the same printhead that wraps half way around the nozzle in a semicircle (the project's files and design names call it `bbdual`). Its author and download link: <!-- TODO(owner): Thingiverse link and creator name --> to be added. |
+| **the semicircular alternative duct** | A third-party fan shroud for the same printhead that wraps half way around the nozzle in a semicircle: "BB Dual with original Z Stop Position Part Fan Shroud" by SpoonUnit, <https://www.thingiverse.com/thing:1869814>, licensed under the Creative Commons Attribution licence (CC BY). The project's files and design names call it `bbdual`. It is not part of this repository; `data/NOTES.md` says what was changed. |
 | **the stock duct** | The cooling duct that is part of the stock mount of the printhead, as described by its own (stock) files: the `stock_owner*` assemblies in `sim/designs.py`. |
 | **the best v0 duct** | The design `v2_fs_t35_fl05_rect`: the `fl05` design whose mounting plate (a flange, see section 2) is widened to the outer rectangle that spans the full width between the mount's two arms. |
 

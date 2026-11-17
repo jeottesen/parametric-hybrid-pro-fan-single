@@ -8,7 +8,7 @@ Contents: what is compared; the setup; results; reading the table; what is not c
 
 - **The best v0 duct**, `v2_fs_t35_fl05_rect` (design id `cf72a5464001`). It is the best design the v0 search found under the cone scenario, and it has a mounting plate (the flange, a flat plate where the duct meets the mount).
 - **The stock duct**, assembly `stock_owner7_s0`. It is the duct that is part of the stock mount of the printhead, with its own duct and the owner's blower model. It is the baseline that comes with the stock printhead.
-- **The semicircular alternative duct**, assembly `bbdual_owner7_s0`. It is a third-party duct for the same printhead that wraps half way around the nozzle in a semicircle. Its author and download link are still to be added (placeholder in [GLOSSARY.md](../GLOSSARY.md), section "Names used in this repository").
+- **The semicircular alternative duct**, assembly `bbdual_owner7_s0`. It is a third-party duct for the same printhead that wraps half way around the nozzle in a semicircle. It is "BB Dual with original Z Stop Position Part Fan Shroud" by SpoonUnit (<https://www.thingiverse.com/thing:1869814>), licensed under the Creative Commons Attribution licence (CC BY); the project placed and cut it for the simulations (see `data/NOTES.md`).
 
 The stock duct and the alternative were not designed for the cone scenario that was used here, and the best v0 duct was. The comparison therefore favours the best v0 duct (see the limits).
 
