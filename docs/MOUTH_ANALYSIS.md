@@ -414,3 +414,24 @@ The default `n_stations` is 12 and `RANGES` allows at most 60. The fold test (`g
 - The designs with an exit lip (`co_lip*`) show passage folds at 24 stations and more. That is the builder, not the design: the six flare stations of the lip start `lip_r` behind the exit and the last interior stations come closer than that when there are many, so the stations run out of order. Dense stations need the interior ones dropped inside `lip_r` of the exit.
 - Consequence for section 12: the left-aim folds (all in the passage) are real at every station count tried (12 to 60, 272 cells, margin -1.2 to -0.3 mm and never positive). The raster does not explain them; it hides smaller folds elsewhere.
 
+## 13. A steady RANS check of the aim ranking and of a Coanda search (OpenFOAM, overnight 2026-11-17)
+
+Setup: `cfd/` toolset, k-omega SST, 0.6 mm base cells with a 0.3 mm cylinder (radius 6 mm) along the jet, 0.40 L/s at the inlet, about 0.8 M cells, 2 ranks. Runs of 1,000 iterations (aim 30 degrees: 2,000; the fl05 with walls reference: 2,000). The residuals of U stall at 3e-3 to 5e-3 from about iteration 300, so these are steady snapshots of a jet that is slightly unsteady, not converged means. `cfd/jet_slice.py`: height of the fastest air above the nozzle tip in the plane through the mouth centre, at four stations downstream (y = 12, 8, 4, 0 mm; the mouth is at y 14.8), heights quantised at 0.4 mm.
+
+| design (aim) | CFD ridge z at y = 12 / 8 / 4 / 0 (mm) | LBM 0.5 mm, same stations |
+| --- | --- | --- |
+| fl05 with walls (20.3) | 2.4 / 1.2 / 0.8 / -0.8 | 2.8 / 1.6 / 0.4 / 0.0 |
+| fl05 no walls (20.3) | 2.4 / 1.2 / 0.8 / -0.8 | 2.8 / 1.6 / 0.4 / 0.0 (artifact overwritten, see below: the walled run's numbers) |
+| mo_aim_30 | 2.0 / 0.8 / 0.0 / -0.8 | 2.8 / 0.8 / 0.0 / 0.0 |
+| co_e10 (aim 10) | 2.8 / 2.0 / 0.8 / 0.4 | no LBM run |
+| co_lip1 (aim 20.3, 1.0 mm floor lip) | 2.8 / 2.0 / 1.2 / -1.2 | no LBM run |
+| co_lip1_e10 (aim 10, 1.0 mm lip) | 3.2 / 2.0 / 1.6 / -1.2 | no LBM run |
+| mo_aim_15 | **-3.6 / -2.4 / -2.0 / 5.2, peak 4 m/s: not usable** | 3.6 / 2.4 / 1.2 / 0.4 |
+| co_lip2_e5 (aim 5, 2.0 mm lip) | **4.0 / 3.2 / -2.8 / 5.6, peak 2 to 7 m/s: not usable** | no LBM run |
+
+- **Coanda: not seen.** The shallow aims (co_e10) and the rounded floor lips (co_lip1, co_lip1_e10; lip radius 1.0 mm against 0.005 mm of fl05) do not lift the ridge: it sits 0.4 mm above the reference at y = 12 and falls on the same slope as the aim. The CFD ridge drops 2.4 mm over 12 mm for aim 10 and 4.0 mm for aim 20.3 with the lip, close to tan(aim) x 12 (2.1 and 4.4 mm). Within the 0.4 mm resolution nothing bends toward a lip.
+- **The aim ranking cannot be checked this way.** The ridge of aim 30 differs from aim 20.3 by at most 0.4 mm at each station, which is one cell, while the LBM net score differs by 7 %. The ridge height is not what the score measures (it measures the air reaching the part, with the hot end wash); a RANS check of the ranking needs the same field-based score on the OpenFOAM field, which is not written.
+- **CFD and LBM agree on the path for the two designs that have both and are usable** (within 0.8 mm; CFD speeds are 20 % lower near the mouth, 8.2 against 10.5 m/s).
+- **Two runs are not usable** (mo_aim_15, co_lip2_e5): peak speeds of 2 to 5 m/s and a ridge that jumps to the bed side. The mesh and the residuals look like the others (mo_aim_15: 774 k cells, Ux residual 4e-3; co_lip2_e5 stopped at iteration 223 when its residual first passed 1e-3, long before the jet could have developed). Cause not found; they need a rerun with a longer minimum and a look at the field, and I would not draw conclusions from them.
+- **Bookkeeping:** the two floor-lip runs and the shallow co_lip2_e5 ended with a shell error of `cfd:run` after the solve (the script was edited while the queue was running); their results were reconstructed afterwards by hand (`cfd:reconstruct`). The LBM artifact of the no-walls fl05 at 0.5 mm was overwritten by a float-precision run that is invalid (MASS_BALANCE): rerun it in double after `mise run gpu:build stock_fan_gpu`; the walled fl05's LBM numbers are used above.
+
