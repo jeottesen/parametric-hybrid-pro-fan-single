@@ -78,3 +78,4 @@ The sources of this overview are [../MOUTH_ANALYSIS.md](../MOUTH_ANALYSIS.md), [
 
 The design program and the search described in this folder are called v0: the initial attempt, made before this analysis. A new version will be derived from these results, so the numbers here describe what v0 can and cannot reach, not what a future design must be.
 
+How the automatic design search works, with pictures of its requirements, is explained in [../SEARCH_WALKTHROUGH.md](../SEARCH_WALKTHROUGH.md).
