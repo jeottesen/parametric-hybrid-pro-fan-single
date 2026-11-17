@@ -365,3 +365,33 @@ Height of the fastest air above the tip, along the jet from the mouth toward the
 `duct/render_assembly_flow.py` draws the duct (grey, translucent), the V6 hot end turned 270 degrees (gold, the heat sink cut off above 24 mm) and the bed cone (pink) with streamlines of the stored velocity field, started on grids across the passage near the entry and near the mouth and coloured by speed (m/s). Left: `v2_fs_t35_fl05_off`, the no-walls fl05 control (carries the extra solid blocks beside the nozzle tip described above: the vertical streamline falling from the mouth is their effect). Right: `mo_aim_30`, the no-walls aim 30 run on a clean grid.
 
 ![the assembly with streamlines, two no-walls runs at 0.3 mm](images/mouth/r1_assembly_flow.png)
+
+## 12. Why the mouth cannot face left, and what the search leaves out (the entry, body and mouth question)
+
+Section 9 asked for three curves (entry, body, mouth). I built the simplest version to see whether it helps: the last 4 to 12 mm of the path a straight tube along the aim, the body a cubic that ends tangent to it (a `path.mouth` option in `_curve`, joined C1). It does not help, so it is not in the code. The two grids behind this are `duct/mouth_yaw_grid.py`'s (second grid) and a first one that also varied the tube length.
+
+**What decides how far the mouth can turn.** The sections keep the passage fold-free only while the path's bend radius is at least the half width of the passage there (the inside edge of a wide section moves backwards otherwise). So a turn of the mouth plane by d_psi needs about d_psi x half width of path length, and the passage is widest (a bowl, half width 10 to 15 mm) exactly where the path has room to turn, and narrow only in the last few mm. The yaw-rate limit `path.yaw_rate_k` is that rule with a safety factor; at k = 1 the frames follow the tangent and the passage folds instead of the frames lagging.
+
+**Grid 1** (6,856 cells: aim azimuth -60 to 60, elevation 15 to 30, k 0.08 to 1, tube 0, 4, 8, 12 mm, lead-in and lead-out factors): a cell counts when the verdict is ok and the mouth plane is within 2 degrees of the tangent. 27 cells do, all with tube 0 and an aim to the right (30 to 60 degrees, k 0.2 to 0.45). Tube 4: 2 cells of 1,716, tube 8 and 12: none. The tube moves the bend into the bowl, so the passage folds even where the frames follow.
+
+**Grid 2** (1,920 cells, elevation 20.3, k 0.45 and 1, shrink start 0 to 0.85, shrink exponent 0.5 to 4, lead factors as above): no cell is fold-free and facing the aim at any azimuth from -45 to 15. Cells that do face the aim (within 2 degrees) are 0 at -45, 8 at -30, 33 at -15, 80 at 0, 151 at +15, and every one of them is a passage fold. The path handles and the shrink profile cannot buy a left-facing mouth.
+
+**The default mouth is not aimed by the aim.** The mouth plane of fl05 faces +11.7 degrees (to the right) at every asked azimuth from -60 to +15 with the default k. That number is the blower's entry direction (the frames start at the entry's yaw and cannot leave it fast enough), not a design choice.
+
+**What the aim should be, and what the search does.** The jet should point at the nozzle: from a mouth centre (x_c, y) the azimuth is atan2(-x_c, y). For fl05 (x_c = -3.67, y = 14.77) that is +14 degrees, so the entry's 11.7 degrees happens to be about right and fl05 works. The search space has `exit_x_center` in [-4, 4] and `aim_az` fixed at 0 (`duct/search_space.py`). Measured on fl05 with only `exit.x_center` changed (default frames, flange exterior):
+
+| x_c | mouth plane faces | needed to face the tip | off by | verdict |
+| --- | --- | --- | --- | --- |
+| -4 | +10.7 | +15.2 | -4.5 | ok |
+| -2 | +11.3 | +7.7 | +3.6 | exterior-only fold |
+| 0 | +12.0 | 0.0 | +12.0 | exterior-only fold |
+| +2 | +12.6 | -7.7 | +20.3 | exterior-only fold |
+| +4 | +13.3 | -15.2 | +28.4 | exterior-only fold |
+
+A mouth at x_c = +4 needs -15 degrees and gets +13: the jet crosses the nozzle's plane 7.5 mm to the side of the tip. So the right half of the searched x range is aimed away from the nozzle by construction, and for the left half the aim is right only by accident. This is the crippled part of the search region.
+
+**What to do (proposal, not built).**
+1. Derive the aim azimuth from the mouth centre (toward the nozzle tip, with the PX offset) instead of fixing it at 0, and add a check that fails when the mouth plane is more than 2 to 3 degrees off the aim: today the frames lag silently (parameter layers: checks fail instead of silent correction).
+2. Until the passage can turn, restrict `exit_x_center` to the side the entry yaw serves (x_c <= 0, about -6 to 0), or take the y range of the mouth into account.
+3. To let the mouth face other directions, the width of the passage has to follow the path (half width at most the bend radius), or the entry has to turn first: a body whose width is limited by the curvature, or a second entry orientation for the mirrored arm of the split duct. The first is a change to the passage layer (it costs flow area where it applies) and needs the scorer; I would take it together with the scorer analysis.
+

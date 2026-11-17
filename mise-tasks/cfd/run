@@ -19,7 +19,11 @@ sed -i 's|^FOAMDIR=.*|FOAMDIR="/cfd-stub"|' "$OUT/meshCase/Allmesh" "$OUT/case/A
 rm -rf "$OUT"/case/processor*
 find "$OUT/case" -maxdepth 1 -regex '.*/[0-9.]+' ! -name 0 -exec rm -rf {} +
 # mpiexec (the parallel solve) refuses to run as root; root here is the throwaway rootless container, so the override is safe
-$CONTAINER run --rm --network=none -e OMPI_ALLOW_RUN_AS_ROOT=1 -e OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 --memory="${usage_memory}" --memory-swap="${usage_memory}" --cpuset-cpus="${usage_cpus}" \
+# NAME=<job>: run detached (long jobs; wait for it with podman wait <job>, then podman rm it); TIME=<seconds>: stop it after that long
+MODE=(--rm)
+[ -n "${NAME:-}" ] && MODE=(-d --name "$NAME")
+[ -n "${TIME:-}" ] && MODE+=(--timeout "$TIME")
+$CONTAINER run "${MODE[@]}" --network=none -e OMPI_ALLOW_RUN_AS_ROOT=1 -e OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 --memory="${usage_memory}" --memory-swap="${usage_memory}" --cpuset-cpus="${usage_cpus}" \
   -v "$(host_path "$OUT")":/work -v "$(host_path "$ROOT/cfd/foam-stub")":/cfd-stub:ro -w /work "${FOAM_IMAGE}@${FOAM_DIGEST}" \
   bash -c 'cd /work/meshCase && bash ./Allmesh > /work/mesh.log 2>&1 && cd /work/case && bash ./Allrun > /work/run.log 2>&1; echo "exit $?"; if [ -d /work/case/processor0 ]; then (source /cfd-stub/etc/bashrc; cd /work/case && reconstructPar -latestTime > /work/reconstruct.log 2>&1; last=$(ls -d [0-9]* | sort -g | tail -1); [ -s "$last/U" ] && [ -s "$last/p" ] && echo "reconstructed $last" || echo "reconstruct FAILED, see reconstruct.log"); fi' # a parallel solve leaves its result in processor*/; reconstructPar aborts on the point fields ("Incomplete patch point addressing") after the cell fields are written, so the files are checked, not the exit code
-tail -n 3 "$OUT/run.log"
+[ -n "${NAME:-}" ] || tail -n 3 "$OUT/run.log"

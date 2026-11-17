@@ -8,6 +8,7 @@ plane is the inlet (the volume flow of the simulations of the LBM runs), every o
 
 import math
 import os
+import re
 import sys
 import traceback
 
@@ -21,9 +22,6 @@ NOZZLE_TIP = Vector(325.88, -258.65, 458.45)  # sim/blower.py NOZZLE_TIP, assemb
 HOT_END_DEGREES = 270.0  # sim/blower.py
 BOX_MIN = Vector(-42.0, -22.0, -12.3)  # the bed is 12 mm under the tip; the box holds the whole duct
 BOX_MAX = Vector(30.0, 46.0, 30.0)
-MOUTH_CENTRE = Vector(
-    -3.67, 14.77, 3.84
-)  # fl05's mouth centre, nozzle frame (the entry end is the planar end face farthest from it)
 PLANE_TOLERANCE_MM = 1e-3
 MAX_OPENING_MM2 = 2000.0  # the passage's opening is far smaller than the remainder of the entry plane
 DUCT_STEP = "designs/split_duct_v0/step/{design}_duct_only.step"
@@ -58,12 +56,12 @@ def load_shape(path: str, to_nozzle_frame: bool = True, turn: float = 0.0):
 
 
 def entry_plane(duct):
-    """(point, outward unit normal) of the entry end of the duct: the planar face with an opening (two wires) farthest from the mouth"""
+    """(point, outward unit normal) of the entry end of the duct: the planar face with an opening (two wires) farthest from the nozzle tip (the mouth is the part of the duct nearest to it)"""
     best = None
     for face in duct.Faces:
         if len(face.Wires) < 2 or not isinstance(face.Surface, Part.Plane):
             continue
-        distance = (face.CenterOfMass - MOUTH_CENTRE).Length
+        distance = face.CenterOfMass.Length  # the nozzle frame's origin is the tip
         if best is None or distance > best[0]:
             best = (distance, face)
     face = best[1]
@@ -86,7 +84,7 @@ def build_slab(point, normal, size: float = 400.0):
 
 
 def build_domain(root: str, design: str):
-    """(domain shape, the entry plane (point, normal)) in the nozzle frame"""
+    """(domain shape, the entry plane (point, normal), the duct's point nearest the nozzle tip) in the nozzle frame"""
     duct = load_shape(os.path.join(root, DUCT_STEP.format(design=design)))
     point, normal = entry_plane(duct)
     print("entry plane through", [round(c, 2) for c in point], "normal", [round(c, 3) for c in normal], flush=True)
@@ -110,7 +108,8 @@ def build_domain(root: str, design: str):
             len(domain.Solids),
             flush=True,
         )
-    return domain, (point, normal)
+    mouth = duct.distToShape(Part.Vertex(Vector(0, 0, 0)))[1][0][0]
+    return domain, (point, normal), mouth
 
 
 def classify_faces(domain, entry) -> dict[str, list[str]]:
@@ -156,13 +155,55 @@ def classify_faces(domain, entry) -> dict[str, list[str]]:
     return groups
 
 
+def add_jet_corridor(doc, mesh, mouth, radius: float, relative_length: float) -> tuple[Vector, Vector]:
+    """finer cells in a cylinder along the jet: from the mouth lip through the nozzle tip and 10 mm beyond it (cfMesh halves the cell size per level, so the size is the base size over a power of 2)"""
+    from CfdOF.Mesh import CfdMeshRefinement
+
+    direction = Vector(0, 0, 0) - mouth
+    length = direction.Length + 10.0
+    direction.normalize()
+    corridor = doc.addObject("Part::Feature", "JetCorridor")
+    corridor.Shape = Part.makeCylinder(radius, length, mouth, direction)
+    refinement = CfdMeshRefinement.makeCfdMeshRefinement(mesh, "JetRefinement")
+    refinement.ShapeRefs = [(corridor, ("Solid1",))]
+    refinement.Internal = True
+    refinement.RelativeLength = relative_length
+    end = mouth + direction * length
+    print(
+        "jet corridor: radius",
+        radius,
+        "from",
+        [round(c, 2) for c in mouth],
+        "length",
+        round(length, 1),
+        "relative cell size",
+        relative_length,
+        flush=True,
+    )
+    return mouth, end
+
+
+def patch_jet_refinement(out: str, start: Vector, end: Vector, radius: float) -> None:
+    """CfdOF writes the corridor as `type insideSurface`, which this cfMesh does not know (valid: box cone hollowCone line sphere): a cone of equal radii does the same, in metres"""
+    path = os.path.join(out, "meshCase", "system", "meshDict")
+    text = open(path).read()
+    metres = lambda v: "(" + " ".join(f"{c / 1000:.6f}" for c in v) + ")"  # noqa: E731
+    cone = f"type cone; p0 {metres(start)}; radius0 {radius / 1000:.6f}; p1 {metres(end)}; radius1 {radius / 1000:.6f};"
+    patched = re.sub(r'type insideSurface;\s*closedSurfaceFile "[^"]*";', cone, text)
+    if patched == text:
+        raise RuntimeError("meshDict has no insideSurface refinement to replace")
+    open(path, "w").write(patched)
+
+
 def main() -> None:
     root = os.path.abspath(arg("--root", os.getcwd()))
     out = os.path.abspath(arg("--out", os.path.join(root, "cfd", "out")))
     design = arg("--design", "v2_fs_t35_fl05")
     cell_mm = arg("--cell-mm", "0.8")
+    jet_mm = float(arg("--jet-refine-mm", "0"))
+    jet_radius = float(arg("--jet-radius-mm", "6"))
     os.makedirs(out, exist_ok=True)
-    domain, entry = build_domain(root, design)
+    domain, entry, mouth = build_domain(root, design)
     groups = classify_faces(domain, entry)
 
     doc = FreeCAD.newDocument("jet")
@@ -226,6 +267,7 @@ def main() -> None:
     mesh.Part = part
     mesh.MeshUtility = "cfMesh"
     mesh.CharacteristicLengthMax = f"{cell_mm} mm"
+    corridor_ends = add_jet_corridor(doc, mesh, mouth, jet_radius, jet_mm / float(cell_mm)) if jet_mm > 0 else None
     solver = CfdSolverFoam.makeCfdSolverFoam()
     analysis.addObject(solver)
     solver.EndTime = 1500
@@ -243,6 +285,8 @@ def main() -> None:
     mesh.Proxy.cart_mesh = cart_mesh
     cart_mesh.writeMesh()
     CfdCaseWriterFoam.CfdCaseWriterFoam(analysis).writeCase()
+    if corridor_ends:
+        patch_jet_refinement(out, *corridor_ends, jet_radius)
     print("case written to", out, sorted(os.listdir(out)))
 
 
