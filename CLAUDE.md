@@ -51,6 +51,7 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `orca/` | headless OrcaSlicer printability check (`orca/README.md`) |
 | `tests/` | unit and pipeline tests (`tests/README.md`) |
 | `designs/` | `INDEX.md` (generated list of the write-ups), `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen first family) |
+| `sim/models.py`, `data/models.lock.json` | third-party printed parts fetched on demand from the pinned manual repository into `<artifact root>/models/` (`mise run models:fetch`, `models:status`), placed in the assembly frame from the lock; see `data/NOTES.md` |
 | `data/`, `runs/` | model files (`data/NOTES.md`) and the first numba solver runs: inputs and earlier results, not part of the current loop |
 | `archive/` | earlier phases kept for provenance (`archive/ARCHIVE.md`); do not extend |
 
