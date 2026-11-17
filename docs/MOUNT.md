@@ -1,6 +1,6 @@
 # The fan mount base, drawn from numbers
 
-**Summary.** The plate that carries the blower and the cooling duct on the printhead is drawn here in code (`duct/mount_cq.py`, CadQuery) from about thirty numbers, instead of being copied from the stock model file. It has the same size and the same screw holes as the stock mount's base (97.5 % of the volume of the two shapes is shared), leaves the blower and its opening untouched, and joins the duct the same way.
+**Summary.** The plate that carries the blower and the cooling duct on the printhead is drawn here in code (`duct/mount_cq.py`, CadQuery) from about thirty numbers, instead of being copied from the stock model file. It has the same size and the same screw holes as the stock mount's base (96.7 % of the volume of the two shapes is shared), leaves the blower and its opening untouched, and joins the duct the same way.
 
 **Contents:** what the part is · how it is drawn · the numbers · how close it is · the join with the duct · how to use it · what is not done yet
 
@@ -19,6 +19,7 @@ The drawing order follows how one would build it with a sketch and an extrusion:
 3. **The frame is extruded** to the thickness of the plate (z = 13.0 to 20.75 mm).
 4. **The two arms are sketched** on the ears (a rounded top, straight sides, and a round clearance cut around each upper screw hole so the blower's screw boss clears the arm), again without holes, and **extruded** from the plate down to the arms' free ends (z = 0.15 to 13.0 mm): the same height as the stock arms.
 5. **The screw holes are cut** through everything.
+6. **The corners are rounded** (1.0 mm): the sharp vertical corners of the plate, the leg ends and the foot, are filleted. The two ears and the arms above the screw holes are left exactly as drawn.
 
 The blower opening is never closed: nothing is drawn inside the opening circle, and the test suite checks that the volume of the mount inside the opening cylinder is zero.
 
@@ -38,7 +39,7 @@ All in `FanMount` in `duct/mount_cq.py`; millimetres, fan-local.
 | arm: flat bottom, clearance radius round the hole | y = 20.05, 3.75 |
 | heights: arm end, plate bottom, plate top | 0.15, 13.0, 20.75 |
 | cut plane (where the duct attaches) | y = -20.5 |
-| join: leg overlap into the duct, rounding of the leg ends | 0.5, 0.5 |
+| join: leg overlap into the duct; corner radius (not the ears and arms) | 0.5, 1.0 |
 
 The hole positions are checked in the tests against the mount holes recorded in `data/NOTES.md` (measured on the stock mount, independent of the numbers in the code).
 
@@ -48,20 +49,20 @@ The hole positions are checked in the tests against the mount holes recorded in 
 
 | measure | value |
 | --- | --- |
-| volume of ours / of the stock base | 5,872 mm3 / 5,894 mm3 |
-| volume the two share | 5,809 mm3 |
-| overlap (shared volume over the volume of either shape) | 0.975 |
-| volume only ours has / only the stock base has | 63 mm3 / 85 mm3 |
+| volume of ours / of the stock base | 5,902 mm3 / 5,894 mm3 |
+| volume the two share | 5,798 mm3 |
+| overlap (shared volume over the volume of either shape) | 0.967 |
+| volume only ours has / only the stock base has | 104 mm3 / 96 mm3 |
 | ours inside the blower, ours inside the opening cylinder | 0 mm3, 0 mm3 |
 
-The volume only ours has is mostly the join (overlap 0.5 mm) described next. The stock base has 0.8 mm3 inside the opening cylinder, a sliver; ours has none.
+The surfaces are close: the median distance between the two is 0.02 mm, 95 to 96 % of the surface lies within 0.3 mm of the other, and the largest gap is 2.1 mm. The volume only ours has is mostly the join overlap (0.5 mm) described next, and the rounded corners take a little away. The stock base has 0.8 mm3 inside the opening cylinder, a sliver; ours has none.
 
 ## The join with the duct
 
-The duct's flange meets the base at the cut plane. Two options make that join easier and are on by default (both can be set to 0):
+The duct's flange meets the base at the cut plane. Two options make that join easier and are on by default (either can be set to 0):
 
-- `join_overlap`: the legs reach 0.5 mm past the cut plane, into the duct. A union of two solids that only touch on a plane can leave a sliver or a gap from rounding; a real overlap cannot. With the best v0 duct (`v2_fs_t35_fl05_rect`) the overlap volume goes from 9.8 mm3 (plain cut) to 22.6 mm3, and the union is one body, as with the stock base.
-- `join_fillet`: the vertical edges of the leg ends are rounded (0.5 mm), so the joint has no sharp corner.
+- `join_overlap`: the legs reach 0.5 mm past the cut plane, into the duct. A union of two solids that only touch on a plane can leave a sliver or a gap from rounding; a real overlap cannot. With the best v0 duct (`v2_fs_t35_fl05_rect`) the overlap volume of the mount and the duct is 16.2 mm3 (the stock base: 9.9 mm3) and the union is one body with the same number of through-holes (genus 5) as with the stock base. Without the overlap the two only touch, the overlap volume is 0 and the union has a different shape (genus 1).
+- `corner_radius`: the sharp vertical corners of the plate, the leg ends and the foot corners, are rounded (1.0 mm), so the joint and the plate have no sharp corner. The ears and the arms above the screw holes are not rounded.
 
 ## How to use it
 
@@ -72,7 +73,7 @@ The duct's flange meets the base at the cut plane. Two options make that join ea
 ## What is not done yet
 
 - The pipeline still reads the stock base: its path is written into `duct/pipeline.py` (`BASE_STL`), `duct/quick_v2.sh`, `duct/base_v2_cq.py` (line 462) and `duct/build_stock_like.py`, and the simulation grids are built from the whole stock assembly. Switching a design to this mount needs those places to read one setting, and a fresh simulation of one design on both bases to confirm the airflow does not change. Until then the mount is a drawn, tested part, not yet the one the simulations use.
-- Small details of the stock part are not copied: it has extra vertex levels at 15.4 mm and 19.2 mm of height whose features were not examined, and its exact fillets. The two shapes differ by 2.5 % of their combined volume, partly because of the join options and partly of such details.
+- Small details of the stock part are not copied: it has extra vertex levels at 15.4 mm and 19.2 mm of height whose features were not examined, and its exact fillets. The two shapes differ by 3.3 % of their combined volume, partly because of the join options and partly of such details.
 - The numbers were measured on the stock mount's fit surfaces so that the part is compatible (same holes, same blower seat, same cut plane). The drawing, its structure and its code are our own.
 
 ## Licence

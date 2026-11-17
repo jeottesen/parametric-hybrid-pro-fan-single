@@ -29,6 +29,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "sim"), str(ROOT / "duct")]
 
 
+SMOOTH_NORMAL_DOT = 0.995  # two faces whose normals agree this closely join smoothly: no corner to round
+
+
 @dataclass(frozen=True)
 class Hole:
     """a screw hole: centre and diameter in the plate (mm)"""
@@ -50,7 +53,9 @@ class FanMount:
     left_top_y: float = 12.0  # the left outer arc stops here, the left ear takes over
     top_centre: tuple[float, float] = (1.7, -0.3)  # outer edge between the two ears
     top_radius: float = 24.7
-    top_from_y: float = 10.0
+    top_from_y: float = (
+        12.0  # the top arc starts where the left arc stops (inside the ears, which hide the 0.2 mm step)
+    )
     right_centre: tuple[float, float] = (0.4, -0.3)  # outer edge of the right side (thicker: it carries the third hole)
     right_radius: float = 26.0
     right_top_y: float = 19.1
@@ -70,9 +75,9 @@ class FanMount:
     z_top: float = 20.75  # the blower's face
     cut_y: float = -20.5  # the plane where the duct attaches (sim/designs.py BASE_CUT_Y)
     join_overlap: float = (
-        0.0  # legs reach this far past the cut plane, into the duct, so a boolean union never leaves a sliver
+        0.5  # legs reach this far past the cut plane, into the duct, so a boolean union never leaves a sliver
     )
-    join_fillet: float = 0.5  # rounding of the vertical edges of the leg ends
+    corner_radius: float = 1.0  # rounding of the sharp corners of the plate (vertical edges), except the ears and the arms above the screw holes
 
 
 def _prism(z0: float, z1: float) -> cq.Workplane:
@@ -91,11 +96,18 @@ def _polygon(z0: float, z1: float, points: list[tuple[float, float]]) -> cq.Work
     return _prism(z0, z1).polyline(points).close().extrude(z1 - z0)
 
 
+def _foot_inner_on_circle(m: FanMount) -> tuple[float, float]:
+    """the foot's inner point moved along its radius onto the opening circle, so the slanted face starts exactly where the arc ends"""
+    centre = np.array(m.opening_centre)
+    direction = np.array(m.foot_inner) - centre
+    return tuple(centre + direction / np.linalg.norm(direction) * m.opening_radius)
+
+
 def _opening(m: FanMount, z0: float, z1: float) -> cq.Workplane:
     """the blower opening: the circle, and the slot below it between the straight leg and the slanted foot"""
     cx, cy = m.opening_centre
     end = np.array([m.foot_inner_end_x, m.cut_y - m.join_overlap])
-    start = np.array(m.foot_inner)
+    start = np.array(_foot_inner_on_circle(m))
     direction = (end - start) / np.linalg.norm(end - start)
     beyond = end + direction * 2.0  # runs on past the cut plane so the cut leaves a clean face
     slot = [
@@ -131,7 +143,7 @@ def plate_sketches(m: FanMount) -> cq.Workplane:
         (m.foot_inner_end_x, cut),
         (m.foot_outer_x, cut),
         (m.foot_outer_x + 0.5, m.foot_outer_y),
-        m.foot_inner,
+        _foot_inner_on_circle(m),
     ]
     parts.append(_polygon(z0, z1, foot))
     parts.extend(_ear_outline(m, z0, z1, x) for x in m.ear_x)
@@ -153,22 +165,32 @@ def arm_sketches(m: FanMount) -> cq.Workplane:
     return arms
 
 
+def _round_corners(solid: cq.Workplane, m: FanMount) -> cq.Workplane:
+    """round the sharp vertical corners of the plate: straight edges along z, between two faces that meet at an angle, below the ears (the ears and the arms stay as drawn)"""
+    shape = solid.val()
+    corners = []
+    for edge in shape.Edges():
+        start, end = edge.startPoint(), edge.endPoint()
+        along_z = edge.geomType() == "LINE" and abs(start.x - end.x) < 1e-6 and abs(start.y - end.y) < 1e-6
+        if not along_z or edge.Center().y >= m.ear_bottom_y:
+            continue
+        faces = edge.ancestors(shape, "Face").Faces()
+        if len(faces) != 2:  # the seam of a round hole has one face on both sides
+            continue
+        first, second = (face.normalAt(edge.Center()) for face in faces)
+        if abs(first.dot(second)) < SMOOTH_NORMAL_DOT:  # a corner, not a smooth join of two arcs
+            corners.append(edge)
+    return cq.Workplane(obj=shape.fillet(m.corner_radius, corners))
+
+
 def build(m: FanMount | None = None) -> cq.Workplane:
     """the finished mount: frame and arms, then the screw holes through both"""
     m = m or FanMount()
     solid = plate_sketches(m).union(arm_sketches(m))
     for hole in m.holes:
         solid = solid.cut(_disc(m.z_arm_end - 1, m.z_top + 1, (hole.x, hole.y), hole.diameter / 2))
-    if m.join_fillet > 0:
-        solid = (
-            solid.edges("|Z")
-            .edges(
-                cq.selectors.BoxSelector(
-                    (-60, m.cut_y - m.join_overlap - 0.01, -1), (60, m.cut_y - m.join_overlap + 0.01, 30)
-                )
-            )
-            .fillet(m.join_fillet)
-        )
+    if m.corner_radius > 0:
+        solid = _round_corners(solid, m)
     return solid
 
 

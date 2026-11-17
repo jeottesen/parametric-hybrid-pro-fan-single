@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import trimesh
 from helpers import *  # noqa: F403  (it sets the paths)
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 
 # the mount holes as recorded in data/NOTES.md (assembly frame, measured on the stock mount: independent of the numbers in mount_cq.py)
 RECORDED_HOLES = ((319.1, -203.3, 504.7), (284.4, -203.3, 504.7), (284.4, -217.9, 473.2))
@@ -87,13 +87,39 @@ class TestMountCq(unittest.TestCase):
         moved = self.mc.to_assembly(self.local)
         self.assertAlmostEqual(abs(moved.volume), abs(self.local.volume), delta=0.5)
 
-    def test_the_join_options_move_only_the_leg_ends(self):
-        plain = self.mc.mesh(self.mc.FanMount(join_overlap=0.0, join_fillet=0.0))
-        longer = self.mc.mesh(self.mc.FanMount(join_overlap=1.0, join_fillet=0.0))
+    def test_the_join_overlap_moves_only_the_leg_ends(self):
+        plain = self.mc.mesh(self.mc.FanMount(join_overlap=0.0, corner_radius=0.0))
+        longer = self.mc.mesh(self.mc.FanMount(join_overlap=1.0, corner_radius=0.0))
         self.assertAlmostEqual(plain.bounds[0][1], self.spec.cut_y, places=2)
         self.assertAlmostEqual(longer.bounds[0][1], self.spec.cut_y - 1.0, places=2)
         np.testing.assert_allclose(plain.bounds[1], longer.bounds[1], atol=0.01)
         self.assertGreater(longer.volume, plain.volume)
+
+    @staticmethod
+    def _sharpest_turn_below(mesh, y_limit):
+        """the largest direction change (degrees) between consecutive segments of the plate's outer outline, at vertices below y_limit"""
+        outline = max(_loops(mesh, 18.0), key=lambda p: p.area).exterior.coords
+        points = np.array(outline)[:-1]
+        before, after = points - np.roll(points, 1, axis=0), np.roll(points, -1, axis=0) - points
+        cosine = (before * after).sum(axis=1) / (np.linalg.norm(before, axis=1) * np.linalg.norm(after, axis=1))
+        turn = np.degrees(np.arccos(np.clip(cosine, -1, 1)))
+        return float(turn[points[:, 1] < y_limit].max())
+
+    def test_the_corners_are_rounded_except_the_ears(self):
+        sharp = self.mc.mesh(self.mc.FanMount(corner_radius=0.0))
+        round_ = self.mc.mesh(self.mc.FanMount(corner_radius=1.0))
+        below_ears = self.spec.ear_bottom_y - 1.0
+        self.assertGreater(self._sharpest_turn_below(sharp, below_ears), 60.0)
+        self.assertLess(self._sharpest_turn_below(round_, below_ears), 45.0)
+        # above that line (the ears) the plate is exactly as drawn, and so are the arms
+        for z in (18.0, 6.0):
+            area_sharp = sum(
+                p.intersection(box(-60, self.spec.ear_bottom_y + 0.5, 60, 60)).area for p in _loops(sharp, z)
+            )
+            area_round = sum(
+                p.intersection(box(-60, self.spec.ear_bottom_y + 0.5, 60, 60)).area for p in _loops(round_, z)
+            )
+            self.assertAlmostEqual(area_sharp, area_round, delta=0.05)
 
 
 if __name__ == "__main__":
