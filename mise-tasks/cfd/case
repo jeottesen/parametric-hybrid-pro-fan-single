@@ -9,9 +9,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source cfd/pins.env
+source cfd/hostpath.sh
 CONTAINER=${CONTAINER:-podman}
 ROOT=$PWD
 OUT=$(mkdir -p "${usage_out}" && cd "${usage_out}" && pwd)
-$CONTAINER run --rm -v "$ROOT":"$ROOT" -v "$OUT":"$OUT" -v "$ROOT/cfd/.freecad/Mod":/root/.local/share/FreeCAD/Mod -w "$ROOT" \
-  -e CFD_ROOT="$ROOT" -e CFD_OUT="$OUT" -e CFD_DESIGN="${usage_design}" -e CFD_CELL_MM="${usage_cell_mm}" -e CFD_CORES="${usage_cores}" \
-  "${FREECAD_IMAGE}@${FREECAD_DIGEST}" FreeCADCmd "$ROOT/cfd/build_case.py"
+# the folders are mounted at fixed paths (/repo, /out): a host path (C:/Users/..., with a colon) never reaches the container command line or the case files
+$CONTAINER run --rm -v "$(host_path "$ROOT")":/repo -v "$(host_path "$OUT")":/out -v "$(host_path "$ROOT/cfd/.freecad/Mod")":/root/.local/share/FreeCAD/Mod -w /repo \
+  -e CFD_ROOT=/repo -e CFD_OUT=/out -e CFD_DESIGN="${usage_design}" -e CFD_CELL_MM="${usage_cell_mm}" -e CFD_CORES="${usage_cores}" \
+  "${FREECAD_IMAGE}@${FREECAD_DIGEST}" FreeCADCmd /repo/cfd/build_case.py
