@@ -39,7 +39,7 @@ FOAM_STUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "foam-stub"
 
 
 def arg(name, default):
-    """a setting from the environment (FreeCADCmd reads the command line itself): CFD_ROOT, CFD_OUT, CFD_DESIGN, CFD_CELL_MM, CFD_CORES"""
+    """a setting from the environment (FreeCADCmd reads the command line itself): CFD_ROOT, CFD_OUT, CFD_DESIGN, CFD_CELL_MM, CFD_CORES, CFD_ITERATIONS, CFD_RESIDUAL, CFD_RELAXATION"""
     return os.environ.get("CFD_" + name.lstrip("-").replace("-", "_").upper(), default)
 
 
@@ -270,7 +270,13 @@ def main() -> None:
     corridor_ends = add_jet_corridor(doc, mesh, mouth, jet_radius, jet_mm / float(cell_mm)) if jet_mm > 0 else None
     solver = CfdSolverFoam.makeCfdSolverFoam()
     analysis.addObject(solver)
-    solver.EndTime = 1500
+    solver.MaxIterations = int(
+        arg("--iterations", "1000")
+    )  # (the EndTime property is the transient one: setting it did nothing, the run went to CfdOF's 2000)
+    solver.ConvergenceTol = float(arg("--residual", "1e-3"))
+    relaxation = float(arg("--relaxation", "0.7"))
+    solver.URelaxation = relaxation
+    solver.TurbulenceRelaxation = relaxation
     cores = int(arg("--cores", "1"))
     solver.Parallel = (
         cores > 1

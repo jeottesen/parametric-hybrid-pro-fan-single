@@ -15,6 +15,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "duct"), str(ROOT / "sim")]
+import base_v2_cq as builder  # noqa: E402
 import mouth_contact as contact  # noqa: E402
 
 Y_MM = np.arange(-12.0, 26.0, 0.4)
@@ -59,7 +60,7 @@ def read_speed(out: Path) -> np.ndarray:
 def lbm_speed(design: str, scenario: str, x_mm: float) -> np.ndarray:
     """the same plane from the LBM run of the design"""
     gy, gz = np.meshgrid(Y_MM, Z_MM, indexing="ij")
-    points = np.stack([np.full(gy.size, x_mm), gy.ravel(), gz.ravel()], axis=1) + contact.builder.NOZ
+    points = np.stack([np.full(gy.size, x_mm), gy.ravel(), gz.ravel()], axis=1) + builder.NOZ
     field = contact.speed_field(contact.default_sim(design, scenario))
     return np.linalg.norm(field(points), axis=1).reshape(gy.shape)
 
