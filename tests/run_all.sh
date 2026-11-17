@@ -27,6 +27,7 @@ run "docs index" $LBM tests/test_docs.py
 run "gpu tools" $LBM tests/test_gpu_tools.py
 run "crop" $LBM tests/test_crop.py
 run "pipeline driver" $LBM tests/test_pipeline_driver.py
+run "post_v2 golden master" $LBM tests/test_post_v2_golden.py
 run "duct flow" $LBM tests/test_flow.py
 run "builder (cadquery)" $HERO tests/test_builder.py
 run "section outlines (golden)" $HERO tests/test_sections_golden.py
