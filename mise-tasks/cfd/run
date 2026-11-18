@@ -1,0 +1,40 @@
+#!/bin/bash
+#MISE description="CFD: mesh (cfMesh) and solve (simpleFoam, k-omega SST) a case written by cfd:case in the OpenFOAM image"
+#USAGE arg "[out]" help="the folder cfd:case wrote (default cfd/out)" default="cfd/out"
+#USAGE flag "--memory <size>" help="container memory (default 3500m; a 32 GB machine can take 20g for a fine mesh)" default="3500m"
+#USAGE flag "--cpus <list>" help="cores, for example 0,1,2,3" default="0,1,2,3"
+#USAGE long_about "Runs <out>/meshCase/Allmesh, then <out>/case/Allrun, in ghcr.io/kktse/cfdof-openfoam (pinned in cfd/pins.env), with no network. The case scripts name an OpenFOAM environment by an absolute path of the machine that wrote them: it is replaced by the stub folder cfd/foam-stub mounted into the container, so the case folder runs on any machine. Logs: <out>/mesh.log and <out>/run.log; the result is in <out>/case (time directories, log.simpleFoam)."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source cfd/pins.env
+source cfd/hostpath.sh
+CONTAINER=${CONTAINER:-podman}
+ROOT=$PWD
+OUT=$(cd "${usage_out}" && pwd)
+# a Windows checkout that converted line endings leaves a CR after 'fi' in the stub ("syntax error: unexpected end of file" when the case scripts source it)
+sed -i 's/\r$//' "$ROOT/cfd/foam-stub/etc/bashrc"
+sed -i 's|^FOAMDIR=.*|FOAMDIR="/cfd-stub"|' "$OUT/meshCase/Allmesh" "$OUT/case/Allrun"
+# results of an earlier run (time folders, processor*) made the reconstruct step of a second run crash
+rm -rf "$OUT"/case/processor*
+find "$OUT/case" -maxdepth 1 -regex '.*/[0-9.]+' ! -name 0 -exec rm -rf {} +
+# mpiexec (the parallel solve) refuses to run as root; root here is the throwaway rootless container, so the override is safe
+# NAME=<job>: run detached (long jobs; wait for it with podman wait <job>, then podman rm it); TIME=<seconds>: stop it after that long
+# the container always has a name, so the watcher below can read its memory (metrics.csv and memory_peak.txt in the out folder)
+JOB=${NAME:-cfd_run_$$}
+MODE=(--rm --name "$JOB")
+[ -n "${NAME:-}" ] && MODE=(-d --name "$JOB")
+[ -n "${TIME:-}" ] && MODE+=(--timeout "$TIME")
+if [ -n "${NAME:-}" ]; then # detached job: the watcher must outlive this script
+  CONTAINER=$CONTAINER nohup bash -c 'source "$0"; watch_container "$1" "$2"' "$ROOT/cfd/hostpath.sh" "$JOB" "$OUT" >/dev/null 2>&1 &
+else
+  watch_container "$JOB" "$OUT" &
+fi
+$CONTAINER run "${MODE[@]}" --network=none -e OMPI_ALLOW_RUN_AS_ROOT=1 -e OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 --memory="${usage_memory}" --memory-swap="${usage_memory}" --cpuset-cpus="${usage_cpus}" \
+  -v "$(host_path "$OUT")":/work -v "$(host_path "$ROOT/cfd/foam-stub")":/cfd-stub:ro -w /work "${FOAM_IMAGE}@${FOAM_DIGEST}" \
+  bash -c 'cd /work/meshCase && bash ./Allmesh > /work/mesh.log 2>&1 && cd /work/case && bash ./Allrun > /work/run.log 2>&1; echo "exit $?"; if [ -d /work/case/processor0 ]; then (source /cfd-stub/etc/bashrc; cd /work/case && reconstructPar -latestTime > /work/reconstruct.log 2>&1; last=$(ls -d [0-9]* | sort -g | tail -1); [ -s "$last/U" ] && [ -s "$last/p" ] && echo "reconstructed $last" || echo "reconstruct FAILED, see reconstruct.log"); fi' # a parallel solve leaves its result in processor*/; reconstructPar aborts on the point fields ("Incomplete patch point addressing") after the cell fields are written, so the files are checked, not the exit code
+[ -n "${NAME:-}" ] || {
+  wait
+  tail -n 3 "$OUT/run.log"
+  cat "$OUT/memory_peak.txt"
+}

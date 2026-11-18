@@ -1,0 +1,24 @@
+#!/bin/bash
+#MISE description="CFD: build the jet case in FreeCAD with CfdOF (headless): the fluid domain and the OpenFOAM mesh and solver case folders"
+#USAGE arg "[out]" help="output folder (default cfd/out)" default="cfd/out"
+#USAGE flag "--design <name>" help="design whose STEP file is used (designs/split_duct_v0/step/<name>_duct_only.step)" default="v2_fs_t35_fl05"
+#USAGE flag "--cell-mm <mm>" help="largest cell of the cfMesh mesh in mm (0.8: about 400000 cells, 0.4: several million)" default="0.8"
+#USAGE flag "--cores <n>" help="cores for the solve: 1 runs simpleFoam serially, more decomposes the case over n MPI ranks (match --cpus of cfd:run)" default="1"
+#USAGE flag "--jet-refine-mm <mm>" help="cell size in a cylinder along the jet, from the mouth through the nozzle tip (0: none; cfMesh halves the cell size per level, so use cell-mm over 2, 4, 8)" default="0"
+#USAGE flag "--jet-radius-mm <mm>" help="radius of that cylinder" default="6"
+#USAGE flag "--iterations <n>" help="most simpleFoam iterations (the jet's residuals stall at about 3e-3 after a few hundred, so more rarely changes the answer)" default="1000"
+#USAGE flag "--residual <r>" help="stop when the residuals of U, p, k and omega are all below this (1e-3 is not reached by a jet like this one; 5e-3 stops early)" default="1e-3"
+#USAGE flag "--relaxation <f>" help="under-relaxation of the velocity and the turbulence fields (lower is steadier and slower: try 0.5 if the residuals do not fall)" default="0.7"
+#USAGE long_about "Runs cfd/build_case.py in FreeCADCmd inside the pinned FreeCAD image (mise run cfd:setup first). Writes <out>/jet.FCStd (open it in FreeCAD with CfdOF to look at or change the case), <out>/meshCase and <out>/case. About a minute."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source cfd/pins.env
+source cfd/hostpath.sh
+CONTAINER=${CONTAINER:-podman}
+ROOT=$PWD
+OUT=$(mkdir -p "${usage_out}" && cd "${usage_out}" && pwd)
+# the folders are mounted at fixed paths (/repo, /out): a host path (C:/Users/..., with a colon) never reaches the container command line or the case files
+$CONTAINER run --rm -v "$(host_path "$ROOT")":/repo -v "$(host_path "$OUT")":/out -v "$(host_path "$ROOT/cfd/.freecad/Mod")":/root/.local/share/FreeCAD/Mod -w /repo \
+  -e CFD_ROOT=/repo -e CFD_OUT=/out -e CFD_DESIGN="${usage_design}" -e CFD_CELL_MM="${usage_cell_mm}" -e CFD_CORES="${usage_cores}" -e CFD_ITERATIONS="${usage_iterations}" -e CFD_RESIDUAL="${usage_residual}" -e CFD_RELAXATION="${usage_relaxation}" -e CFD_JET_REFINE_MM="${usage_jet_refine_mm}" -e CFD_JET_RADIUS_MM="${usage_jet_radius_mm}" \
+  "${FREECAD_IMAGE}@${FREECAD_DIGEST}" FreeCADCmd /repo/cfd/build_case.py

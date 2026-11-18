@@ -8,6 +8,7 @@ refuses the rest, and checks the build against the spec.
   built_vs_spec(P) -> {"entry_offset_mm", "mouth_offset_mm", "mouth_cut_mm", "entry_vs_blower_mm"}; assert_built(P) raises ValueError when the entry or the mouth is not where the spec puts it
 Fixed geometry comes from named constants: the blower's spout and the base cut plane (sim/blower.py), the fit limits (geom/limits.py)."""
 
+import math
 import os
 import sys
 
@@ -124,6 +125,23 @@ def assert_built(P):
 
 
 MIN_INNER_MM, WALL_P1_MM, WALL_MIN_MM = 3.0, 0.8, 0.5  # as duct/check_v2.py (MIN_INNER; the 3D wall rule for bezier3d)
+
+
+MOUTH_AIM_TOLERANCE_DEG = 3.0  # the mouth plane may face this far (azimuth) from the aim: the frames lag the path's end tangent when the yaw-rate limit holds them back (#21, MOUTH_ANALYSIS section 12)
+
+
+def mouth_off_aim_deg(P):
+    """azimuth of the mouth plane's normal minus the azimuth of the aim, degrees (positive: the mouth faces more toward +x than the aim): the jet follows the walls, so this is how far the aim is wrong"""
+    import base_v2_cq as b
+
+    normal = b.frame_at(P, 1.0)[1]
+    aim = b._exit_dir(P)
+    return float(math.degrees(math.atan2(normal[0], -normal[1]) - math.atan2(aim[0], -aim[1])))
+
+
+def aim_failures(P):
+    """["AIM"] when the mouth plane faces more than MOUTH_AIM_TOLERANCE_DEG away from the aim, else []. Not part of `feasible` (the frozen designs and their archive have az 0 and a mouth that faces +12 degrees); a search that aims at the nozzle calls it after `feasible`"""
+    return ["AIM"] if abs(mouth_off_aim_deg(P)) > MOUTH_AIM_TOLERANCE_DEG else []
 
 
 def feasible(P):

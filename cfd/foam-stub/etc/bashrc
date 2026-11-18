@@ -1,0 +1,2 @@
+# In the FreeCAD container this stands in for an OpenFOAM install so CfdOF can write a case; in the OpenFOAM image it loads the image environment.
+if [ -f /etc/bashrc ]; then source /etc/bashrc; else export WM_PROJECT_VERSION=v2512; export WM_PROJECT=OpenFOAM; fi
