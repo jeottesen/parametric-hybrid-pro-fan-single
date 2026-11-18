@@ -4,9 +4,10 @@ usage (from the repo root, with the HOST's python3, not scripts/py: the solver s
   python3 -I duct/pipeline.py prepare <name> ... [options]   geometry stages, base grids, fluid domain, duct-volume guard
   python3 -I duct/pipeline.py post <name> ...  [options]     metrics, score, manifest and clean-up of a finished solver run
   python3 -I duct/pipeline.py run <name> [options]           prepare, the solver (mise run gpu:run / cpu:run) and post, like quick_v2.sh
-options: --artifact-root DIR  --scenario flat|cone  --phys-t S  --fan-model 1|2  --platform cpu|gpu  --cores 0,1  --threads 2  --nu 3e-4  --hot-end stock|grabcad
+options: --artifact-root DIR  --scenario flat|cone  --phys-t S  --fan-model 1|2  --platform cpu|gpu  --cores 0,1  --threads 2  --nu 3e-4
+         --dx MM (finer grids, with --stage-mem MB  --solver-mem 4000m  --solver-time S)
 
-quick_v2.sh stays as the reference and still does what this does not yet: cropped windows (CROP), mount heights (SLOT_MM), finer grids and a non-default
+quick_v2.sh stays as the reference and still does what this does not yet: cropped windows (CROP), mount heights (SLOT_MM) and a non-default
 cone. Those options are refused here rather than half done. The solver batch (`start_solver_batch`) is for overnight comparisons: it runs the solves of
 many prepared runs one after another in one detached container, so a watcher can post-process them when it ends (the 2-hour limit of a tool call does not apply).
 """
@@ -31,9 +32,6 @@ PY = os.environ.get(
     "PIPELINE_PY", str(ROOT / "scripts" / "py")
 )  # the interpreter launcher; replaced by a stub in the tests
 STOCK_DESIGN = "stock_owner7_s0"
-GRABCAD_DESIGN = (
-    "stock_owner7_s0_v6g"  # the same assembly with the GrabCAD hot end and its heat sink fan duct (sim/v6_grabcad.py)
-)
 BASE_STL = "data/alt/split/base_stock.stl"
 DUCT_VOLUME_TOLERANCE = 0.02  # the fluid domain must hold the duct's volume within 2 % (the guard against a duct lost in the STL round trip)
 FLUID_TIME_S = 900
@@ -85,12 +83,16 @@ class Options:
     bed_drop: str = "12"
     cone_slope: str = "45"
     cone_top_r: str = "2.5"
-    hot_end: str = "stock"  # stock | grabcad: which V6 model the assembly has (the run directory gets _hg for grabcad)
+    stage_mem_mb: int = (
+        3000  # memory of the stage containers (grid builds, fluid domain, post-processing); a finer grid needs more
+    )
+    solver_mem: str = "2500m"
+    solver_time: int = 3600
 
     @property
-    def stock_design(self) -> str:
-        """the name in sim/designs.py of the assembly (printhead, blower, hot end) the duct is simulated in"""
-        return GRABCAD_DESIGN if self.hot_end == "grabcad" else STOCK_DESIGN
+    def time_scale(self) -> float:
+        """how much longer than at 0.5 mm the stages of a finer grid take (cells grow with 1 / dx cubed)"""
+        return max(1.0, (0.5 / float(self.dx)) ** 3)
 
     def environment(self) -> dict[str, str]:
         """The variables the stage scripts and duct/geom/paths.py read."""
@@ -103,7 +105,6 @@ class Options:
             "GPU": "1" if self.platform == "gpu" else "",
             "DX": self.dx,
             "CONE_TAG": self.cone_tag,
-            "HOT_END": "" if self.hot_end == "stock" else self.hot_end,
         }
 
 
@@ -147,7 +148,7 @@ class Run:
 
     def stage_limits(self) -> StageLimits:
         """The default limits of a stage of this run: its cores and threads."""
-        return StageLimits(cpus=self.options.cores, threads=self.options.threads)
+        return StageLimits(mem_mb=self.options.stage_mem_mb, cpus=self.options.cores, threads=self.options.threads)
 
     def single_thread(self) -> StageLimits:
         """Limits for the stages that run single-threaded (grid builds, post-processing)."""
@@ -160,8 +161,6 @@ class Run:
 
 
 def reject_unsupported(options: Options) -> None:
-    if options.dx != "0.5":
-        raise NotImplementedError("DX other than 0.5 is not supported here yet: use duct/quick_v2.sh")
     if options.scenario not in ("cone", "flat"):
         raise ValueError(f"scenario must be cone or flat, not {options.scenario!r}")
     if os.environ.get("CROP") or os.environ.get("SLOT_MM", "0") not in ("", "0"):
@@ -247,10 +246,8 @@ def make_run(name: str, options: Options) -> Run:
     design_dir = Path(paths.design_dir(name))
     run_dir = Path(paths.run_dir(name, options.scenario, options.phys_t, create=True))
     base_dir = Path(paths.BASE_DIR)
-    stock = f"{options.stock_design}_{options.dx}_g0.3"
-    base = base_dir / (
-        f"{options.stock_design}_{options.cone_tag}_{options.dx}" if options.scenario == "cone" else stock
-    )
+    stock = f"{STOCK_DESIGN}_{options.dx}_g0.3"
+    base = base_dir / (f"{STOCK_DESIGN}_{options.cone_tag}_{options.dx}" if options.scenario == "cone" else stock)
     return Run(name, options, design_dir, run_dir, base)
 
 
@@ -280,7 +277,7 @@ def geometry_stages(run: Run) -> None:
         run,
         "fit",
         ["duct/check_duct.py", str(d / "duct.stl")],
-        env={"FIT_JSON": str(d / "fit.json"), "DESIGN": run.options.stock_design, "BASE": BASE_STL},
+        env={"FIT_JSON": str(d / "fit.json"), "DESIGN": STOCK_DESIGN, "BASE": BASE_STL},
     )
     run.log(f"fit: {first_line(log, 'clearance')}")
     check_fit(run, d / "fit.json")
@@ -304,16 +301,16 @@ def geometry_stages(run: Run) -> None:
 def build_inputs(run: Run) -> None:
     """The base grids (in the artifact root, rebuilt from data/ in seconds); a failure stops the run."""
     o = run.options
-    stock = run.base.parent / f"{o.stock_design}_{o.dx}_g0.3"
+    stock = run.base.parent / f"{STOCK_DESIGN}_{o.dx}_g0.3"
     if not stock.with_suffix(".npz").exists():
-        run_stage(run, "inputs", ["sim/build_scene.py", o.stock_design, o.dx, "0.3"], limits=run.single_thread())
+        run_stage(run, "inputs", ["sim/build_scene.py", STOCK_DESIGN, o.dx, "0.3"], limits=run.single_thread())
     if o.scenario == "cone" and not run.base.with_suffix(".npz").exists():
         run_stage(
             run,
             "inputs",
             [
                 "openlb_case/stock_stl/make_cone_base.py",
-                o.stock_design,
+                STOCK_DESIGN,
                 o.bed_drop,
                 o.cone_slope,
                 o.cone_top_r,
@@ -335,8 +332,8 @@ def fluid_stage(run: Run) -> None:
     log = run_stage(
         run,
         "fluid",
-        ["openlb_case/stock_stl/build_fluid_stl.py", str(r / "fluid"), "housing", o.stock_design],
-        limits=replace(run.stage_limits(), mem_mb=3000, time_s=FLUID_TIME_S),
+        ["openlb_case/stock_stl/build_fluid_stl.py", str(r / "fluid"), "housing", STOCK_DESIGN],
+        limits=replace(run.stage_limits(), time_s=int(FLUID_TIME_S * o.time_scale)),
         env={"SCENARIO": o.scenario, "DUCT_STL": str(d / "print.stl")},
     )
     shutil.copy(log, r / "fluid.log")
@@ -411,8 +408,8 @@ def solve_one(run: Run) -> None:
     env = {
         **os.environ,
         **solver_environment(o),
-        "MEM": "2500m",
-        "TIME": "3600",
+        "MEM": o.solver_mem,
+        "TIME": str(o.solver_time),
         "CPUS": o.cores,
         "THREADS": str(o.threads),
     }
@@ -430,17 +427,20 @@ def post(name: str, options: Options) -> Run:
     run = make_run(name, options)
     o, d, r, solver = options, run.design_dir, run.run_dir, run.solver_dir
     out_base = r / "res"
-    post_limits = replace(run.single_thread(), mem_mb=3000, time_s=POST_TIME_S)
+    post_limits = replace(run.single_thread(), time_s=int(POST_TIME_S * o.time_scale))
     run_stage(
         run, "post", ["openlb_case/stock/postprocess.py", str(solver), str(run.base), str(out_base)], limits=post_limits,
         env={"SOLID_FROM_VTK": "1"},
     )  # fmt: skip
+    run_stage(
+        run, "stray_solid", ["duct/check_stray_solid.py", str(r / "res_res.npz")], limits=post_limits
+    )  # STRAY_SOLID: a defective run stops here
     shift = "0,0.00000,0.00000"
     log = run_stage(
         run, "post3",
         ["sim/post_v2.py", str(out_base), "--fan", str(solver / "fan_state.txt"), "--design-id", d.name, "--duct-mesh", str(d / "duct_mesh.npz"),
          "--air-mesh", str(d / "parts/air_mesh.npz"), "--spec", str(d / "spec.json"), "--nu", o.nu, "--fan-model", str(o.fan_model),
-         "--platform", o.platform, "--precision", o.precision, "--shift", shift, "--design", o.stock_design],
+         "--platform", o.platform, "--precision", o.precision, "--shift", shift],
         limits=post_limits,
     )  # fmt: skip
     shutil.copy(log, r / "post3.log")
@@ -539,7 +539,11 @@ def parse_options(args: argparse.Namespace) -> Options:
         cores=args.cores,
         threads=args.threads,
         nu=args.nu,
-        hot_end=args.hot_end,
+        dx=args.dx,
+        precision=args.precision,
+        stage_mem_mb=args.stage_mem,
+        solver_mem=args.solver_mem,
+        solver_time=args.solver_time,
     )
 
 
@@ -556,11 +560,17 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--nu", default="3e-4")
     parser.add_argument(
-        "--hot-end",
-        default="stock",
-        choices=["stock", "grabcad"],
-        help="V6 model: the stock files or the GrabCAD one with its heat sink fan duct",
+        "--dx", default="0.5", help="grid spacing in mm (a finer one needs --stage-mem, --solver-mem and --solver-time)"
     )
+    parser.add_argument(
+        "--precision",
+        default="double",
+        choices=["double", "float"],
+        help="solver precision (float halves the GPU memory: needed for 0.3 mm on 8 GB; the binary must be built to match)",
+    )
+    parser.add_argument("--stage-mem", type=int, default=3000, help="memory in MB of the stage containers")
+    parser.add_argument("--solver-mem", default="2500m", help="host memory of the solver container")
+    parser.add_argument("--solver-time", type=int, default=3600, help="seconds the solver may run per design")
     args = parser.parse_args(argv)
     options = parse_options(args)
     apply_environment(options, args.artifact_root)

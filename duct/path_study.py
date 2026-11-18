@@ -79,6 +79,32 @@ def fold_margins(spec: dict) -> dict[str, dict]:
     return result
 
 
+def fold_rate(spec: dict, stations: int = 240) -> dict[str, float]:
+    """the fold test without the station spacing in it: for the air passage and for the outer shell, the smallest advance of an outline vertex along the flow per mm of path between
+    two stations, over `stations` stations (the end extensions and the exit lip's flare included: a station's place along the flow is its centre plus its extension along the normal). 1 means the vertex keeps up with the centre line, 0 it stands still, below 0
+    the loft folds back. `fold_margins` measures the advance itself in mm, which shrinks with the spacing (a design that passes at 12 stations can fail at 60: the verdict is the sign at the
+    finest spacing; this rate is that sign with a size that does not depend on the spacing)."""
+    import base_v2_cq as builder
+
+    dense = {**spec, "n_stations": stations}
+    outer_stations, air_stations = builder.station_specs(dense)
+    result = {}
+    for name, loft in (("air", air_stations), ("outer", outer_stations)):
+        outlines = [np.array(builder.section_pts(dense, t, **kwargs)) for t, kwargs in loft]
+        frames = [builder.frame_at(dense, t) for t, _ in loft]
+        places = [frame[0] + frame[1] * kwargs.get("ext", 0.0) for frame, (_, kwargs) in zip(frames, loft, strict=True)]
+        worst = 1e9
+        for k in range(len(loft) - 1):
+            mean_normal = frames[k][1] + frames[k + 1][1]
+            mean_normal = mean_normal / np.linalg.norm(mean_normal)
+            run = float(np.linalg.norm(places[k + 1] - places[k]))
+            if run < 1e-6:
+                continue  # two stations in one place (the loft's repeated first station)
+            worst = min(worst, float(((outlines[k + 1] - outlines[k]) @ mean_normal).min() / max(run, 1e-9)))
+        result[name] = worst
+    return result
+
+
 def census(first_seed: int, count: int, out: Path) -> None:
     """draw `count` designs from the search space exactly as drawn (RandomSampler, no repair), and record path, bend radius and the exact fold verdict of each"""
     import search_space as space

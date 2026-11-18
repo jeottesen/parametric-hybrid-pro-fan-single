@@ -27,7 +27,7 @@ The owner's engineering standards ask for more than `mise run check` enforces to
 | complexity, function length, nesting, naming, annotations, magic values (ruff; security `S` is enforced since 2026-11-12) | `mise run debt:lint`, config `ruff.debt.toml` (to be merged into `ruff.toml`'s `select`) | about 1800 findings, mostly annotations and naming |
 | shell: shellcheck down to style (mostly unquoted variables; warnings and errors are enforced, `shfmt` formatting is enforced) | `mise run debt:shell` | about 320 findings, almost all SC2086 |
 | pyright basic, then strict | `mise run debt:types`, `debt:types-strict` (`pyrightconfig*.json`) | about 200 basic, about 6500 strict |
-| unused code (vulture; a name nothing reads) | `mise run debt:dead` | 19 findings (live ones: read them, an unused value in a check can mean it checks less than it says) |
+| unused code (vulture; a name nothing reads) | `mise run debt:dead` | 26 findings (live ones: read them, an unused value in a check can mean it checks less than it says) |
 | test coverage (`mise run coverage`, `.coveragerc`) | warns below 70 % (`COV_TARGET`), then fail `check` once reached | 37 % of `duct/` + `sim/` (4418 statements); render, post-processing and the numba solver scripts are at 0 %. |
 
 
@@ -48,6 +48,7 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `duct/params/<name>.json` | design specs (validated by `geom/spec.py`; parameter reference `designs/split_duct_v0/BASE_V2_PARAMS.md`) |
 | `<artifact root>/d/<design id>/` | everything of one design: meshes, checks, `sim/<scenario>_<fidelity>/` runs, `slice/` OrcaSlicer results (layout in `geom/paths.py`) |
 | `sim/` | metrics (`post_v2.py`, `duct_flow.py`), `blower.py` (measured spout, base cut plane, fan models: `FAN_MODEL` 2 is the default, results before 2026-11-10 are model 1 and need `FAN_MODEL=1` to be read) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
+| `cfd/` | the second solver for cross-checks (FreeCAD + CfdOF + OpenFOAM in pinned containers): `cfd:setup`, `cfd:case`, `cfd:run`, `cfd:reconstruct`; `cfd/README.md` |
 | `orca/` | headless OrcaSlicer printability check (`orca/README.md`) |
 | `tests/` | unit and pipeline tests (`tests/README.md`) |
 | `designs/` | `INDEX.md` (generated list of the write-ups), `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen first family) |

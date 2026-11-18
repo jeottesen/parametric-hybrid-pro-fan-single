@@ -13,4 +13,12 @@ A parametric print-cooling duct for the single E3D V6 nozzle on a BigBox Hybrid 
 
 ## Model files that are not in this repository
 - The third-party model files (the V6 hot end, the 4020 fan, the Pro printhead parts, the printhead assembly, and copies of the printed parts placed in the assembly frame) were removed from the history. The five printed parts of the Hybrid printhead and the three printed parts of the Pro printhead (X carriage, fan bracket inlet and outlet) are fetched on demand (`mise run models:fetch`, `data/models.lock.json`). The others (the V6 hot end, source open (a second model, GrabCAD [E3D V6 hotend 3](https://grabcad.com/library/e3d-v6-hotend-3), also names no licence, see `sim/v6_grabcad.py`), and the 4020 blower fan, the GrabCAD model [40x20 blower fan](https://grabcad.com/library/40x20-blower-fan-1), which names no licence on its page) are inputs that have to be present locally under `data/` (`data/NOTES.md` lists them); where they come from for a fresh clone is still open, and tests and builds that read them fail until they are.
+
+## Licence
+- **Code, tests, documentation and everything not named below: MIT** (`LICENSE`).
+- **The fan mount** (`duct/mount_cq.py`, `docs/MOUNT.md` and the files generated from them): **Creative Commons Attribution-ShareAlike 4.0** (`LICENSES/CC-BY-SA-4.0.txt`, SPDX `CC-BY-SA-4.0`). It is drawn to fit the E3D BigBox Hybrid printhead, whose printed parts are CC BY-SA 3.0 (Bigbox3DP / E3D, Thingiverse thing 1521722); a CC BY-SA 3.0 work may be adapted under a later version of the same licence.
+- **Third-party material is not covered by either licence** and is credited in `data/NOTES.md`: the printed parts fetched from the manual rebuild repository (CC BY-SA 3.0), the semicircular alternative duct (CC BY, SpoonUnit) and the manufacturers' models. Their files are not part of this repository's licence grant.
+
+## Before this repo gets a remote
+- `data/` holds E3D BigBox model files and the owner's files, tracked for personal use only (the E3D model is CC BY-NC). Decide what may be published or move them out (a private remote, Git LFS or a download script) before pushing anywhere public.
 - Earlier phases live in `archive/`; nothing there is needed to run the current loop.

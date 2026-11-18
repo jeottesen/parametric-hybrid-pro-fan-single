@@ -114,10 +114,14 @@ class TestPipelineDriver(unittest.TestCase):
         self.assertEqual(driver.volume_after(log, "param_duct"), 9948)
         self.assertEqual(driver.volume_after(log, "missing marker"), 0)
 
+    def test_a_finer_grid_is_accepted_and_scales_the_time_of_the_stages(self):
+        driver = load_driver()
+        driver.reject_unsupported(driver.Options(dx="0.25"))
+        self.assertEqual(driver.Options().time_scale, 1.0)
+        self.assertAlmostEqual(driver.Options(dx="0.25").time_scale, 8.0)
+
     def test_unsupported_options_are_refused_not_half_done(self):
         driver = load_driver()
-        with self.assertRaises(NotImplementedError):
-            driver.reject_unsupported(driver.Options(dx="0.25"))
         os.environ["CROP"] = "1,2,3,4,5,6"
         try:
             with self.assertRaises(NotImplementedError):
