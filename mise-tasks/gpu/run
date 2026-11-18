@@ -3,13 +3,14 @@
 #USAGE arg "<case>" help="GPU case, for example stock_fan_gpu"
 #USAGE arg "<run_dir>" help="run directory: binary and libolbcuda.so are copied there, tmp/ gets the VTK output, run.log is written"
 #USAGE arg "[solver_args]..." help="after --: the solver arguments"
-#USAGE long_about "One GPU container at a time (it refuses to start otherwise). Env MEM (2500m, host side), CPUS (2,3), TIME (3600 s), NAME (run detached). FAN_*, DUMP_*, LATTICE_U, OLB_PLATFORM, INLET_*, CLOSE_YMAX and NO_BOUZIDI pass through."
+#USAGE long_about "One GPU container at a time (it refuses to start otherwise). Env MEM (2500m, host side), CPUS (2,3), TIME (3600 s), JOB_NAME (run detached). FAN_*, DUMP_*, LATTICE_U, OLB_PLATFORM, INLET_*, CLOSE_YMAX and NO_BOUZIDI pass through."
 # Run a GPU solver case in the CUDA 12.4 image with the GPU passed through: mise run gpu:run <case> <run dir> -- <solver args>
 # e.g. mise run gpu:run stock_fan_gpu duct/out/d/<id>/sim/<run>/solver_gpu -- --GEOM_DIR <abs fluid dir> --MAX_PHYS_T 0.06 --PHYS_CHAR_VISCOSITY 3e-4
 # Copies the binary and libolbcuda.so into <run dir> (tmp/ there gets the VTK output), log in <run dir>/run.log. The FAN_*, DUMP_*, LATTICE_U and OLB_PLATFORM variables pass through.
-# env: MEM (default 2500m, host-side memory), CPUS (default 2,3), TIME (seconds, default 3600), NAME=<job> (run detached as container <job>; wait with podman wait). Only one GPU container at a time: refuses to start if another uses the GPU.
+# env: MEM (default 2500m, host-side memory), CPUS (default 2,3), TIME (seconds, default 3600), JOB_NAME=<job> (run detached as container <job>; wait with podman wait; not NAME: WSL sets NAME to the machine's name). Only one GPU container at a time: refuses to start if another uses the GPU.
 set -e
 cd "$(dirname "$0")/../.."
+. scripts/container-env
 IMG=${OPENLB_GPU_IMAGE:-localhost/hybrid-fan-openlb-gpu}
 C=$1
 D=$(mkdir -p "$2" && cd "$2" && pwd)
@@ -35,7 +36,9 @@ cp $B/${C%_gpu} $B/libolbcuda.so $D/
 ENVS=()
 for v in $(env | grep -oE "^(FAN_[A-Z_]+|DUMP_[A-Z]+|LATTICE_U|OLB_PLATFORM|INLET_[A-Z]+|CLOSE_YMAX|NO_BOUZIDI)="); do ENVS+=(-e "${v%=}"); done
 RUN=(podman run --rm)
-[ -n "${NAME:-}" ] && RUN=(podman run -d --name "$NAME")
+[ -n "${JOB_NAME:-}" ] && RUN=(podman run -d --name "$JOB_NAME")
+podman_limits "${MEM:-2500m}" "${CPUS:-2,3}"
+WS=$(workspace_dir)
 "${RUN[@]}" --userns=keep-id --device nvidia.com/gpu=all --security-opt=label=disable --network=none --entrypoint= \
-  --memory=${MEM:-2500m} --memory-swap=${MEM:-2500m} --cpuset-cpus=${CPUS:-2,3} -v /home/claude/workspace:/home/claude/workspace -w "$D" \
+  "${LIMITS[@]}" -v "$WS:$WS" -w "$D" \
   -e LD_LIBRARY_PATH=.:/opt/env/.pixi/envs/gpu/lib "${ENVS[@]}" $IMG bash -c 'exec timeout '${TIME:-3600}' "$@" > run.log 2>&1' _ ./${C%_gpu} "$@"

@@ -25,6 +25,7 @@ run "score" $LBM tests/test_score.py
 run "artifacts" $LBM tests/test_artifacts.py
 run "docs index" $LBM tests/test_docs.py
 run "gpu tools" $LBM tests/test_gpu_tools.py
+run "container env" $LBM tests/test_container_env.py
 run "crop" $LBM tests/test_crop.py
 run "pipeline driver" $LBM tests/test_pipeline_driver.py
 run "post_v2 golden master" $LBM tests/test_post_v2_golden.py

@@ -1,0 +1,51 @@
+#!/bin/bash
+# Machine-specific parts of the podman tasks, sourced by mise-tasks/{cpu,gpu,py}/* and scripts/py:  . scripts/container-env
+# The tasks were written on a machine with a delegated cgroup memory controller, a Squid proxy on 127.0.0.1:3128 and the workspace in /home/claude/workspace.
+# Each of those is looked up here instead, so a clone on another machine (WSL2, a laptop) runs the same tasks.
+
+# workspace_dir: the folder mounted into containers at the same path, holding the worktree and the repository's git directory (results live there).
+# WORKSPACE overrides; else /home/claude/workspace where it exists; else the folder of the main checkout (a plain clone: the clone itself).
+workspace_dir() {
+  if [ -n "${WORKSPACE:-}" ]; then
+    echo "$WORKSPACE"
+  elif [ -d /home/claude/workspace ]; then
+    echo /home/claude/workspace
+  else
+    dirname "$(git rev-parse --path-format=absolute --git-common-dir)"
+  fi
+}
+
+# podman_limits <memory> [cpus]: sets LIMITS to the podman flags that cap memory (with equal swap) and cores, for the controllers the rootless user really has.
+# Without them podman fails at container start ("open memory.max for writing: No such file or directory", typical for WSL2 without systemd delegation),
+# so the flag is left out with a warning. To get the limits back: delegate the cgroup controllers (systemd: Delegate=cpuset cpu io memory pids in user@.service).
+podman_limits() {
+  local controllers
+  # one warning per process tree (scripts/py runs many times in a task)
+  local quiet=${PODMAN_LIMITS_WARNED:-}
+  export PODMAN_LIMITS_WARNED=1
+  controllers=$(podman info --format '{{.Host.CgroupControllers}}' 2>/dev/null || true)
+  LIMITS=()
+  if [[ $controllers == *memory* ]]; then
+    LIMITS+=("--memory=$1" "--memory-swap=$1")
+  else
+    [ -n "$quiet" ] || echo "warning: no cgroup memory controller for rootless podman here: running without the $1 memory limit" >&2
+  fi
+  if [ -n "${2:-}" ]; then
+    if [[ $controllers == *cpuset* ]]; then
+      LIMITS+=("--cpuset-cpus=$2")
+    else
+      [ -n "$quiet" ] || echo "warning: no cgroup cpuset controller for rootless podman here: not pinning the container to cores $2" >&2
+    fi
+  fi
+}
+
+# build_network: sets NETWORK to the podman build flags for reaching the network: through the local proxy (Squid on 127.0.0.1:3128, as on the dev VM) when one answers
+# there, else podman's default network.
+# shellcheck disable=SC2034  # NETWORK is read by the tasks that source this file
+build_network() {
+  NETWORK=()
+  if (echo >/dev/tcp/127.0.0.1/3128) 2>/dev/null; then
+    local proxy=http://127.0.0.1:3128
+    NETWORK=("--network=pasta:-T,3128" --build-arg "HTTP_PROXY=$proxy" --build-arg "HTTPS_PROXY=$proxy" --build-arg "http_proxy=$proxy" --build-arg "https_proxy=$proxy")
+  fi
+}
