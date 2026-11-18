@@ -51,12 +51,24 @@ Mesh<MyCase::value_t, MyCase::d> createMesh(MyCase::ParametersD& params) {
   return mesh;
 }
 
+/// how the STL reader decides inside/outside (DUMP_RAYMODE: 1 FastRayZ, 2 Robust (default), 3 FastRayX, 4 FastRayY, 5 DoubleRay), to test the reader on the stray blocks (#21)
+static RayMode stlRayMode() { const char* e = std::getenv("DUMP_RAYMODE"); return e ? static_cast<RayMode>(std::atoi(e)) : RayMode::Robust; }
+
+/// inside = at least two of three STL readers (Robust, FastRayZ, FastRayX) say inside. Each reader classifies whole octree leaves (up to 32 x 16 x 16 cells at 0.3 mm) from a few rays and,
+/// for some leaves, gets them wrong, every mode in a different place (#21), so a majority of three modes outvotes the single leaf each one gets wrong.
+struct MajorityStl : public IndicatorF3D<MyCase::value_t> {
+  using T = MyCase::value_t;
+  STLreader<T> robust, rayZ, rayX;
+  MajorityStl(const std::string& file, T dx) : robust(file, dx, T(0.001), RayMode::Robust), rayZ(file, dx, T(0.001), RayMode::FastRayZ), rayX(file, dx, T(0.001), RayMode::FastRayX) { this->_myMin = robust.getMin(); this->_myMax = robust.getMax(); }
+  bool operator()(bool output[1], const T input[3]) override { bool a = false, b = false, c = false; robust(&a, input); rayZ(&b, input); rayX(&c, input); output[0] = int(a) + int(b) + int(c) >= 2; return output[0]; }
+};
+
 void prepareGeometry(MyCase& myCase) {
   using T = MyCase::value_t;
   auto& geometry = myCase.getGeometry();
   geometry.rename(0, 2);                                                       // everything is wall ...
-  STLreader<T> fluidI(G.dir + "/fluid.stl", T(G.dx), T(0.001), RayMode::Robust); // ... except the inside of the fluid STL (mm -> m)
-  geometry.rename(2, 1, fluidI);
+  if (std::getenv("DUMP_RAYMODE") && std::atoi(std::getenv("DUMP_RAYMODE")) == 0) { MajorityStl voted(G.dir + "/fluid.stl", T(G.dx)); geometry.rename(2, 1, voted); }
+  else { STLreader<T> fluidI(G.dir + "/fluid.stl", T(G.dx), T(0.001), stlRayMode()); geometry.rename(2, 1, fluidI); }   // ... except the inside of the fluid STL (mm -> m)
   InletIndicator<T> inletI; geometry.rename(1, 3, inletI);                      // velocity inlet cells (fan outlet face)
   {   // wall layer of one cell all around the box (like the voxel case), the open faces are cut out of it below
     const T dx = G.dx, big = 1.0, x0 = G.o[0], y0 = G.o[1], z0 = G.o[2], lx = (G.nx - 1) * dx, ly = (G.ny - 1) * dx, lz = (G.nz - 1) * dx;
@@ -87,7 +99,7 @@ void prepareLattice(MyCase& myCase) {
   dynamics::set<SmagorinskyForcedBGKdynamics>(lattice, bulk);
   lattice.setParameter<collision::LES::SMAGORINSKY>(params.get<parameters::SMAGORINSKY>());
   if (std::getenv("NO_BOUZIDI")) dynamics::set<BounceBack>(lattice, geometry, 2);         // plain bounce-back for comparison
-  else { STLreader<T> bz(G.dir + "/fluid.stl", lattice.getUnitConverter().getPhysDeltaX(), T(0.001), RayMode::Robust); setBouzidiBoundary(lattice, geometry, 2, bz, std::vector<int>{1, 3, 4}); }   // curved walls from the STL
+  else { STLreader<T> bz(G.dir + "/fluid.stl", lattice.getUnitConverter().getPhysDeltaX(), T(0.001), stlRayMode()); setBouzidiBoundary(lattice, geometry, 2, bz, std::vector<int>{1, 3, 4}); }   // curved walls from the STL
   boundary::set<boundary::InterpolatedPressure>(lattice, geometry, 4);
   lattice.setParameter<descriptors::OMEGA>(lattice.getUnitConverter().getLatticeRelaxationFrequency());
   {
@@ -166,6 +178,11 @@ int main(int argc, char* argv[]) {
   if (const char* p = std::getenv("OLB_PLATFORM"); p && std::string(p) == "sisd")                    // OLB_PLATFORM=sisd: plain CPU code path in any build (platform cross-checks)
     for (int iC = 0; iC < mesh.getLoadBalancer().size(); ++iC) mesh.getLoadBalancer().setPlatform(iC, Platform::CPU_SISD);
   MyCase myCase(params, mesh);
-  prepareGeometry(myCase); prepareLattice(myCase); setInitialValues(myCase); simulate(myCase);
+  prepareGeometry(myCase);
+  if (std::getenv("DUMP_GEOMETRY")) {   // DUMP_GEOMETRY=1: write the material numbers of the grid as VTK and stop (looks for cells the STL reader got wrong, #21)
+    SuperVTMwriter3D<MyCase::value_t> vtm("geometry"); SuperGeometryF<MyCase::value_t, 3> materials(myCase.getGeometry());
+    vtm.addFunctor(materials); vtm.write(0); return 0;
+  }
+  prepareLattice(myCase); setInitialValues(myCase); simulate(myCase);
   return 0;
 }

@@ -2,7 +2,7 @@
 
 **Summary.** The plate that carries the blower and the cooling duct on the printhead is drawn here in code (`duct/mount_cq.py`, CadQuery) from about thirty numbers, instead of being copied from the stock model file. It has the same size and the same screw holes as the stock mount's base (96.7 % of the volume of the two shapes is shared), leaves the blower and its opening untouched, and joins the duct the same way.
 
-**Contents:** what the part is · how it is drawn · the numbers · how close it is · the join with the duct · how to use it · what is not done yet
+**Contents:** what the part is · how it is drawn · the numbers · how close it is · pictures · the join with the duct · how to use it · what is not done yet
 
 ## What the part is
 
@@ -56,6 +56,22 @@ The hole positions are checked in the tests against the mount holes recorded in 
 | ours inside the blower, ours inside the opening cylinder | 0 mm3, 0 mm3 |
 
 The surfaces are close: the median distance between the two is 0.02 mm, 95 to 96 % of the surface lies within 0.3 mm of the other, and the largest gap is 2.1 mm. The volume only ours has is mostly the join overlap (0.5 mm) described next, and the rounded corners take a little away. The stock base has 0.8 mm3 inside the opening cylinder, a sliver; ours has none.
+
+## Pictures
+
+Made by `mise run render-mount --docs` (seconds, no simulation) in the assembly frame; the part is orange, the stock base grey, the duct blue.
+
+![our mount and the stock base, from three sides](images/mount/mount_pair.png)
+
+*Our mount (top row) and the stock base (bottom row) from the blower side, the back and below. The two are the same size with the same three screw holes, the same two arms on the back and the same open circle for the blower. The corners of the plate are rounded on ours; the ears and the arms above the screw holes are as drawn.*
+
+![where the two differ](images/mount/mount_deviation.png)
+
+*The distance of every point of one to the surface of the other, from blue (the surfaces agree) to red (1 mm or more apart). By the numbers above the median distance is 0.02 mm, 95 to 96 % of the surface is within 0.3 mm and the largest gap is 2.1 mm; the warmer spots are where the two differ.*
+
+![the mount with the best v0 duct](images/mount/mount_with_duct.png)
+
+*The best v0 duct, `v2_fs_t35_fl05_rect`, united with the stock base (top row) and with our mount (bottom row). Both join at the cut plane into one body.*
 
 ## The join with the duct
 

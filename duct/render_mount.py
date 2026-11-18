@@ -4,7 +4,7 @@
 
 Writes three pictures in the assembly frame: mount_pair.png (ours in orange, the stock base in grey, from three sides), mount_deviation.png (each one coloured by its distance to the
 other, 0 to 1 mm: where they differ) and mount_with_duct.png (the duct united with the stock base on the left and with ours on the right, from three sides). The stock base is a local
-measuring reference (data/alt/split/base_stock.stl): the pictures are not committed."""
+measuring reference (data/alt/split/base_stock.stl); `mise run render-mount --docs` writes the pictures into docs/images/mount for docs/MOUNT.md."""
 
 import argparse
 import sys

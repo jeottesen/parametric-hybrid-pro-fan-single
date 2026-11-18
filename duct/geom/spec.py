@@ -26,6 +26,7 @@ OUTER_WALL_SAMPLES = {}
 # allowed keys, nested; None = leaf, a dict = sub-object, "*" = free-form list/value
 SCHEMA = {
     "outer_wall": {},
+    "exterior": {"mode": None},
     "name": None,
     "builder": None,
     "note": None,
@@ -71,6 +72,7 @@ SCHEMA = {
     },
     "section": {
         "n": None,
+        "entry_rect": {"n": None, "blend_mm": None},
         "r_floor": None,
         "nf": None,
         "roll_deg": None,
@@ -104,6 +106,8 @@ RANGES = {
     ("path", "shrink_start"): (0.0, 0.9),
     ("path", "shrink_exp"): (0.3, 4.0),
     ("section", "n"): (2.0, 20.0),
+    ("section", "entry_rect", "n"): (20.0, 500.0),
+    ("section", "entry_rect", "blend_mm"): (1.0, 40.0),
     ("flange", "hold"): (0.0, 0.5),
     ("flange", "end"): (0.0, 0.6),
     ("floor_ramp", "deg"): (0.0, 30.0),
@@ -184,6 +188,26 @@ def validate(P, expect_name=None):
     roof = S.get("roof", {})
     if Fl.get("gusset") and mode != "bezier3d":
         raise SpecError("MODE_INVALID", "flange.gusset needs path.mode bezier3d (the legacy sweep is frozen)")
+    ext = P.get("exterior", {})
+    if ext and ext.get("mode") not in ("flange", "offset"):
+        raise SpecError(
+            "MODE_INVALID",
+            "exterior.mode must be flange (the flange blend, the default) or offset (the air shell grown by the wall: no flange)",
+        )
+    if ext.get("mode") == "offset" and mode != "bezier3d":
+        raise SpecError("MODE_INVALID", "exterior.mode offset needs path.mode bezier3d")
+    ER = S.get("entry_rect")
+    if ER is not None:
+        if not S.get("n"):
+            raise SpecError("MODE_INVALID", "section.entry_rect needs section.n (the superellipse it blends into)")
+        if mode != "bezier3d":
+            raise SpecError(
+                "MODE_INVALID", "section.entry_rect needs path.mode bezier3d (it is measured along the path)"
+            )
+        if set(ER) != {"n", "blend_mm"}:
+            raise SpecError("MODE_INVALID", "section.entry_rect needs both n and blend_mm")
+        if ER["n"] < S["n"]:
+            raise SpecError("MODE_INVALID", "section.entry_rect.n %g is rounder than section.n %g" % (ER["n"], S["n"]))
     if S.get("n") and Fl.get("ears"):
         raise SpecError("MODE_INVALID", "flange.ears cannot be combined with section.n (superellipse)")
     if S.get("n") and roof.get("style", "flat") != "flat":
