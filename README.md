@@ -11,6 +11,6 @@ A parametric print-cooling duct for the single E3D V6 nozzle on a BigBox Hybrid 
 - The printed parts of the printhead (fan mount, X carriage, bearing clamps, IR bracket) come from <https://github.com/jeottesen/e3d-big-box-manual-rebuild> (adapted from Bigbox3DP / E3D, Thingiverse thing 1521722, CC BY-SA 3.0): they are fetched on demand and checked against `data/models.lock.json`, not stored here (`data/NOTES.md`).
 - The E3D V6 hot end and fan models in `data/` are the manufacturers' (the E3D model is CC BY-NC); where the source of the manual's files is not named, `data/NOTES.md` says what is known.
 
-## Before this repo gets a remote
-- `data/` holds E3D BigBox model files and the owner's files, tracked for personal use only (the E3D model is CC BY-NC). Decide what may be published or move them out (a private remote, Git LFS or a download script) before pushing anywhere public.
+## Model files that are not in this repository
+- The third-party model files (the V6 hot end, the 4020 fan, the Pro printhead parts, the printhead assembly, and copies of the printed parts placed in the assembly frame) were removed from the history. The five printed parts of the Hybrid printhead are fetched on demand (`mise run models:fetch`, `data/models.lock.json`). The others are inputs that have to be present locally under `data/` (`data/NOTES.md` lists them); where they come from for a fresh clone is still open, and tests and builds that read them fail until they are.
 - Earlier phases live in `archive/`; nothing there is needed to run the current loop.

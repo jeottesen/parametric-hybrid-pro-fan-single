@@ -54,3 +54,16 @@ htmlcov/
 docs/api/
 openlb_case/**/.built-with
 openlb_case/**/.precision
+
+# third-party model files, purged from the history on 2026-11-18 (data/NOTES.md): the five printed parts are fetched (mise run models:fetch); the rest stay in the owner's working folders
+data/hybrid_v2/*.stl
+data/hybrid_v2/*.step
+data/Hybrid_printhead.step
+data/pro/*.stl
+data/alt/**/*.stl
+data/alt/**/*.step
+data/blower/file_4020fan_local.stl
+designs/single_exit_v1/geometry/*_base_plus_duct_PRINT.stl
+designs/single_exit_v1/geometry/mount_base_fixed_part.stl
+designs/**/*print_part.step
+
