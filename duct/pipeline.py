@@ -4,7 +4,7 @@ usage (from the repo root, with the HOST's python3, not scripts/py: the solver s
   python3 -I duct/pipeline.py prepare <name> ... [options]   geometry stages, base grids, fluid domain, duct-volume guard
   python3 -I duct/pipeline.py post <name> ...  [options]     metrics, score, manifest and clean-up of a finished solver run
   python3 -I duct/pipeline.py run <name> [options]           prepare, the solver (mise run gpu:run / cpu:run) and post, like quick_v2.sh
-options: --artifact-root DIR  --scenario flat|cone  --phys-t S  --fan-model 1|2  --platform cpu|gpu  --cores 0,1  --threads 2  --nu 3e-4
+options: --artifact-root DIR  --scenario flat|cone  --phys-t S  --fan-model 1|2  --platform cpu|gpu  --cores 0,1  --threads 2  --nu 3e-4  --hot-end stock|grabcad
 
 quick_v2.sh stays as the reference and still does what this does not yet: cropped windows (CROP), mount heights (SLOT_MM), finer grids and a non-default
 cone. Those options are refused here rather than half done. The solver batch (`start_solver_batch`) is for overnight comparisons: it runs the solves of
@@ -31,6 +31,9 @@ PY = os.environ.get(
     "PIPELINE_PY", str(ROOT / "scripts" / "py")
 )  # the interpreter launcher; replaced by a stub in the tests
 STOCK_DESIGN = "stock_owner7_s0"
+GRABCAD_DESIGN = (
+    "stock_owner7_s0_v6g"  # the same assembly with the GrabCAD hot end and its heat sink fan duct (sim/v6_grabcad.py)
+)
 BASE_STL = "data/alt/split/base_stock.stl"
 DUCT_VOLUME_TOLERANCE = 0.02  # the fluid domain must hold the duct's volume within 2 % (the guard against a duct lost in the STL round trip)
 FLUID_TIME_S = 900
@@ -82,6 +85,12 @@ class Options:
     bed_drop: str = "12"
     cone_slope: str = "45"
     cone_top_r: str = "2.5"
+    hot_end: str = "stock"  # stock | grabcad: which V6 model the assembly has (the run directory gets _hg for grabcad)
+
+    @property
+    def stock_design(self) -> str:
+        """the name in sim/designs.py of the assembly (printhead, blower, hot end) the duct is simulated in"""
+        return GRABCAD_DESIGN if self.hot_end == "grabcad" else STOCK_DESIGN
 
     def environment(self) -> dict[str, str]:
         """The variables the stage scripts and duct/geom/paths.py read."""
@@ -94,6 +103,7 @@ class Options:
             "GPU": "1" if self.platform == "gpu" else "",
             "DX": self.dx,
             "CONE_TAG": self.cone_tag,
+            "HOT_END": "" if self.hot_end == "stock" else self.hot_end,
         }
 
 
@@ -237,8 +247,10 @@ def make_run(name: str, options: Options) -> Run:
     design_dir = Path(paths.design_dir(name))
     run_dir = Path(paths.run_dir(name, options.scenario, options.phys_t, create=True))
     base_dir = Path(paths.BASE_DIR)
-    stock = f"{STOCK_DESIGN}_{options.dx}_g0.3"
-    base = base_dir / (f"{STOCK_DESIGN}_{options.cone_tag}_{options.dx}" if options.scenario == "cone" else stock)
+    stock = f"{options.stock_design}_{options.dx}_g0.3"
+    base = base_dir / (
+        f"{options.stock_design}_{options.cone_tag}_{options.dx}" if options.scenario == "cone" else stock
+    )
     return Run(name, options, design_dir, run_dir, base)
 
 
@@ -268,7 +280,7 @@ def geometry_stages(run: Run) -> None:
         run,
         "fit",
         ["duct/check_duct.py", str(d / "duct.stl")],
-        env={"FIT_JSON": str(d / "fit.json"), "DESIGN": STOCK_DESIGN, "BASE": BASE_STL},
+        env={"FIT_JSON": str(d / "fit.json"), "DESIGN": run.options.stock_design, "BASE": BASE_STL},
     )
     run.log(f"fit: {first_line(log, 'clearance')}")
     check_fit(run, d / "fit.json")
@@ -292,16 +304,16 @@ def geometry_stages(run: Run) -> None:
 def build_inputs(run: Run) -> None:
     """The base grids (in the artifact root, rebuilt from data/ in seconds); a failure stops the run."""
     o = run.options
-    stock = run.base.parent / f"{STOCK_DESIGN}_{o.dx}_g0.3"
+    stock = run.base.parent / f"{o.stock_design}_{o.dx}_g0.3"
     if not stock.with_suffix(".npz").exists():
-        run_stage(run, "inputs", ["sim/build_scene.py", STOCK_DESIGN, o.dx, "0.3"], limits=run.single_thread())
+        run_stage(run, "inputs", ["sim/build_scene.py", o.stock_design, o.dx, "0.3"], limits=run.single_thread())
     if o.scenario == "cone" and not run.base.with_suffix(".npz").exists():
         run_stage(
             run,
             "inputs",
             [
                 "openlb_case/stock_stl/make_cone_base.py",
-                STOCK_DESIGN,
+                o.stock_design,
                 o.bed_drop,
                 o.cone_slope,
                 o.cone_top_r,
@@ -323,7 +335,7 @@ def fluid_stage(run: Run) -> None:
     log = run_stage(
         run,
         "fluid",
-        ["openlb_case/stock_stl/build_fluid_stl.py", str(r / "fluid"), "housing", STOCK_DESIGN],
+        ["openlb_case/stock_stl/build_fluid_stl.py", str(r / "fluid"), "housing", o.stock_design],
         limits=replace(run.stage_limits(), mem_mb=3000, time_s=FLUID_TIME_S),
         env={"SCENARIO": o.scenario, "DUCT_STL": str(d / "print.stl")},
     )
@@ -428,7 +440,7 @@ def post(name: str, options: Options) -> Run:
         run, "post3",
         ["sim/post_v2.py", str(out_base), "--fan", str(solver / "fan_state.txt"), "--design-id", d.name, "--duct-mesh", str(d / "duct_mesh.npz"),
          "--air-mesh", str(d / "parts/air_mesh.npz"), "--spec", str(d / "spec.json"), "--nu", o.nu, "--fan-model", str(o.fan_model),
-         "--platform", o.platform, "--precision", o.precision, "--shift", shift],
+         "--platform", o.platform, "--precision", o.precision, "--shift", shift, "--design", o.stock_design],
         limits=post_limits,
     )  # fmt: skip
     shutil.copy(log, r / "post3.log")
@@ -527,6 +539,7 @@ def parse_options(args: argparse.Namespace) -> Options:
         cores=args.cores,
         threads=args.threads,
         nu=args.nu,
+        hot_end=args.hot_end,
     )
 
 
@@ -542,6 +555,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--cores", default="0,1")
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--nu", default="3e-4")
+    parser.add_argument(
+        "--hot-end",
+        default="stock",
+        choices=["stock", "grabcad"],
+        help="V6 model: the stock files or the GrabCAD one with its heat sink fan duct",
+    )
     args = parser.parse_args(argv)
     options = parse_options(args)
     apply_environment(options, args.artifact_root)

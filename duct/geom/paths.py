@@ -120,6 +120,9 @@ def scen_key(scenario, cone_tag=None, slot=None, dx=None, inlet_dx=None, fan=Non
         + ("_c%s" % c if c else "")
         + ("_i%g" % i if abs(i - 0.5) > 1e-9 else "")
         + ("_f%d" % f if f != 1 else "")
+        + (
+            "_hg" if os.environ.get("HOT_END") == "grabcad" else ""
+        )  # the GrabCAD hot end (sim/v6_grabcad.py): its own runs
         + ("_gpu" if solver_platform(platform) == "gpu" else "")
     )
 

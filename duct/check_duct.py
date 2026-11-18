@@ -46,6 +46,7 @@ items = (
     + [("base", base)]
     + [(n, m) for n, m in P["body"] if "shroud" not in n.lower()]
     + ([("fan_housing", P["fan"])] if P.get("fan") is not None else [])
+    + [("hot_end_fan_%d" % i, m) for i, m in enumerate(P.get("hot_end_fan", []))]
 )  # the blower was named in the docstring but not in this list: a duct pushed 1.3 mm into its spout passed (external review 2026-11-10)
 sys.path.insert(0, HERE)
 from geom import limits as LIM

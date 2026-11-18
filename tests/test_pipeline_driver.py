@@ -47,6 +47,12 @@ class TestPipelineDriver(unittest.TestCase):
         )
         self.assertEqual(load_driver().Options(platform="cpu").environment()["GPU"], "")
 
+    def test_the_hot_end_choice_picks_the_assembly_and_marks_the_run(self):
+        driver = load_driver()
+        stock, grabcad = driver.Options(), driver.Options(hot_end="grabcad")
+        self.assertEqual((stock.stock_design, grabcad.stock_design), ("stock_owner7_s0", "stock_owner7_s0_v6g"))
+        self.assertEqual((stock.environment()["HOT_END"], grabcad.environment()["HOT_END"]), ("", "grabcad"))
+
     def test_a_stage_command_carries_its_limits(self):
         driver = load_driver()
         command, env = driver.stage_command(
