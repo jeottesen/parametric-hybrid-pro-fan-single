@@ -30,9 +30,12 @@ from designs import DESIGNS, load_parts
 
 NOZZLE_TIP = np.array(designs.NOZZLE_TIP)  # the nozzle tip in the assembly frame (sim/blower.py)
 POINT_CLEARANCE_MM = 0.5
-HEATER_BLOCK_VOLUME_MM3 = (3000, 3300)  # the parts of the V6 files are told apart by their volume
-HEATSINK_MIN_VOLUME_MM3 = 5000
-HEAT_BREAK_MIN_VOLUME_MM3 = 400
+HOT_END_NAMES = (
+    "heat break",
+    "heater block",
+    "heatsink",
+    "nozzle",
+)  # in the order of load_parts(...)["v6"] (sim/v6_grabcad.py V6_ORDER)
 STOCK_DESIGN = "stock_owner7_s0"
 BOX_MIN = np.array([-40.0, -40.0, -1.0])
 BOX_MAX = np.array([40.0, 40.0, 30.0])
@@ -49,19 +52,12 @@ EXCLUDED_PARTS = {
 
 
 def hot_end_part_names(meshes: list[trimesh.Trimesh]) -> list[str]:
-    """the name of each V6 mesh: heater block, heatsink, heat break or nozzle (by volume)"""
-    names = []
-    for mesh in meshes:
-        volume = abs(mesh.volume)
-        if HEATER_BLOCK_VOLUME_MM3[0] < volume < HEATER_BLOCK_VOLUME_MM3[1]:
-            names.append("heater block")
-        elif volume > HEATSINK_MIN_VOLUME_MM3:
-            names.append("heatsink")
-        elif volume > HEAT_BREAK_MIN_VOLUME_MM3:
-            names.append("heat break")
-        else:
-            names.append("nozzle")
-    return names
+    """the name of each V6 mesh: heat break, heater block, heatsink and nozzle, told by their place in the list `load_parts` returns"""
+    if len(meshes) != len(HOT_END_NAMES):
+        raise ValueError(
+            f"expected the {len(HOT_END_NAMES)} parts of the V6 as load_parts returns them, got {len(meshes)}"
+        )
+    return list(HOT_END_NAMES)
 
 
 def rotate_about_vertical(mesh: trimesh.Trimesh, degrees: float) -> trimesh.Trimesh:

@@ -25,12 +25,8 @@ BOX_MAX = Vector(30.0, 46.0, 30.0)
 PLANE_TOLERANCE_MM = 1e-3
 MAX_OPENING_MM2 = 2000.0  # the passage's opening is far smaller than the remainder of the entry plane
 DUCT_STEP = "designs/split_duct_v0/step/{design}_duct_only.step"
-HOT_END_STEPS = (
-    "data/hybrid_v2/00_E3D_V6_Hotend_v1_Heat_Break_E3D_V6_Heat_Break_v3.step",
-    "data/hybrid_v2/01_E3D_V6_Hotend_v1_Heater_Block_E3D_V6_Heater_Block_v5.step",
-    "data/hybrid_v2/02_E3D_V6_Hotend_v1_HeatSink_E3D_V6_HeatSink_v4.step",
-    "data/hybrid_v2/03_E3D_V6_Hotend_v1_Nozzle_E3D_V6_Nozzle_v5_Component1.step",
-)
+HOT_END_STEP = "data/e3d_v6_grabcad.step"  # the owner's GrabCAD V6 with its heat sink fan duct (sim/v6_grabcad.py, docs/HOT_END.md)
+FAN_TO_RIGHT_DEGREES = 0.0  # sim/v6_grabcad.py: the heat sink fan seen from the front (-y): to the right, +x
 CONE = dict(
     bed_z=-12.3, top_z=-0.3, top_radius=2.5, slope_degrees=45.0
 )  # openlb_case/stock_stl/make_cone_base.py: the bed lowered 12 mm
@@ -53,6 +49,31 @@ def load_shape(path: str, to_nozzle_frame: bool = True, turn: float = 0.0):
         shape = shape.copy()
         shape.translate(Vector(-NOZZLE_TIP.x, -NOZZLE_TIP.y, -NOZZLE_TIP.z))
     return shape
+
+
+def load_hot_end(root: str):
+    """the solids of the GrabCAD V6 model in the nozzle frame: the stack turned so the heater block's long part points toward HOT_END_DEGREES, the heat sink duct and its fan to the right seen
+    from the front. The same placement as sim/v6_grabcad.py (it cannot be imported here: FreeCAD's Python has no CadQuery), with the roles told apart by the shared sim/v6_roles.py."""
+    sys.path.insert(0, os.path.join(root, "sim"))
+    import v6_roles
+
+    solids = Part.read(os.path.join(root, HOT_END_STEP)).Solids
+    # the tight box: Shape.BoundBox follows the control points of curved surfaces and can be several mm too large
+    boxes = [
+        (b.XLength, b.YLength, b.ZLength, b.XMin, b.XMax, b.YMin) for b in (s.optimalBoundingBox() for s in solids)
+    ]
+    placed = []
+    for role, index in v6_roles.classify(boxes).items():
+        if role in v6_roles.DUCT_ROLES:
+            yaw = FAN_TO_RIGHT_DEGREES - v6_roles.FILE_FAN_DEGREES
+        else:
+            yaw = HOT_END_DEGREES - v6_roles.FILE_BLOCK_LONG_DEGREES
+        shape = solids[index].copy()
+        shape.rotate(Vector(0, 0, 0), Vector(1, 0, 0), 90)  # the file's nozzle axis (y) becomes up (z)
+        shape.rotate(Vector(0, 0, 0), Vector(0, 0, 1), yaw)
+        shape.translate(Vector(0, 0, -v6_roles.FILE_TIP_Y))  # the tip is the origin of the nozzle frame
+        placed.append(shape)
+    return placed
 
 
 def entry_plane(duct):
@@ -88,7 +109,7 @@ def build_domain(root: str, design: str):
     duct = load_shape(os.path.join(root, DUCT_STEP.format(design=design)))
     point, normal = entry_plane(duct)
     print("entry plane through", [round(c, 2) for c in point], "normal", [round(c, 3) for c in normal], flush=True)
-    hot_end = [load_shape(os.path.join(root, f), turn=HOT_END_DEGREES) for f in HOT_END_STEPS]
+    hot_end = load_hot_end(root)
     height = CONE["top_z"] - CONE["bed_z"]
     bottom_radius = CONE["top_radius"] + height / math.tan(math.radians(CONE["slope_degrees"]))
     cone = Part.makeCone(bottom_radius, CONE["top_radius"], height, Vector(0, 0, CONE["bed_z"]), Vector(0, 0, 1))
@@ -106,6 +127,7 @@ def build_domain(root: str, design: str):
             round(domain.Volume, 1),
             "solids",
             len(domain.Solids),
+            [round(part.Volume, 1) for part in domain.Solids],
             flush=True,
         )
     mouth = duct.distToShape(Part.Vertex(Vector(0, 0, 0)))[1][0][0]

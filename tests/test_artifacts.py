@@ -169,18 +169,6 @@ class TestArtifacts(unittest.TestCase):
         )
         self.assertEqual(os.path.dirname(os.path.dirname(a)), PA.design_dir("v2_cmb_c20x", create=False))
 
-    def test_the_grabcad_hot_end_has_its_own_run_directory(self):
-        previous = os.environ.get("HOT_END")
-        os.environ["HOT_END"] = "grabcad"
-        try:
-            self.assertEqual(PA.scen_key("cone", "cone12", fan=2, platform="cpu"), "cone12_f2_hg")
-        finally:
-            if previous is None:
-                del os.environ["HOT_END"]
-            else:
-                os.environ["HOT_END"] = previous
-        self.assertEqual(PA.scen_key("cone", "cone12", fan=2, platform="cpu"), "cone12_f2")
-
     def test_slot_travel_has_its_own_run_directory(self):
         base = PA.run_dir("v2_cmb_c20x", "cone", 0.036)
         self.assertTrue(base.endswith("cone12_t036"), "slot 0 keeps the old names")

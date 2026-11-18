@@ -63,7 +63,9 @@ class TestBuilder(unittest.TestCase):
         self.assertAlmostEqual(exit_area, 54.58, delta=0.05)
         self.assertAlmostEqual(self.b.wall_report(P)["min"], 1.214, delta=0.01)
         self.assertAlmostEqual(P["exit"]["y"], 14.7695, delta=0.01)
-        self.assertAlmostEqual(self.b.clearance_to_block(P), 4.642, delta=0.01)  # hot end at 270 degrees (4.612 at 0)
+        self.assertAlmostEqual(
+            self.b.clearance_to_block(P), 8.030, delta=0.01
+        )  # GrabCAD hot end at 270 degrees (4.642 with the stock V6 files, 4.612 at 0 degrees)
 
     def test_cache_isolation(self):
         P = params("v2_cmb_c20x")

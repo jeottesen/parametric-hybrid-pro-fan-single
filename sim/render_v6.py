@@ -1,9 +1,9 @@
-"""Pictures of the GrabCAD V6 hot end in the printhead, against the stock V6 files, seen from the front, from above and from the right.
+"""Pictures of the hot end (the GrabCAD V6 with its heat sink fan duct) in the printhead, seen from the front, from above and from the right.
 
     mise run render-v6 [--out <dir>] [--design v2_fs_t35_fl05_rect]
 
 The hot end is drawn with the carriage, the blower mount, the blower and the duct (default: the best v0 duct). Front is -y (the 4020 blower mount is behind the nozzle),
-so the fan of the heat sink duct points to the right of the front view. Writes v6_grabcad.png (the GrabCAD hot end) and v6_stock.png (the stock V6 files) to the folder."""
+so the fan of the heat sink duct points to the right of the front view. Writes hot_end.png to the folder."""
 
 import argparse
 import sys
@@ -79,15 +79,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--design", default="v2_fs_t35_fl05_rect")
     args = parser.parse_args(argv)
     duct = trimesh.load(paths.design_dir(args.design, create=False) + "/duct.stl")
-    for design, name, title in (
-        (
-            "stock_owner7_s0_v6g",
-            "v6_grabcad.png",
-            "GrabCAD V6 hot end: block turned like the stock one, heat sink fan to the right seen from the front",
-        ),
-        ("stock_owner7_s0", "v6_stock.png", "Stock V6 files (block turned to HOT_END_DEGREES), no heat sink fan duct"),
-    ):
-        print(render(load_parts(dict(DESIGNS[design])), duct, title, args.out / name))
+    title = (
+        "The hot end with its heat sink fan duct: block turned to HOT_END_DEGREES, fan to the right seen from the front"
+    )
+    print(render(load_parts(dict(DESIGNS["stock_owner7_s0"])), duct, title, args.out / "hot_end.png"))
     return 0
 
 

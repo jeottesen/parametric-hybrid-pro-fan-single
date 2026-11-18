@@ -62,30 +62,30 @@
   "weakest3_start_sector": 5
  },
  "heatsink_wash": {
-  "cells": 46202,
-  "mean_cp06": 0.03698977455496788,
-  "mean_speed": 0.006084746681153774,
-  "ratio_to_band": 0.0029211496002972126
+  "cells": 48625,
+  "mean_cp06": 0.040568843483924866,
+  "mean_speed": 0.007163939066231251,
+  "ratio_to_band": 0.0034392455127090216
  },
  "hotend_wash": {
-  "cells": 71065,
-  "mean_cp06": 0.14497175812721252,
-  "mean_speed": 0.12168426066637039,
-  "ratio_to_band": 0.05841786786913872
+  "cells": 70849,
+  "mean_cp06": 0.16980047523975372,
+  "mean_speed": 0.15674549341201782,
+  "ratio_to_band": 0.07524996995925903
  },
  "hotend_wash_z22": {
-  "cells": 37775,
-  "mean_cp06": 0.24472452700138092,
-  "mean_speed": 0.22484171390533447,
-  "ratio_to_band": 0.10794143378734589,
+  "cells": 36253,
+  "mean_cp06": 0.29964324831962585,
+  "mean_speed": 0.3014453649520874,
+  "ratio_to_band": 0.14471711218357086,
   "zmax_mm": 22.0
  },
  "invalid": [],
  "nozzle_wash": {
-  "cells": 29703,
-  "mean_cp06": 0.2943955361843109,
-  "mean_speed": 0.2822909653186798,
-  "ratio_to_band": 0.1355215162038803
+  "cells": 24648,
+  "mean_cp06": 0.41028502583503723,
+  "mean_speed": 0.4366598129272461,
+  "ratio_to_band": 0.20963051915168762
  },
  "radial_aim": {
   "low_share_total": 0.8034353772768577,
