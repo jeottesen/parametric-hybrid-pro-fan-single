@@ -120,6 +120,20 @@ The table gives the ridge (the height of the fastest air above the tip) at four 
 - **Two runs are not usable** (mo_aim_15 and co_lip2_e5): peak speeds of 2 to 5 m/s, and a ridge that jumps to the bed side. The mesh and residuals look like the others (mo_aim_15: 774 k cells, Ux residual 4e-3). The co_lip2_e5 run stopped at iteration 223, when its residual first passed 1e-3, long before the jet could have developed. The cause is not found. These runs need a rerun with a longer minimum and a look at the field; no conclusions should be drawn from them.
 - **Bookkeeping.** The two floor-lip runs and the shallow co_lip2_e5 ended with a shell error from `cfd:run` after the solve (the script was edited while the queue was running). Their results were reconstructed by hand with `cfd:reconstruct`. The lattice-Boltzmann artifact of the no-walls fl05 at 0.5 mm was overwritten by a float-precision run that is invalid (it fails the mass balance check, MASS_BALANCE). It needs a rerun in double after `mise run gpu:build stock_fan_gpu`. The walled fl05's lattice-Boltzmann numbers are the ones used above.
 
+**A finer OpenFOAM run on a 6-core machine (2026-11-17 to 18).** The reference design `v2_fs_t35_fl05` (with its walls) was meshed at 0.3 mm everywhere (no refinement region) and solved with 6 parallel processes on a Ryzen 5 5600 with 24 GB of memory for the container. The 0.8 mm and 0.6 mm runs above could not go this fine on the 6 GB analysis machine. Numbers from its logs and fields:
+
+| quantity | value |
+| --- | --- |
+| cells | 6,161,311 |
+| meshing | 121 s of wall-clock time |
+| solving | 2000 iterations, 30,145 s (8.4 hours), about 15 s per iteration |
+| peak memory of the container (meshing included, no out-of-memory kills) | 9,473 MB, about 1.5 GB per million cells |
+| final residuals of Ux, Uy, Uz | 3.2e-3, 1.6e-3, 3.3e-3 |
+| final residuals of p, k, omega | 4.6e-8, 3.8e-3, 1.7e-4 |
+| fastest air in the domain at iteration 1600 and 2000 | 9.94 m/s and 9.95 m/s |
+
+The velocity residuals reached about 3e-3 by iteration 500 and stayed there, so the run never met the 1e-3 stop criterion and ran to its limit, as the coarser runs did. The saved fields of iteration 1600 and 2000 show how much that matters: the cells faster than 5 m/s number 75,989 at iteration 1600 and 76,311 at 2000 (0.4 % more), and the largest speed is the same to 0.01 m/s, but the velocity of an individual cell still changes: the relative difference between the two fields (the root-mean-square change over the root-mean-square speed) is 6.2 % over the cells faster than half the peak and 10.5 % over all cells. So the extent and strength of the jet are steady and its detail jitters, which is what a steady solver gives for a slightly unsteady jet; it is a snapshot, not a converged mean. The jet path in the plane through the mouth centre was not extracted from this run: the mesh files were not part of the saved results, and the fields alone cannot be placed in space.
+
 ## 5. The stray solid blocks at 0.3 mm
 
 **How it showed up.** In the 0.3 mm runs of the fl05 design and of its no-walls twin, the post-processing found two solid regions beside the nozzle tip, in the path of the jet, that none of the other runs had. In the box next to the tip, the solid share is 0.23 for these runs against 0.00 for the others. The first rough description put each block at about 9 x 7 x 4.5 mm. The exact boxes measured later are 9.6 x 4.8 x 4.8 mm (32 x 16 x 16 cells at 0.3 mm), plus a stepped piece next to one of them; they are given below. A rerun reproduced the blocks. The fluid STL files (the mesh of the air) of the designs agree, at 403,202 mm3 against 403,255 mm3.
