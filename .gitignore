@@ -59,6 +59,7 @@ openlb_case/**/.precision
 data/hybrid_v2/*.stl
 data/hybrid_v2/*.step
 data/Hybrid_printhead.step
+data/e3d_v6_grabcad.step
 data/pro/*.stl
 data/alt/**/*.stl
 data/alt/**/*.step

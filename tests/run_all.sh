@@ -25,6 +25,7 @@ run "score" $LBM tests/test_score.py
 run "artifacts" $LBM tests/test_artifacts.py
 run "docs index" $LBM tests/test_docs.py
 run "fetched models" $LBM tests/test_models.py
+run "GrabCAD V6 hot end" $HERO tests/test_v6_grabcad.py
 run "gpu tools" $LBM tests/test_gpu_tools.py
 run "crop" $LBM tests/test_crop.py
 run "pipeline driver" $LBM tests/test_pipeline_driver.py

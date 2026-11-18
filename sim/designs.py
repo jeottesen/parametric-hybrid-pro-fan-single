@@ -8,6 +8,8 @@ import numpy as np
 import trimesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import v6_grabcad  # noqa: E402  (needs the path line above)
+
 HYB = dict(
     dir="data/hybrid_v2",
     fan_R=[[-1, 0, 0], [0, 0.42262, 0.90631], [0, 0.90631, -0.42262]],
@@ -103,6 +105,12 @@ def load_parts(d):
             if ("Fan_Mount" in n or "shroud" in n) and d.get("mount_shift"):
                 m = m.copy().apply_translation(d["mount_shift"])
             out["body"].append((n, m))
+    if d.get("hot_end_model") == "grabcad":
+        out.update(
+            v6_grabcad.placed(
+                d.get("hot_end_degrees", HOT_END_DEGREES), d.get("hot_end_fan_toward", v6_grabcad.FAN_TO_RIGHT_DEGREES)
+            )
+        )
     if out["fan"] is None and d.get("fan_model") == "owner":
         R, t = fan_frame(d)
         o = trimesh.load("data/blower/owner_blower.stl")
@@ -205,3 +213,11 @@ _d = dict(DESIGNS["stock_owner7_s0"])
 _d.pop("fan_model", None)
 _d["note"] = "stock Hybrid mount + the file's solid fan block, corrected pose"
 DESIGNS["stock_solid7_s0"] = _d
+
+# stock_owner7_s0 with the hot end from the owner's GrabCAD model (sim/v6_grabcad.py): heater block turned to HOT_END_DEGREES, the heat sink fan duct and its fan to the right seen from the front
+_d = dict(DESIGNS["stock_owner7_s0"])
+_d["hot_end_model"] = "grabcad"
+_d["note"] = (
+    "stock_owner7_s0 with the GrabCAD V6 hot end and its heat sink fan duct (fan to the right seen from the front)"
+)
+DESIGNS["stock_owner7_s0_v6g"] = _d

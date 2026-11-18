@@ -63,7 +63,7 @@ for fn, m in P["body"]:
     body_cells[fn] = int(g.sum())
     solid |= g
 for s in D["v6_shift"]:
-    for m in P["v6"]:
+    for m in P["v6"] + P.get("hot_end_fan", []):
         solid |= surf(m.copy().apply_translation([s, 0, 0]), True)
 fan = surf(P["fan"], P["fan_fill"])
 solid |= fan
