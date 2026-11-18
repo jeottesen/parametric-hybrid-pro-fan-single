@@ -18,6 +18,9 @@ TRACKED = {  # the placed parts the project tracked before they were fetched: na
     "bearing_clamp_front": "data/hybrid_v2/05_Hybrid_v1_1_0_Bearing_Trap_Front_v1.stl",
     "bearing_clamp_rear": "data/hybrid_v2/06_Hybrid_v1_1_0_Bearing_Trap_Rear_v1.stl",
     "ir_sensor_bracket": "data/hybrid_v2/07_Hybrid_v1_1_0_Ir_Mount_v1.stl",
+    "pro_x_carriage": "data/pro/00_X_Carriage_v1.stl",
+    "pro_fan_outlet": "data/pro/01_Fan_Bracket_Outlet_v1.stl",
+    "pro_fan_inlet": "data/pro/02_Fan_Bracket_Inlet_v1.stl",
 }
 MAX_SURFACE_ERROR_MM = 0.05  # the tracked meshes were tessellated coarser than the placed ones (the fan mount differs by 0.022 mm at the 99th percentile)
 

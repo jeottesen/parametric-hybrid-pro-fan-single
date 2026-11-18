@@ -59,6 +59,39 @@
     465.093
    ],
    "max_surface_error_mm": 0.0
+  },
+  "pro_x_carriage": {
+   "path": "parts/X-CARRIAGE-SINGLE.step",
+   "sha256": "a1b6fe67cb8284770b743b571a56e4a7455c53bdde8e874907f3bceb8a802959",
+   "rotate_z_deg": 90,
+   "translate": [
+    294.189,
+    -258.369,
+    476.55
+   ],
+   "max_surface_error_mm": 0.013
+  },
+  "pro_fan_outlet": {
+   "path": "parts/PRINT-FAN-DUCT.step",
+   "sha256": "8c831656623ff622acbd09ae59ee50c847c3fb72dcc5412b17b6053d0775ce41",
+   "rotate_z_deg": 90,
+   "translate": [
+    276.087,
+    -258.369,
+    464.989
+   ],
+   "max_surface_error_mm": 0.018
+  },
+  "pro_fan_inlet": {
+   "path": "parts/PRINT-FAN-BRACKET.step",
+   "sha256": "af893d3ab068595ad38a13f4cec90f29f5469d13735f7926bc36128288892bf4",
+   "rotate_z_deg": 90,
+   "translate": [
+    252.626,
+    -258.373,
+    464.989
+   ],
+   "max_surface_error_mm": 0.012
   }
  }
 }
