@@ -6,6 +6,7 @@ Samples the speed on a grid in the plane x = the mouth centre's x (nozzle frame,
 height of the fastest air above the tip at a few y stations (the jet ridge) for the CFD and for the LBM run of the same design. Writes <out>/jet_slice.json."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -24,23 +25,23 @@ RIDGE_STATIONS_MM = (12, 8, 4, 0, -4)
 SAMPLE_DICT = "sliceSample"
 
 
-def write_sample_dict(case: Path, x_mm: float) -> None:
+def write_sample_dict(case: Path, x_mm: float, scheme: str = "cellPoint") -> None:
     """system/sliceSample: the cloud of points of the plane, metres"""
     points = "\n".join(f"        ({x_mm / 1000:.6f} {y / 1000:.6f} {z / 1000:.6f})" for y in Y_MM for z in Z_MM)
     (case / "system" / SAMPLE_DICT).write_text(
         "FoamFile { version 2.0; format ascii; class dictionary; object sliceSample; }\n"
-        'type sets;\nlibs ("libsampling.so");\ninterpolationScheme cellPoint;\nsetFormat raw;\nfields (U);\n'
+        f'type sets;\nlibs ("libsampling.so");\ninterpolationScheme {scheme};\nsetFormat raw;\nfields (U);\n'
         f"sets\n(\n    slice\n    {{\n        type cloud;\n        axis xyz;\n        points\n        (\n{points}\n        );\n    }}\n);\n"
     )
 
 
-def run_postprocess(out: Path) -> None:
+def run_postprocess(out: Path, memory: str = "2g") -> None:
     """postProcess -func sliceSample on the latest time, in the pinned OpenFOAM image (no network)"""
     pins = dict(line.split("=", 1) for line in (ROOT / "cfd" / "pins.env").read_text().splitlines() if "=" in line)
     image = pins["FOAM_IMAGE"].strip('"') + "@" + pins["FOAM_DIGEST"].strip('"')
     command = f"source /cfd-stub/etc/bashrc; postProcess -case /work/case -func {SAMPLE_DICT} -latestTime"
     subprocess.run(  # noqa: S603 - fixed argument list: podman, the pinned image, repo paths
-        [shutil.which("podman") or "podman", "run", "--rm", "--network=none", "--memory=2g", "-v", f"{out}:/work", "-v",
+        [shutil.which("podman") or "podman", "run", "--rm", "--network=none", f"--memory={memory}", "-v", f"{out}:/work", "-v",
          f"{ROOT / 'cfd' / 'foam-stub'}:/cfd-stub:ro", image, "bash", "-c", command],
         check=True, capture_output=True, text=True,
     )  # fmt: skip
@@ -77,8 +78,10 @@ def ridge(speed: np.ndarray) -> dict[int, tuple[float, float]]:
 def main(out: Path, design: str, scenario: str) -> None:
     spec, _ = contact.load_design(design)
     x_mm = spec["exit"]["x_center"]
-    write_sample_dict(out / "case", x_mm)
-    run_postprocess(out)
+    write_sample_dict(
+        out / "case", x_mm, os.environ.get("JET_SLICE_SCHEME", "cellPoint")
+    )  # `cell` for a mesh too big for point interpolation
+    run_postprocess(out, os.environ.get("JET_SLICE_MEMORY", "2g"))
     report = {"cfd": ridge(read_speed(out))}
     try:
         report["lbm"] = ridge(lbm_speed(design, scenario, x_mm))

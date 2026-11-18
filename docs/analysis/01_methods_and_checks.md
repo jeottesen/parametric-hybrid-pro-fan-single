@@ -132,7 +132,19 @@ The table gives the ridge (the height of the fastest air above the tip) at four 
 | final residuals of p, k, omega | 4.6e-8, 3.8e-3, 1.7e-4 |
 | fastest air in the domain at iteration 1600 and 2000 | 9.94 m/s and 9.95 m/s |
 
-The velocity residuals reached about 3e-3 by iteration 500 and stayed there, so the run never met the 1e-3 stop criterion and ran to its limit, as the coarser runs did. The saved fields of iteration 1600 and 2000 show how much that matters: the cells faster than 5 m/s number 75,989 at iteration 1600 and 76,311 at 2000 (0.4 % more), and the largest speed is the same to 0.01 m/s, but the velocity of an individual cell still changes: the relative difference between the two fields (the root-mean-square change over the root-mean-square speed) is 6.2 % over the cells faster than half the peak and 10.5 % over all cells. So the extent and strength of the jet are steady and its detail jitters, which is what a steady solver gives for a slightly unsteady jet; it is a snapshot, not a converged mean. The jet path in the plane through the mouth centre was not extracted from this run: the mesh files were not part of the saved results, and the fields alone cannot be placed in space.
+The velocity residuals reached about 3e-3 by iteration 500 and stayed there, so the run never met the 1e-3 stop criterion and ran to its limit, as the coarser runs did. The saved fields of iteration 1600 and 2000 show how much that matters: the cells faster than 5 m/s number 75,989 at iteration 1600 and 76,311 at 2000 (0.4 % more), and the largest speed is the same to 0.01 m/s, but the velocity of an individual cell still changes: the relative difference between the two fields (the root-mean-square change over the root-mean-square speed) is 6.2 % over the cells faster than half the peak and 10.5 % over all cells. So the extent and strength of the jet are steady and its detail jitters, which is what a steady solver gives for a slightly unsteady jet; it is a snapshot, not a converged mean.
+
+**The jet in the plane through the mouth centre, three runs.** With the mesh files added, the speed was sampled in the plane through the centre of the mouth (the same plane as the table of the 0.8 mm run above) and the height above the nozzle tip of the fastest air was read at five stations along the jet (`cfd/jet_slice.py`; nearest-cell values, 0.4 mm sample spacing):
+
+| y (mm) | OpenFOAM 0.3 mm everywhere | OpenFOAM 0.6 mm, 0.3 mm round the jet | LBM 0.5 mm |
+| --- | --- | --- | --- |
+| 12 | z 2.0 mm, 8.31 m/s | z 2.4 mm, 8.19 m/s | z 2.8 mm, 10.45 m/s |
+| 8 | z 0.8 mm, 8.28 m/s | z 1.2 mm, 8.15 m/s | z 1.6 mm, 9.84 m/s |
+| 4 | z 0.8 mm, 7.30 m/s | z 0.8 mm, 7.07 m/s | z 0.4 mm, 7.60 m/s |
+| 0 | z -1.2 mm, 9.02 m/s | z -0.8 mm, 8.66 m/s | z 0.0 mm, 8.18 m/s |
+| -4 | z -2.4 mm, 8.07 m/s | z -2.4 mm, 7.91 m/s | z 0.4 mm, 7.19 m/s |
+
+The two OpenFOAM runs put the jet within 0.4 mm of each other at every station (one cell of the coarser mesh), so refining the mesh by a factor of two moves the path by about one cell and the speeds by 1 to 4 %: the jet path is resolved to within a cell. Against the lattice-Boltzmann run the finer OpenFOAM run agrees within 0.8 mm at the first three stations (y from 12 to 4 mm) and differs by 1.2 and 2.8 mm at the last two, next to the nozzle tip; the cause was not examined (the plane through the mouth centre does not pass the nozzle axis there, and the two methods model the bed cone and the nozzle differently, which are candidates). OpenFOAM's speeds are about 20 % lower than the lattice-Boltzmann speeds near the mouth, as before.
 
 ## 5. The stray solid blocks at 0.3 mm
 
