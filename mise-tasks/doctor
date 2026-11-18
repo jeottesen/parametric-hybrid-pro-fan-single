@@ -18,6 +18,12 @@ check() { # check <label> <test command> <fix command>
     printf "ok       %s\n" "$1"
     return
   fi
+  case $3 in "# "*) # a hint: nothing this task can do
+    printf "MISSING  %s: %s\n" "$1" "${3#\# }"
+    bad=1
+    return
+    ;;
+  esac
   if [ -n "$FIX" ]; then
     printf "fixing   %s: %s\n" "$1" "$3"
     if eval "$3"; then return; fi
@@ -29,6 +35,8 @@ check "pinned tools (.mise.toml)" '[ -z "$(mise ls --current --missing 2>/dev/nu
 check "python environments (.pixi: default, opt, docs)" 'for e in default opt docs; do [ -x .pixi/envs/$e/bin/python ] || exit 1; done' 'scripts/setup.sh'
 check "git hook (local CI)" '[ "$(git config core.hooksPath)" = .githooks ]' 'mise run hooks'
 check "podman" 'command -v podman' 'install podman (not done by this task)'
+# a remote podman (Podman Desktop, a podman machine) runs containers in another filesystem: a folder this shell sees may not exist there, and then every -v mount fails with "statfs ... no such file or directory"
+check "podman sees this folder (bind mounts of the workspace work)" 'img=$(podman images -q | head -n 1); [ -z "$img" ] || { . scripts/container-env; ws=$(workspace_dir); podman run --rm -v "$ws:$ws" --entrypoint true "$img"; }' '# the containers cannot see this folder. With Podman Desktop on Windows put the clone on a Windows drive and work from it in WSL (/mnt/d/...: the same path in both), or install podman inside this WSL distro and drop the podman-remote alias'
 check "OpenLB CPU image" 'podman image exists localhost/hybrid-fan-openlb' 'mise run cpu:image'
 check "OpenLB CPU solver binaries" 'for c in stock stock_fan stock_stl stock_crop; do [ -x openlb_case/$c/$c ] || exit 1; done' 'mise run cpu:build'
 check "Python image (mesh, CadQuery, tests)" 'podman image exists localhost/hybrid-fan-py' 'mise run py:image'
