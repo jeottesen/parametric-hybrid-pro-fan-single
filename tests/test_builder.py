@@ -68,7 +68,7 @@ class TestBuilder(unittest.TestCase):
         self.assertAlmostEqual(P["exit"]["y"], 14.7695, delta=0.01)
         self.assertAlmostEqual(
             self.b.clearance_to_block(P), 4.589, delta=0.01
-        )  # to the stand-in block at 270 degrees (4.642 to the real one: the box is 0.05 mm off)
+        )  # to the stand-in block at 270 degrees (8.030 to the GrabCAD block, whose long part sits further forward; 4.642 to the old stock block)
 
     def test_cache_isolation(self):
         P = params("v2_cmb_c20x")
@@ -239,7 +239,7 @@ class TestBuilder(unittest.TestCase):
         finally:
             shutil.rmtree(D, ignore_errors=True)
 
-    @local_input("data/hybrid_v2/*V6*.stl")  # compares the builder with the mesh check, both on the real block
+    @local_input("data/e3d_v6_grabcad.step")  # compares the builder with the mesh check, both on the real block
     def test_clearance_estimate_matches_the_mesh_measurement(self):
         from geom import paths as PA
 

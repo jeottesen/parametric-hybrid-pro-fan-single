@@ -8,6 +8,8 @@ import numpy as np
 import trimesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import v6_grabcad  # noqa: E402  (needs the path line above)
+
 HYB = dict(
     dir="data/hybrid_v2",
     fan_R=[[-1, 0, 0], [0, 0.42262, 0.90631], [0, 0.90631, -0.42262]],
@@ -21,6 +23,7 @@ PRO = dict(
     fan_t=[260.42645, -258.19427, 496.19574],
     x=(236, 340),
     y=(-298, -230),
+    hot_end_tip=(296.63, -258.36, 463.35),  # the Pro printhead holds its V6 32 mm toward -x of the Hybrid's
 )
 # fan moved so its three 3 mm ear holes meet the mount's matching holes (least squares over the three pairs, residual <= 0.5 mm); from the CAD hole axes, see NOTES.md
 SEAT = [-0.23, 3.9, -2.3]
@@ -71,15 +74,10 @@ DESIGNS = {
 }
 
 
-def turn_hot_end(mesh, degrees):
-    """a copy of `mesh` turned by `degrees` (counter-clockwise seen from above) about the vertical axis through the nozzle tip"""
-    turned = mesh.copy()
-    turned.apply_transform(trimesh.transformations.rotation_matrix(np.radians(degrees), [0.0, 0.0, 1.0], NOZZLE_TIP))
-    return turned
-
-
 def load_parts(d):
-    """the parts of design `d` in the assembly frame; the V6 hot end is turned by the design's `hot_end_degrees` (default 0: the files are as in the stock assembly)"""
+    """the parts of design `d` in the assembly frame. The V6 hot end and its heat sink fan duct come from the GrabCAD model (sim/v6_grabcad.py), not from the design's folder:
+    the heater block's long part points toward the design's `hot_end_degrees` (default 0 = +x, as in the stock files the project started with; counter-clockwise seen from above),
+    the nozzle tip is at the design's `hot_end_tip` (default NOZZLE_TIP) and the heat sink fan is to the right seen from the front"""
     out = {"v6": [], "fan": None, "body": [], "fan_fill": True}
     for f in sorted(glob.glob(d["dir"] + "/*.stl")):
         m = trimesh.load(f)
@@ -87,8 +85,8 @@ def load_parts(d):
         if n.startswith("fan_"):
             continue  # fan files in the alt assembly dirs are skipped; the fan comes from fan_model / the pose
         if "V6" in n or n.startswith("nozzle"):
-            out["v6"].append(turn_hot_end(m, d["hot_end_degrees"]) if d.get("hot_end_degrees") else m)
-        elif "4020fan" in n:
+            continue  # the hot end comes from the GrabCAD model, whatever files the folder holds
+        if "4020fan" in n:
             if (
                 d.get("fan_model") == "owner"
             ):  # the owner's hollow blower, same local frame as the file's fan block, placed with the design's fan pose
@@ -103,6 +101,7 @@ def load_parts(d):
             if ("Fan_Mount" in n or "shroud" in n) and d.get("mount_shift"):
                 m = m.copy().apply_translation(d["mount_shift"])
             out["body"].append((n, m))
+    out.update(v6_grabcad.placed(d.get("hot_end_degrees", 0.0), tip=d.get("hot_end_tip", NOZZLE_TIP)))
     if out["fan"] is None and d.get("fan_model") == "owner":
         R, t = fan_frame(d)
         o = trimesh.load("data/blower/owner_blower.stl")
@@ -173,6 +172,7 @@ for _k in range(0, 13):
         HYB,
         x=(264, 358),
         dir="data/alt/assembly3",
+        hot_end_degrees=HOT_END_DEGREES,  # the folder's own V6 files were stored already turned
         note="BB Dual shroud + owner's hollow blower, slid up %.1f mm along the slots (%.2f mm higher)"
         % (_s, _s * YLOC[2]),
         v6_shift=[0.0],

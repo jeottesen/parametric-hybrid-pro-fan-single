@@ -848,8 +848,8 @@ def _block_points():
     from designs import HOT_END_DEGREES
 
     f = os.path.join(
-        _PA.OUT, "_heater_block_points_%g.npy" % HOT_END_DEGREES
-    )  # the samples depend on how the hot end is turned
+        _PA.OUT, "_heater_block_points_grabcad_%g.npy" % HOT_END_DEGREES
+    )  # the samples depend on the hot end model (GrabCAD since 2026-11-18; the stock V6 files left the name without it) and on how it is turned
     if (
         "block_points" in _cache
     ):  # a test's stand-in block (tests/helpers.py pin_stand_in_hot_end): the real model is a third-party file
@@ -863,7 +863,7 @@ def _block_points():
     from designs import DESIGNS, load_parts
 
     parts = load_parts(dict(DESIGNS["stock_owner7_s0"]))["v6"]  # turned by HOT_END_DEGREES
-    hb = [m for m in parts if 3000 < abs(m.volume) < 3300][0]
+    hb = parts[1]  # the heater block (load_parts order: heat break, heater block, heat sink, nozzle)
     pts = trimesh.sample.sample_surface(hb, 60000, seed=0)[0] - NOZ
     os.makedirs(os.path.dirname(f), exist_ok=True)
     np.save(f, pts)

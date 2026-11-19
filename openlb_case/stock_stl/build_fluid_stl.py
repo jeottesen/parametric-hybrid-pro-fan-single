@@ -50,7 +50,11 @@ if os.environ.get(
         ("param_duct", dm)
     ]
     print("shroud replaced by", os.environ["DUCT_STL"])
-parts = [(n, m) for n, m in P["body"]] + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
+parts = (
+    [(n, m) for n, m in P["body"]]
+    + [("v6_%d" % i, m) for i, m in enumerate(P["v6"])]
+    + [("hot_end_fan_%d" % i, m) for i, m in enumerate(P.get("hot_end_fan", []))]
+)
 Rf, tf_ = fan_frame(D)
 if FAN == "solid":
     parts.append(("fan", P["fan"]))

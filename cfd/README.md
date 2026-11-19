@@ -5,7 +5,7 @@ Second solver for the jet (issue #21): a steady RANS model (k-omega SST) next to
 | step | command | what |
 | --- | --- | --- |
 | once | `mise run cfd:setup` | pulls the FreeCAD image (headless `FreeCADCmd`, FreeCAD 1.1) and the OpenFOAM image of https://github.com/kktse/cfdof-openfoam-docker (OpenFOAM v2512, cfMesh, gmsh), and fetches the CfdOF addon at the pinned commit |
-| case | `mise run cfd:case [out] [--cell-mm 0.8] [--cores 1]` | `build_case.py` in FreeCAD: the fl05 duct (STEP), the V6 hot end turned 270 degrees and the bed cone, the fluid domain around them, the CfdOF analysis (boundaries, k-omega SST, air), written as `jet.FCStd` plus the OpenFOAM `meshCase` and `case` folders |
+| case | `mise run cfd:case [out] [--cell-mm 0.8] [--cores 1]` | `build_case.py` in FreeCAD: the fl05 duct (STEP), the GrabCAD V6 hot end with its heat sink fan duct (block turned 270 degrees, `data/e3d_v6_grabcad.step`, `docs/HOT_END.md`) and the bed cone, the fluid domain around them, the CfdOF analysis (boundaries, k-omega SST, air), written as `jet.FCStd` plus the OpenFOAM `meshCase` and `case` folders |
 | solve | `mise run cfd:run [out] [--memory 20g] [--cpus 0,1,2,3]` | cfMesh and simpleFoam in the OpenFOAM image, no network |
 
 - **Open the case in FreeCAD:** `out/jet.FCStd` opens in FreeCAD 1.x with the CfdOF workbench (install it from the Addon Manager, or use `cfd/.freecad/Mod/CfdOF`). The analysis tree has the same boundaries, mesh and solver objects the script made; change them there and write the case from the GUI, then run it with `cfd:run`, or run the OpenFOAM image by hand: `Allmesh` in `meshCase`, `Allrun` in `case`.
