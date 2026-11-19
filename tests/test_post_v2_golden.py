@@ -109,7 +109,7 @@ class TestPostV2Golden(unittest.TestCase):
                     "--duct-mesh", work + "/duct_mesh.npz",
                     "--air-mesh", work + "/air_mesh.npz",
                     "--spec", work + "/spec.json",
-                    "--parts-dir", work + "/hot_end",
+                    "--hot-end-dir", work + "/hot_end",
                     "--nu", "3e-4", "--fan-model", "2", "--platform", "gpu", "--precision", "double", "--shift", "0,0.00000,0.00000",
                 ],
                 capture_output=True,
