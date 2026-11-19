@@ -1,7 +1,5 @@
-INVALID RESULT MASS_BALANCE: the duct carries 0.002 L/s, 0 % of the fan's 0.550 (needs >= 55 %): air is lost before the measuring stations
-INVALID RESULT MASS_BALANCE: duct flow differs by 66 % between the measuring stations (limit 5 %): a leak or a missing piece of duct between them
-res [cone]: band 3272 cells | mean speed 0.44 m/s | cooling power p0.5 0.658 p0.6 0.606 p0.8 0.514 | uniformity8 0.84 (cp0.6 0.89) | nozzle wash 0.29 m/s (0.67 x band) | Q 0.55 L/s @ 73 Pa
-duct flow 0.002 L/s (0 % of the fan flow; stations differ by 65.8 %)
-ring r=6: inward flow 0.01 L/s, 86 % of it below 2.5 mm | weakest 3 adjacent sectors: cp0.6 0.59 (0.98 x mean, sectors starting at 6 x 45 deg)
-hotend wash (nozzle+break+block+heat sink): 0.24 m/s, cp0.6 0.381, 0.54 x band | heat sink alone 0.16 m/s | jet at 6 mm: 89 % below 2.5 mm, flux height -4.1 mm
-sector speeds (+X, +X+Y, +Y, ... counter-clockwise from +X): 0.43 0.48 0.43 0.40 0.44 0.48 0.43 0.40
+res [cone]: band 3275 cells | mean speed 3.17 m/s | cooling power p0.5 1.775 p0.6 1.993 p0.8 2.513 | uniformity8 0.63 (cp0.6 0.76) | nozzle wash 0.36 m/s (0.11 x band) | Q 0.55 L/s @ 73 Pa
+duct flow 0.451 L/s (82 % of the fan flow; stations differ by 1.9 %)
+ring r=6: inward flow 0.78 L/s, 82 % of it below 2.5 mm | weakest 3 adjacent sectors: cp0.6 1.83 (0.92 x mean, sectors starting at 5 x 45 deg)
+hotend wash (nozzle+break+block+heat sink): 0.19 m/s, cp0.6 0.220, 0.06 x band | heat sink alone 0.00 m/s | jet at 6 mm: 87 % below 2.5 mm, flux height -1.6 mm
+sector speeds (+X, +X+Y, +Y, ... counter-clockwise from +X): 3.24 3.31 3.63 3.61 3.31 3.04 2.30 2.91

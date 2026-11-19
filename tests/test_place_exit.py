@@ -18,6 +18,7 @@ class TestPlaceExit(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("place_exit_under_test", os.path.join(ROOT, "duct/place_exit.py"))
         cls.module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.module)
+        pin_stand_in_hot_end(cls.module.base_v2_cq)
 
     def spec_with_place(self):
         """fl05 with its exit distance replaced by the request for the clearance it has now (so the answer must be its own distance back)"""

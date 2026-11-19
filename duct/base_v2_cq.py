@@ -850,6 +850,10 @@ def _block_points():
     f = os.path.join(
         _PA.OUT, "_heater_block_points_grabcad_%g.npy" % HOT_END_DEGREES
     )  # the samples depend on the hot end model (GrabCAD since 2026-11-18; the stock V6 files left the name without it) and on how it is turned
+    if (
+        "block_points" in _cache
+    ):  # a test's stand-in block (tests/helpers.py pin_stand_in_hot_end): the real model is a third-party file
+        return _cache["block_points"]
     os.makedirs(_PA.OUT, exist_ok=True)
     if os.path.exists(f):
         return np.load(f)

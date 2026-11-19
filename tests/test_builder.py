@@ -24,6 +24,9 @@ class TestBuilder(unittest.TestCase):
         from geom import spec as S
 
         cls.b, cls.pl, cls.I, cls.S, cls.SS = b, pl, I, S, SS
+        pin_stand_in_hot_end(
+            b
+        )  # the clearance numbers below are to the stand-in block, not to the real model (a third-party file)
 
     def vol(self, P):
         parts = self.b.build(P)
@@ -64,8 +67,8 @@ class TestBuilder(unittest.TestCase):
         self.assertAlmostEqual(self.b.wall_report(P)["min"], 1.214, delta=0.01)
         self.assertAlmostEqual(P["exit"]["y"], 14.7695, delta=0.01)
         self.assertAlmostEqual(
-            self.b.clearance_to_block(P), 8.030, delta=0.01
-        )  # GrabCAD hot end at 270 degrees (4.642 with the stock V6 files, 4.612 at 0 degrees)
+            self.b.clearance_to_block(P), 4.589, delta=0.01
+        )  # to the stand-in block at 270 degrees (8.030 to the GrabCAD block, whose long part sits further forward; 4.642 to the old stock block)
 
     def test_cache_isolation(self):
         P = params("v2_cmb_c20x")
@@ -236,9 +239,12 @@ class TestBuilder(unittest.TestCase):
         finally:
             shutil.rmtree(D, ignore_errors=True)
 
+    @local_input("data/e3d_v6_grabcad.step")  # compares the builder with the mesh check, both on the real block
     def test_clearance_estimate_matches_the_mesh_measurement(self):
         from geom import paths as PA
 
+        self.b._cache.pop("block_points")
+        self.addCleanup(pin_stand_in_hot_end, self.b)
         n = 0
         for name in ("v2_cmb_c20x", "v2_d0_flat", "v2_cmb_c15"):
             fj = os.path.join(PA.design_dir(name, create=False), "fit.json")
