@@ -106,4 +106,4 @@ The search space was one-sided in places. The mouth's centre could move from 4 m
 - Search steeper aims (at least 30 degrees) and squarer mouths (exponent up to 20), and weigh front coverage in the score.
 - Run the fold test at 60 stations instead of 12.
 
-The full analysis, with every run, table and method, is preserved at git tag `analysis-v0-full` (folder docs/analysis/).
+The full analysis, with every run, table and method, is preserved at git tag `v0-analysis-full` (folder docs/analysis/).

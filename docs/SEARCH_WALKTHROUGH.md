@@ -131,5 +131,5 @@ The later analysis found that the search's fold test is blind at 12 stations, th
 - `designs/split_duct_v0/DESIGN.md`: the requirements R1 to R6 and their status.
 - `designs/split_duct_v0/reports/GEOMETRY_SEARCH_V2.md` and `FULL_SEARCH_V1.md`: the results and the reasons for the objectives.
 - `designs/split_duct_v0/evidence/geometry_search_v2.db` and `full_search_v1.db`: the stored Optuna studies behind the pictures.
-- `duct/render_search.py`: draws the pictures from the two studies and the search space. It is run with `mise run render-search --docs`, which writes into `docs/images/search/`.
+- `figures/search.py`: draws the pictures from the stored study and the search space. It is run with `mise run figure --page search`, which writes into `docs/images/search/`.
 - `docs/GLOSSARY.md` and `docs/V0_FINDINGS.md`: the terms and the later findings.

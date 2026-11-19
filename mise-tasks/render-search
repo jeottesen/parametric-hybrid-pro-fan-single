@@ -1,8 +1,0 @@
-#!/bin/bash
-#MISE description="Pictures for docs/SEARCH_WALKTHROUGH.md: one trial, the search space, the constraints and objectives of the first full search"
-#USAGE flag "--out <dir>" help="folder for the pictures (inside the workspace)"
-#USAGE flag "--docs" help="write into docs/images/search (committed, used by docs/SEARCH_WALKTHROUGH.md)"
-#USAGE flag "--design <name>" default="v2_fs_t35_fl05_rect" help="reference design marked in the search space picture"
-#USAGE long_about "Seconds, no simulation. Reads the stored studies in designs/split_duct_v0/evidence and the search space in duct/search_space.py."
-# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
-exec scripts/py -I duct/render_search.py --design "$usage_design" ${usage_out:+--out "$usage_out"} ${usage_docs:+--docs}

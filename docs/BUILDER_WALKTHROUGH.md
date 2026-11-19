@@ -7,8 +7,7 @@ The page follows one design, the v0 duct (the best v0 duct, see the [glossary](G
 Every picture is made by one command and is exact: the command calls the same functions the builder calls.
 
 ```
-mise run render <design> --docs     # rewrites docs/images/builder/*.png (a few seconds, no simulation)
-mise run render <design>            # same pictures for any design, into the artifact root
+mise run figure --page builder      # rewrites docs/images/builder/*.png (a few seconds, no simulation)
 ```
 
 Words such as flange, spout, loft and station are defined, with pictures, in [GLOSSARY.md](GLOSSARY.md).
@@ -134,4 +133,4 @@ The section outline and path-layer code was split from long functions into the n
 - `tests/test_frames_golden.py`: frames, lift, floor cuts, stations and the solved exit position of several designs;
 - `tests/test_builder.py`: volumes, folds, floor cut and placement.
 
-`tests/test_render_design.py` checks that every picture on this page can still be drawn for both path modes. A change that is meant to move geometry regenerates the golden files with `UPDATE_GOLDEN=1`, and says why in its commit message.
+A change that is meant to move geometry regenerates the golden files with `UPDATE_GOLDEN=1`, and says why in its commit message. `mise run figure --check` guards the pictures on this page (each linked picture is present and tagged); picture code has no unit tests.

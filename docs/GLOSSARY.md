@@ -2,7 +2,7 @@
 
 This page defines the words the repository uses for the printer, the duct, the shape of the duct, the design files and the simulations. It runs in the order you meet the things: first the printer and the duct, then the shape words, then the parameters the builder reads, then the checks and simulations. A word in `code font` is a name that appears in a file or a parameter file.
 
-The pictures show the best v0 duct, `v2_fs_t35_fl05_rect`, and are regenerated from it under the same file names. `mise run render-glossary --docs` redraws them. [BUILDER_WALKTHROUGH.md](BUILDER_WALKTHROUGH.md) shows step by step how the builder turns a design into the duct.
+The pictures show the best v0 duct, `v2_fs_t35_fl05_rect`, and are regenerated from it under the same file names. `mise run figure --page glossary` redraws them. [BUILDER_WALKTHROUGH.md](BUILDER_WALKTHROUGH.md) shows step by step how the builder turns a design into the duct.
 
 ## Names used in this repository
 

@@ -127,7 +127,7 @@ def assert_built(P):
 MIN_INNER_MM, WALL_P1_MM, WALL_MIN_MM = 3.0, 0.8, 0.5  # as duct/check_v2.py (MIN_INNER; the 3D wall rule for bezier3d)
 
 
-MOUTH_AIM_TOLERANCE_DEG = 3.0  # the mouth plane may face this far (azimuth) from the aim: the frames lag the path's end tangent when the yaw-rate limit holds them back (#21, docs/analysis/04_turning_the_aim.md section 4 (tag analysis-v0-full))
+MOUTH_AIM_TOLERANCE_DEG = 3.0  # the mouth plane may face this far (azimuth) from the aim: the frames lag the path's end tangent when the yaw-rate limit holds them back (#21, docs/analysis/04_turning_the_aim.md section 4 (tag v0-analysis-full))
 
 
 def mouth_off_aim_deg(P):

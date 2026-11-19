@@ -1,4 +1,4 @@
-"""path_study.fold_rate: the fold test that does not depend on the station spacing (#21, docs/analysis/04_turning_the_aim.md section 7 (tag analysis-v0-full))."""
+"""path_study.fold_rate: the fold test that does not depend on the station spacing (#21, docs/analysis/04_turning_the_aim.md section 7 (tag v0-analysis-full))."""
 
 import os
 import sys

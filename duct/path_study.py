@@ -1,7 +1,6 @@
 """Study of the centre-line path of the duct and of which paths fold (issue #5): the definition of the path, every path the search space can draw, and how the ones whose loft folds differ from the ones that do not.
 
     python3 -I duct/path_study.py census <first seed> <count> <out.json>   draw designs (no repair), keep path parameters, curve points, bend radius and the exact fold verdict
-    mise run render-paths <census.json> [--docs]                            the pictures
 
 The path of a design is one cubic Bezier curve from the entry (a constant: the blower opening) to the exit, with four control points
     P0 = entry centre,  P1 = P0 + flow_in * lead_in,  P2 = P3 - aim * lead_out,  P3 = exit centre

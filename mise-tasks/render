@@ -1,8 +1,0 @@
-#!/bin/bash
-#MISE description="Pictures of one design, one per stage of the builder (path, frames, sections, stations, solid)"
-#USAGE arg "<name>" help="design name: duct/params/<name>.json"
-#USAGE flag "--out <dir>" help="folder for the pictures (default: <design dir>/renders/builder in the artifact root)"
-#USAGE flag "--docs" help="write into docs/images/builder (committed; the pictures of docs/BUILDER_WALKTHROUGH.md)"
-#USAGE long_about "A few seconds, no simulation and no CadQuery (the shells come from the direct mesher). The six stage pictures are explained in docs/BUILDER_WALKTHROUGH.md. Runs under scripts/py, so the output folder must be inside the workspace."
-# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
-exec scripts/py -I duct/render_design.py "$usage_name" ${usage_out:+--out "$usage_out"} ${usage_docs:+--docs}
