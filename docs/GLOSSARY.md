@@ -85,7 +85,7 @@ The picture shows one section: a slice across the duct, perpendicular to the pat
 
 The picture shows a loft, the surface drawn through a series of section outlines.
 
-- **station**: one value of `t` at which a section outline is actually drawn for the loft. The reference design has 13 stations; see the walkthrough for how they are placed. <!-- unclear: the walkthrough says 12 evenly spaced stations plus the flange stations; confirm the count of 13 for the reference design. -->
+- **station**: one value of `t` at which a section outline is actually drawn for the loft. The reference design has 13 stations; see the walkthrough for how they are placed.
 - **loft**: the surface through a series of station outlines. *Example: a loft is like a skin stretched over a stack of rings.*
 - **ruled loft**: a loft whose surface between two stations is made of straight strips of triangles that join matching points on the two outlines. The direct mesher builds this kind of loft. All outlines need the same number of points. A **smooth loft** (`smooth_loft`) uses curved patches instead and needs CadQuery, a CAD library.
 - **fold**: a loft that doubles back on itself where the section turns too quickly. Like a strip of paper folded over on itself, it is an invalid shape, and the checks reject it.

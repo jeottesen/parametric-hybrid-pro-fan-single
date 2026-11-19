@@ -46,7 +46,8 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `docs/GLOSSARY.md` | the words (flange, spout, loft, station, frames ...) with pictures: use these terms with the owner and define new ones there (`mise run render-glossary --docs` redraws the pictures) |
 | `docs/BUILDER_WALKTHROUGH.md` | how the builder turns a spec into a solid, one picture per stage (`mise run render <design> [--docs]` redraws them: `docs/images/builder/`); read it before editing `base_v2_cq.py` |
 | `docs/SEARCH_WALKTHROUGH.md` | how the design search works (one trial, the search space, the objectives and constraints, what the first full search found); `mise run render-search --docs` redraws its pictures (`docs/images/search/`) |
-| `docs/analysis/` | the analysis of the mouth, the path and the airflow, written for outside readers (start with its README) |
+| `docs/V0_FINDINGS.md` | what v0 achieved and what limits it (the full analysis is at tag `analysis-v0-full`) |
+| `docs/HISTORY.md` | how the project got to v0 |
 | `duct/params/<name>.json` | design specs (validated by `geom/spec.py`; parameter reference `designs/split_duct_v0/BASE_V2_PARAMS.md`) |
 | `<artifact root>/d/<design id>/` | everything of one design: meshes, checks, `sim/<scenario>_<fidelity>/` runs, `slice/` OrcaSlicer results (layout in `geom/paths.py`) |
 | `sim/` | metrics (`post_v2.py`, `duct_flow.py`), `blower.py` (measured spout, base cut plane, fan models: `FAN_MODEL` 2 is the default, results before 2026-11-10 are model 1 and need `FAN_MODEL=1` to be read) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
