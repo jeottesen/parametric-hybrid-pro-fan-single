@@ -20,9 +20,14 @@ NAME = "v2_fs_t35_fl05"
 GOLDEN = os.path.join(ROOT, "tests/golden/post_v2_fl05_cone12")
 FIXTURE = os.path.join(FIXTURES, "fl05_cone12_f2_gpu_t060")
 DX_MM = 0.5
-GAP_MM, BED_DROP_MM, CONE_SLOPE_DEG, CONE_TOP_R_MM = 0.3, 12.0, 45.0, 2.5
 PASSAGE_FLOW_L_S = 0.45  # of the fan's 0.55 in the fixture's fan_state.txt: above the share of the fan flow the duct must carry (invariants.MIN_DUCT_SHARE)
 PATH_SAMPLES = 300
+JET_DECAY_MM, JET_WIDTH_MM, JET_SPREAD = (
+    30.0,
+    2.0,
+    0.1,
+)  # the jet fades over 30 mm and is 2 mm wide at the exit, widening by 0.1 mm per mm
+DRAW_DECAY_MM = 3.0
 LATTICE_TO_M_S = 75.0  # the project's scale (sim/post_v2.py)
 CALIBRATION_ROUNDS = 10
 JET_LATTICE, DRAW_LATTICE = (
@@ -46,14 +51,6 @@ def write_duct_alone(path, outer, air):
 
     (outer_v, outer_f), (air_v, air_f) = outer, air
     np.savez(path, v=np.vstack([outer_v, air_v]), f=np.vstack([outer_f, air_f[:, ::-1] + len(outer_v)]))
-
-
-def box_meshes(folder):
-    """(vertices, faces) of each stand-in hot end box in `folder`"""
-    import trimesh
-
-    meshes = [trimesh.load(os.path.join(folder, name)) for name in sorted(os.listdir(folder))]
-    return [(m.vertices, m.faces) for m in meshes]
 
 
 def passage_path(design, passage, grid_low):
@@ -85,14 +82,14 @@ def write_grid(folder, design, outer, air, hot_end):
 
     with open(os.path.join(FIXTURE, "res.json")) as f:
         meta = json.load(f)
-    low, shape, tip = np.array(meta["origin"]), tuple(meta["shape"]), np.array(NOZZLE_TIP)
+    low, shape, tip, cone = np.array(meta["origin"]), tuple(meta["shape"]), np.array(NOZZLE_TIP), meta["scenario"]
     axes = [low[i] + (np.arange(shape[i]) + 0.5) * DX_MM for i in range(3)]
     x, y, z = np.meshgrid(*axes, indexing="ij")
     rho = np.hypot(x - tip[0], y - tip[1])
     cone_z = np.clip(
-        meta["scenario"]["top_z"] - (rho - CONE_TOP_R_MM) * math.tan(math.radians(CONE_SLOPE_DEG)),
+        cone["top_z"] - (rho - cone["top_r_mm"]) * math.tan(math.radians(cone["slope_deg"])),
         meta["bed_z"],
-        meta["scenario"]["top_z"],
+        cone["top_z"],
     )
 
     def occupied(mesh):
@@ -109,11 +106,18 @@ def write_grid(folder, design, outer, air, hot_end):
     offset = [axis - centre for axis, centre in zip((x, y, z), exit_centre, strict=True)]
     ahead = sum(o * n for o, n in zip(offset, exit_normal, strict=True))
     lateral2 = sum(o * o for o in offset) - ahead**2
-    jet = np.where(ahead > 0, JET_LATTICE * np.exp(-ahead / 30.0) * np.exp(-lateral2 / (2.0 + 0.1 * ahead) ** 2), 0.0)
-    draw = DRAW_LATTICE * np.exp(-(z - meta["bed_z"]) / 3.0) / (rho + 1.0)
+    jet = np.where(
+        ahead > 0,
+        JET_LATTICE * np.exp(-ahead / JET_DECAY_MM) * np.exp(-lateral2 / (JET_WIDTH_MM + JET_SPREAD * ahead) ** 2),
+        0.0,
+    )
+    draw = (
+        DRAW_LATTICE * np.exp(-np.maximum(z - meta["bed_z_flat"], 0.0) / DRAW_DECAY_MM) / (rho + 1.0)
+    )  # drawn in along the print-top level, where the first layer is
     ux = (jet * exit_normal[0] - draw * (x - tip[0])).astype(np.float32)
     uy = (jet * exit_normal[1] - draw * (y - tip[1])).astype(np.float32)
     uz = (jet * exit_normal[2]).astype(np.float32)
+    # (This uses the same measure as post_v2, on purpose: the field is what the golden pins, so a measure that went wrong would change the field and the golden would fail.)
     # diagonal cross-sections make the first guess a few tens of percent off: scale the speed along the path until the measuring stations of the mass balance (sim/duct_flow.py) agree
     import base_v2_cq as b
     import duct_flow as DF
@@ -129,7 +133,6 @@ def write_grid(folder, design, outer, air, hot_end):
     for field in (ux, uy, uz):
         field[solid] = 0.0
     np.savez(os.path.join(folder, "res_res.npz"), solid=solid, ux=ux, uy=uy, uz=uz)
-    meta["scenario"]["top_r_mm"] = CONE_TOP_R_MM
     with open(os.path.join(folder, "res.json"), "w") as f:
         json.dump(meta, f)
 
@@ -142,8 +145,10 @@ class TestPostV2Golden(unittest.TestCase):
             design = params(NAME)
             outer, air = duct_meshes(design)
             os.mkdir(os.path.join(work, "hot_end"))
-            write_stand_in_hot_end(os.path.join(work, "hot_end"))
-            write_grid(work, design, outer, air, box_meshes(work + "/hot_end"))
+            hot_end = turned_stand_in_hot_end()
+            for index, mesh in enumerate(hot_end):  # file names sort in the order post_v2 expects
+                mesh.export(os.path.join(work, "hot_end", "V6_%d.stl" % index))
+            write_grid(work, design, outer, air, [(m.vertices, m.faces) for m in hot_end])
             write_duct_alone(os.path.join(work, "duct_mesh.npz"), outer, air)
             import numpy as np
 

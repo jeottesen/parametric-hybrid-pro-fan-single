@@ -850,6 +850,10 @@ def _block_points():
     f = os.path.join(
         _PA.OUT, "_heater_block_points_%g.npy" % HOT_END_DEGREES
     )  # the samples depend on how the hot end is turned
+    if (
+        "block_points" in _cache
+    ):  # a test's stand-in block (tests/helpers.py pin_stand_in_hot_end): the real model is a third-party file
+        return _cache["block_points"]
     os.makedirs(_PA.OUT, exist_ok=True)
     if os.path.exists(f):
         return np.load(f)

@@ -16,6 +16,7 @@ surface profile from the nozzle axis (flat: s = horizontal radius). SURFACE BAND
 Speeds in m/s with the project's 75 m/s per lattice unit scale (relative numbers; the bed/cone no-slip layer lowers the lowest cells, so compare designs, not absolutes)."""
 
 import argparse
+import glob
 import json
 import math
 import os
@@ -153,7 +154,13 @@ import trimesh
 from designs import DESIGNS, load_parts
 
 if a.hot_end_dir:
-    P = {"v6": [trimesh.load(os.path.join(a.hot_end_dir, n)) for n in sorted(os.listdir(a.hot_end_dir))]}
+    hot_end_files = sorted(glob.glob(os.path.join(a.hot_end_dir, "*.stl")))
+    if len(hot_end_files) != 4:
+        sys.exit(
+            "--hot-end-dir %s must hold exactly four STL files (heat break, heater block, heat sink, nozzle, in that name order), found %d"
+            % (a.hot_end_dir, len(hot_end_files))
+        )
+    P = {"v6": [trimesh.load(f) for f in hot_end_files]}
 else:
     P = load_parts(dict(DESIGNS[a.design]))
 surf = {i: trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in (0, 1, 2, 3)}

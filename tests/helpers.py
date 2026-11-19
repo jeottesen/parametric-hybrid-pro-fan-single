@@ -51,7 +51,8 @@ def local_input(pattern):
     """skip unless a file matching `pattern` (relative to the repository) is there. For the third-party model files that are not in the repository (data/NOTES.md, .gitignore): they stay in the owner's working folders, so a fresh clone or worktree has none"""
     return unittest.skipUnless(
         glob.glob(os.path.join(ROOT, pattern)),
-        "third-party file %s is not in the repository (data/NOTES.md); it is a local input" % pattern,
+        "third-party file %s is not in the repository (data/NOTES.md); it is a local input"
+        % pattern,  # tests/run_all.sh greps for "third-party file" to list these as warnings
     )
 
 
@@ -63,23 +64,56 @@ def pin_mount_bed(builder):
     builder._cache["bed_s"] = MOUNT_BED_S_MM
 
 
-def write_stand_in_hot_end(folder):
-    """four boxes where the V6 parts sit (heat break, heater block, heat sink, nozzle, in the file order the code relies on: sim/designs.py load_parts) in `folder`. For tests that need hot-end-like solids but not the real model, which is a third-party file that is not in the repository"""
+# The stock V6 hot end as the stock files had it (heat break, heater block, heat sink, nozzle; the order the code relies on), in the assembly frame: (lowest corner, highest corner) in mm, from the bounds
+# in the manifest of the purged files (data/hybrid_v2/manifest.json, 2026-11-07). The heater block has a bore through it, which brings its volume (3000 to 3300 mm3) where the code looks for the block.
+STOCK_HOT_END_BOUNDS_MM = (
+    ("V6_0_heat_break.stl", (322.48, -262.11, 470.95), (329.38, -255.22, 493.05)),
+    ("V6_1_heater_block.stl", (317.93, -266.67, 464.45), (340.93, -250.67, 475.95)),
+    ("V6_2_heat_sink.stl", (315.03, -269.66, 477.65), (337.31, -247.37, 520.35)),
+    ("V6_3_nozzle.stl", (322.38, -262.70, 458.45), (329.38, -254.61, 470.95)),
+)
+HEATER_BLOCK_BORE_MM = 11.0
+
+
+def stand_in_hot_end_meshes():
+    """the four stand-in boxes in the stock pose, as meshes"""
     import numpy as np
     import trimesh
-    from designs import NOZZLE_TIP
 
-    tip = np.array(NOZZLE_TIP)
-    boxes = (  # name, size (x, y, z), centre above the tip (mm)
-        ("V6_0_heat_break.stl", (6, 6, 12), (0, 0, 14)),
-        ("V6_1_heater_block.stl", (16, 23, 11.5), (0, -3.5, 9.75)),
-        ("V6_2_heat_sink.stl", (22, 22, 26), (0, 0, 32)),
-        ("V6_3_nozzle.stl", (3, 3, 4), (0, 0, 2)),
-    )
-    for name, size, centre in boxes:
-        box = trimesh.creation.box(extents=size)
-        box.apply_translation(tip + np.array(centre))
-        box.export(os.path.join(folder, name))
+    meshes = []
+    for _name, low, high in STOCK_HOT_END_BOUNDS_MM:
+        low, high = np.array(low), np.array(high)
+        box = trimesh.creation.box(extents=high - low).apply_translation((low + high) / 2)
+        meshes.append(box)
+    bore = trimesh.creation.cylinder(radius=HEATER_BLOCK_BORE_MM / 2, height=40.0)
+    bore.apply_translation(meshes[1].centroid)
+    meshes[1] = meshes[1].difference(bore, engine="manifold")
+    return meshes
+
+
+def write_stand_in_hot_end(folder):
+    """the four stand-in boxes in `folder` as the stock V6 files had them (not turned): a third-party model is not in the repository, and most tests only need solids where the hot end is"""
+    for (name, _low, _high), mesh in zip(STOCK_HOT_END_BOUNDS_MM, stand_in_hot_end_meshes(), strict=True):
+        mesh.export(os.path.join(folder, name))
+
+
+def turned_stand_in_hot_end():
+    """the stand-in hot end as the duct assembly has it: through `load_parts`, which turns it by the design's `hot_end_degrees`"""
+    import tempfile
+
+    from designs import DESIGNS, load_parts
+
+    with tempfile.TemporaryDirectory() as folder:
+        write_stand_in_hot_end(folder)
+        return load_parts(dict(DESIGNS["stock_owner7_s0"], dir=folder))["v6"]
+
+
+def pin_stand_in_hot_end(builder):
+    """give the builder the surface samples of the stand-in heater block instead of those of the real one (it reads the model, a third-party file that is not in the repository, once and caches them)"""
+    import trimesh
+
+    block = turned_stand_in_hot_end()[1]
+    builder._cache["block_points"] = trimesh.sample.sample_surface(block, 60000, seed=0)[0] - builder.NOZ
 
 
 def params(name):
