@@ -15,16 +15,17 @@ def _heater_block(design: str):
     return load_parts(dict(DESIGNS[design]))["v6"][HEATER_BLOCK]
 
 
-@unittest.skipUnless(
-    os.path.exists("data/e3d_v6_grabcad.step") and have("cadquery"), "the GrabCAD STEP file or CadQuery is missing"
-)
-class TestHotEnd(unittest.TestCase):
+class TestHotEndSetting(unittest.TestCase):
     def test_the_constant_is_270_degrees(self):
         self.assertEqual(HOT_END_DEGREES, 270.0)
 
     def test_the_duct_assembly_has_the_hot_end_turned(self):
         self.assertEqual(DESIGNS["stock_owner7_s0"]["hot_end_degrees"], HOT_END_DEGREES)
 
+
+@need("cadquery")
+@local_input("data/e3d_v6_grabcad.step")  # the real model's pose is what these check
+class TestHotEnd(unittest.TestCase):
     def test_the_long_part_of_the_block_points_away_from_the_blower(self):
         """in the nozzle frame the blower is on the +y side: the block reaches 15.5 mm toward -y and only 4.5 mm toward +y"""
         low, high = _heater_block("stock_owner7_s0").bounds - NOZZLE_TIP

@@ -256,8 +256,8 @@ class TestBuilder(unittest.TestCase):
         if n == 0:
             self.skipTest("no design has been through the fit stage yet (run tests/test_pipeline.py first)")
 
-    @local_input("data/alt/split/base_stock.stl")
     def test_gusset_profile_is_a_support_free_ramp(self):
+        pin_mount_bed(self.b)
 
         P = params("v2_c20x_g50")
         ts, low, uh = self.b.gusset_profile(P)

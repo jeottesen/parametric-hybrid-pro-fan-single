@@ -5,14 +5,18 @@ LBM=scripts/py
 HERO=scripts/py
 OPT=.pixi/envs/opt/bin/python
 fail=0
+needs_files=() # one line per file: how many of its tests were skipped for want of a third-party file (a warning, not a failure)
 run() {
   local label=$1 py=$2 file=$3
   printf "%-22s " "$label"
   if [ "$py" = scripts/py ]; then pre="env PY_MEM=3000m PY_TIME=900 PY_CPUS=0,1 PY_THREADS=2"; else pre="env OMP_NUM_THREADS=2 timeout 900"; fi
-  out=$($pre $py -I ${COV:+-m coverage run --rcfile=.coveragerc} $file 2>&1)
+  out=$($pre $py -I ${COV:+-m coverage run --rcfile=.coveragerc} $file -v 2>&1)
   rc=$?
   echo "$out" | grep -E "^(Ran|OK|FAILED)" | tr '\n' ' '
   echo
+  local skipped
+  skipped=$(echo "$out" | grep -c "skipped 'third-party file") || true
+  [ "$skipped" -eq 0 ] || needs_files+=("$label: $skipped skipped, $(echo "$out" | grep -o "third-party file [^ ]*" | sort -u | tr '\n' ' ')")
   if [ $rc -ne 0 ]; then
     fail=1
     echo "$out" | grep -E "^(FAIL|ERROR)|Error|assert" | head -8
@@ -49,6 +53,11 @@ run "fold bound and repair" $HERO tests/test_foldbound.py
 run "stage pictures" $HERO tests/test_render_design.py
 run "search driver" $OPT tests/test_search.py
 [ "${1:-}" != "--fast" ] && run "pipeline (geometry)" $LBM tests/test_pipeline.py
+if [ ${#needs_files[@]} -gt 0 ]; then
+  echo
+  echo "== WARNING: tests that need third-party files that are not in the repository (data/NOTES.md); they run where the files are =="
+  printf '%s\n' "${needs_files[@]}"
+fi
 [ $fail -eq 0 ] && echo "ALL TESTS PASSED" || {
   echo "SOME TESTS FAILED"
   exit 1

@@ -21,9 +21,8 @@ def _same_direction(test, found, wanted):
     test.assertAlmostEqual((found - wanted + 180.0) % 360.0 - 180.0, 0.0, delta=1.0)
 
 
-@unittest.skipUnless(
-    os.path.exists("data/e3d_v6_grabcad.step") and have("cadquery"), "the owner's STEP file or CadQuery is missing"
-)
+@need("cadquery")
+@local_input("data/e3d_v6_grabcad.step")
 class TestV6Grabcad(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
