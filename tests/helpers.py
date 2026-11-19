@@ -98,11 +98,15 @@ def write_stand_in_hot_end(folder):
 
 
 def turned_stand_in_hot_end():
-    """the stand-in hot end turned as the duct assembly turns the real one (the `hot_end_degrees` of the stock duct design; sim/designs.py)"""
-    from designs import DESIGNS, turn_hot_end
+    """the stand-in hot end turned about the vertical line through the nozzle tip by the `hot_end_degrees` of the stock duct design (sim/designs.py), counter-clockwise seen from above: the pose the duct assembly gives the real one"""
+    import numpy as np
+    import trimesh
+    from designs import DESIGNS, NOZZLE_TIP
 
-    degrees = DESIGNS["stock_owner7_s0"]["hot_end_degrees"]
-    return [turn_hot_end(mesh, degrees) for mesh in stand_in_hot_end_meshes()]
+    turn = trimesh.transformations.rotation_matrix(
+        np.radians(DESIGNS["stock_owner7_s0"]["hot_end_degrees"]), [0.0, 0.0, 1.0], NOZZLE_TIP
+    )
+    return [mesh.apply_transform(turn) for mesh in stand_in_hot_end_meshes()]
 
 
 def pin_stand_in_hot_end(builder):
