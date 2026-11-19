@@ -29,6 +29,7 @@ class TestPrintFrame(unittest.TestCase):
         pts = self.np.array([[1.0, 2.0, 3.0], [-20.0, 5.5, 18.0]])
         self.np.testing.assert_allclose(self.PF.to_fan(self.PF.from_fan(pts)), pts, atol=1e-12)
 
+    @local_input("data/alt/split/base_stock.stl")
     def test_the_mount_mesh_spans_the_print_frame_box(self):
         """the mount piece starts at across 0 (Face1), along 0 (its back) and height 0 (Face8, the bed) and ends at the split plane"""
         import base_v2_cq as b
