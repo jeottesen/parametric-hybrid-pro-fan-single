@@ -53,7 +53,26 @@ class TestRenderDesign(unittest.TestCase):
 
 @need("numpy", "matplotlib", "scipy", "triangle", "trimesh")
 class TestRenderGlossary(unittest.TestCase):
-    """the glossary pictures (duct/render_glossary.py) can be drawn for the reference design"""
+    """the glossary pictures (duct/render_glossary.py) can be drawn for the reference design. The hot end, the fan and the mount base are boxes: the pictures are checked for being drawn, and the real models are third-party files that are not in the repository"""
+
+    @staticmethod
+    def use_stand_in_printhead(module, folder):
+        """the hot end (as the assembly turns it), the blower and the mount base as boxes where the real ones are (bounds in the nozzle frame, mm)"""
+        import numpy as np
+        import trimesh
+        from designs import NOZZLE_TIP
+
+        tip = np.array(NOZZLE_TIP)
+
+        def box(low, high):
+            low, high = tip + low, tip + high
+            return trimesh.creation.box(extents=high - low).apply_translation((low + high) / 2)
+
+        stand_in = {"v6": turned_stand_in_hot_end(), "fan": box((-44, 40, 14), (-4, 60, 59))}
+        module.load_parts = lambda _design: stand_in
+        mount = os.path.join(folder, "mount_base.stl")
+        box((-50, 35, 11), (-1, 63, 63)).export(mount)
+        module.BASE_STL = mount
 
     def test_pictures_are_written(self):
         spec = importlib.util.spec_from_file_location(
@@ -63,6 +82,7 @@ class TestRenderGlossary(unittest.TestCase):
         spec.loader.exec_module(module)
         out = shared_tmpdir()
         try:
+            self.use_stand_in_printhead(module, out)
             design = module.builder.resolve_placement(params("v2_fs_t35_fl05"), cache=False)
             names = [p.name for p in module.render_all(design, module.Path(out))]
             self.assertEqual(names, ["g1_assembly.png", "g2_duct_parts.png", "g3_section.png", "g4_loft.png"])

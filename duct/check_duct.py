@@ -46,6 +46,7 @@ items = (
     + [("base", base)]
     + [(n, m) for n, m in P["body"] if "shroud" not in n.lower()]
     + ([("fan_housing", P["fan"])] if P.get("fan") is not None else [])
+    + [("hot_end_fan_%d" % i, m) for i, m in enumerate(P.get("hot_end_fan", []))]
 )  # the blower was named in the docstring but not in this list: a duct pushed 1.3 mm into its spout passed (external review 2026-11-10)
 sys.path.insert(0, HERE)
 from geom import limits as LIM
@@ -69,9 +70,7 @@ print("duct z min %.2f (tip 458.45, bed 458.15)" % d.bounds[0][2])
 # clearance to the hot parts (hard limit: never closer than 3 mm to the heater block; the BigBox Pro stock bracket is 0.9 mm, the stock Hybrid duct 4.5 mm)
 from scipy.spatial import cKDTree
 
-hb = [m for m in P["v6"] if 3000 < abs(m.volume) < 3300]
-hb = hb[0] if hb else P["v6"][0]
-nz = min(P["v6"], key=lambda m: abs(m.volume))
+_, hb, _, nz = P["v6"]  # heat break, heater block, heat sink, nozzle (load_parts order)
 S = lambda m, n: trimesh.sample.sample_surface(m, n, seed=0)[
     0
 ]  # seeded: the same design gives the same clearance every run (it varied by about 0.02 mm)

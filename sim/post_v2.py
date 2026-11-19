@@ -16,6 +16,7 @@ surface profile from the nozzle axis (flat: s = horizontal radius). SURFACE BAND
 Speeds in m/s with the project's 75 m/s per lattice unit scale (relative numbers; the bed/cone no-slip layer lowers the lowest cells, so compare designs, not absolutes)."""
 
 import argparse
+import glob
 import json
 import math
 import os
@@ -54,6 +55,10 @@ ap.add_argument(
     help="<design dir>/parts/air_mesh.npz with --spec <design dir>/spec.json: flow through the duct passage at stations along the path (sim/duct_flow.py) and the mass-balance check against the fan flow",
 )
 ap.add_argument("--spec")
+ap.add_argument(
+    "--hot-end-dir",
+    help="folder of the four hot end STL files (heat break, heater block, heat sink, nozzle, in that file order) instead of the design's own hot end (tests use stand-ins: the real model is a third-party file that is not in the repository)",
+)
 ap.add_argument(
     "--inlet-dx", type=float, help="cropped run: grid spacing of the full run that gave the inlet profile (recorded)"
 )
@@ -148,7 +153,16 @@ import trimesh
 
 from designs import DESIGNS, load_parts
 
-P = load_parts(dict(DESIGNS[a.design]))
+if a.hot_end_dir:
+    hot_end_files = sorted(glob.glob(os.path.join(a.hot_end_dir, "*.stl")))
+    if len(hot_end_files) != 4:
+        sys.exit(
+            "--hot-end-dir %s must hold exactly four STL files (heat break, heater block, heat sink, nozzle, in that name order), found %d"
+            % (a.hot_end_dir, len(hot_end_files))
+        )
+    P = {"v6": [trimesh.load(f) for f in hot_end_files]}
+else:
+    P = load_parts(dict(DESIGNS[a.design]))
 surf = {i: trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in (0, 1, 2, 3)}
 pts = np.vstack([surf[i] for i in WASH_PARTS])
 if a.shell_zmax is not None:
