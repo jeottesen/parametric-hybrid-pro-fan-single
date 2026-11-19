@@ -37,7 +37,7 @@ The hard limit "passage overhang under 30 degrees at most 150 mm2" cannot be met
 | option | what it does | admits | note |
 |---|---|---|---|
 | A. constraint at 320 mm2 | keeps a hard cap, drops the target | c20x (306), c15, a10t and 136 of the 138 built designs (the two above 320 are 350+) | simplest; says nothing about printing quality beyond the cap |
-| B. passage30 becomes the 3rd objective (replacing outside overhang, which is removable support) with a cap at 350 | the front shows the trade between airflow and passage overhang | 136 of 138 built designs (the same two are above 350: max 381) | recommended: no number has to be guessed, the printed coupon can pick the point later |
+| B. passage30 becomes the 3rd objective (replacing outside overhang, which is removable support) with a cap at 350 | the front shows the trade between airflow and passage overhang | 136 of 138 built designs (the same two are above 350: max 381) | recommended: no number has to be guessed, the front can pick the point later |
 | C. constraint at 250 mm2 | admits 78 of 138 | **excludes** c15 (269), a10t (280), c20x (306): it would reject the designs that CFD likes | not recommended |
 Recommendation: B (objectives: net score, uniformity8, passage30; cap 350; outside overhang and duct volume reported).
 

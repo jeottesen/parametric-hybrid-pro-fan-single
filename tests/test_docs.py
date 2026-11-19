@@ -50,7 +50,7 @@ class TestDocs(unittest.TestCase):
     def test_supersedes_must_be_mirrored_and_current_cannot_be_superseded(self):
         self.edit("AIM_BATCH", "superseded_by: REFOLD_BATCH", "superseded_by: ")
         self.assertTrue(any("does not say superseded_by" in x for x in DI.verify()))
-        self.edit("SLICER_PROFILE", "superseded_by: \n", "superseded_by: REFOLD_BATCH\n")
+        self.edit("OVERHANG_CHECK", "superseded_by: \n", "superseded_by: REFOLD_BATCH\n")
         self.assertTrue(any("current but superseded" in x for x in DI.verify()))
 
     def test_missing_image_is_caught(self):

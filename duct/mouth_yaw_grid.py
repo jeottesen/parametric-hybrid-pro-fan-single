@@ -3,7 +3,7 @@
     python -I duct/mouth_yaw_grid.py <design> <out.csv>    one row per (aim azimuth, yaw-rate limit, shrink start/exponent, lead-in, lead-out)
 
 For each cell: the angle between the mouth plane's azimuth and the path's end tangent (`err`, degrees: 0 means the mouth faces the aim) and the fold verdict of
-`mouth_study.classify_cell`. A cell counts when the verdict is ok and |err| <= 2 degrees. Docs: docs/MOUTH_ANALYSIS.md, section 12."""
+`mouth_study.classify_cell`. A cell counts when the verdict is ok and |err| <= 2 degrees. Docs: docs/analysis/04_turning_the_aim.md section 4 (tag analysis-v0-full)."""
 
 import csv
 import itertools

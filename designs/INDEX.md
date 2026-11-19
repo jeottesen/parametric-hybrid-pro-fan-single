@@ -7,7 +7,6 @@ status: **current** = describes the code and results as they are | **reference**
 | report | status | date | scope | designs | superseded by |
 |---|---|---|---|---|---|
 | [OVERHANG_CHECK](split_duct_v0/reports/OVERHANG_CHECK.md) | current | 2026-11-06 | overhang check in the print frame and the support-angle convention | d0, d1, d2, d3 +1 |  |
-| [SLICER_PROFILE](split_duct_v0/reports/SLICER_PROFILE.md) | current | 2026-11-06 | Orca slicer profile and support results |  |  |
 | [DESIGN_REVIEW_opus](split_duct_v0/reports/DESIGN_REVIEW_opus.md) | current | 2026-11-08 | architecture and code review before the split duct, with a status table of its recommendations |  |  |
 | [FIDELITY_CHECK](split_duct_v0/reports/FIDELITY_CHECK.md) | current | 2026-11-08 | 0.036 s screening vs 0.06 s settled: same ranking | v2_d0_b3d_c36, v2_aim_a10t, v2_cmb_c15, v2_cmb_c20x |  |
 | [FLANGE_AUDIT](split_duct_v0/reports/FLANGE_AUDIT.md) | current | 2026-11-08 | flange slab vs ears vs 45 degree gusset: what was measured | v2_cmb_c20x, v2_c20x_ears, v2_c20x_g45 |  |
@@ -23,4 +22,4 @@ status: **current** = describes the code and results as they are | **reference**
 | [AIM_BATCH](split_duct_v0/reports/AIM_BATCH.md) | erratum | 2026-11-07 | aim test batch (tilted, thinner mouth) on folded geometry | v2_aim_a10, v2_aim_a10t, v2_aim_a20 | REFOLD_BATCH |
 | [COMBINED_BATCH](split_duct_v0/reports/COMBINED_BATCH.md) | erratum | 2026-11-07 | combined aim and thin mouth batch on folded geometry | v2_cmb_c15, v2_cmb_c20, v2_cmb_c20x | REFOLD_BATCH |
 
-Other documents: `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameters, checks, hard limits, search space), `split_duct_v0/PARENT_SUMMARY.md` and `single_exit_v1/` (frozen first family), `../archive/ARCHIVE.md` (earlier phases).
+Other documents: `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameters, checks, hard limits, search space), `docs/HISTORY.md` (the story of the parent single-exit duct; its old summary is at tag `analysis-v0-full`) and `single_exit_v1/` (frozen first family), `../archive/ARCHIVE.md` (earlier phases).
