@@ -24,7 +24,7 @@ class TestHotEnd(unittest.TestCase):
         self.assertEqual(DESIGNS["stock_owner7_s0"]["hot_end_degrees"], HOT_END_DEGREES)
 
     def test_the_long_part_of_the_block_points_away_from_the_blower_in_the_assembly(self):
-        """the stock files have the block's long part along x; the assembly turns it to 270 degrees through load_parts, so in the nozzle frame (the blower on the +y side) it reaches 15 mm toward -y and 8 mm toward +y: a turn the wrong way round or by another angle fails here without the real model"""
+        """the stock files have the block's long part along x; the assembly turns it by the design's `hot_end_degrees` (270), so in the nozzle frame (the blower on the +y side) it reaches 15 mm toward -y and 8 mm toward +y: a turn the wrong way round or by another angle fails here without the real model"""
         low, high = turned_stand_in_hot_end()[1].bounds - NOZZLE_TIP
         self.assertAlmostEqual(low[1], -15.05, delta=0.1)
         self.assertAlmostEqual(high[1], 7.95, delta=0.1)

@@ -98,14 +98,11 @@ def write_stand_in_hot_end(folder):
 
 
 def turned_stand_in_hot_end():
-    """the stand-in hot end as the duct assembly has it: through `load_parts`, which turns it by the design's `hot_end_degrees`"""
-    import tempfile
+    """the stand-in hot end turned as the duct assembly turns the real one (the `hot_end_degrees` of the stock duct design; sim/designs.py)"""
+    from designs import DESIGNS, turn_hot_end
 
-    from designs import DESIGNS, load_parts
-
-    with tempfile.TemporaryDirectory() as folder:
-        write_stand_in_hot_end(folder)
-        return load_parts(dict(DESIGNS["stock_owner7_s0"], dir=folder))["v6"]
+    degrees = DESIGNS["stock_owner7_s0"]["hot_end_degrees"]
+    return [turn_hot_end(mesh, degrees) for mesh in stand_in_hot_end_meshes()]
 
 
 def pin_stand_in_hot_end(builder):
