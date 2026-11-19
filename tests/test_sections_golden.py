@@ -44,6 +44,7 @@ def outlines(builder, name):
 
 
 @need("cadquery", "shapely", "numpy")
+@local_input("data/alt/split/base_stock.stl")
 class TestSectionsGolden(unittest.TestCase):
     def test_outlines_unchanged(self):
         import base_v2_cq as b

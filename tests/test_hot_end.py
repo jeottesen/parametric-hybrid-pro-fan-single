@@ -16,6 +16,7 @@ def _heater_block(design: str):
     return next(m for m in parts if HEATER_BLOCK_VOLUME_MM3[0] < abs(m.volume) < HEATER_BLOCK_VOLUME_MM3[1])
 
 
+@local_input("data/hybrid_v2/*V6*.stl")
 class TestHotEnd(unittest.TestCase):
     def test_the_constant_is_270_degrees(self):
         self.assertEqual(HOT_END_DEGREES, 270.0)

@@ -55,6 +55,7 @@ class TestRenderDesign(unittest.TestCase):
 class TestRenderGlossary(unittest.TestCase):
     """the glossary pictures (duct/render_glossary.py) can be drawn for the reference design"""
 
+    @local_input("data/hybrid_v2/*V6*.stl")
     def test_pictures_are_written(self):
         spec = importlib.util.spec_from_file_location(
             "render_glossary_under_test", os.path.join(ROOT, "duct/render_glossary.py")

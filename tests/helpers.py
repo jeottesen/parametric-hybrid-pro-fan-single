@@ -2,6 +2,7 @@
 Run one file:  <venv python> -I tests/test_x.py   (the -I means the repo root is added here, not by the shell)."""
 
 import functools
+import glob
 import importlib.util
 import json
 import os
@@ -44,6 +45,14 @@ def need(*mods):
 
 def artifact(path):
     return unittest.skipUnless(os.path.exists(os.path.join(ROOT, path)), "artifact %s not built" % path)
+
+
+def local_input(pattern):
+    """skip unless a file matching `pattern` (relative to the repository) is there. For the third-party model files that are not in the repository (data/NOTES.md, .gitignore): they stay in the owner's working folders, so a fresh clone or worktree has none"""
+    return unittest.skipUnless(
+        glob.glob(os.path.join(ROOT, pattern)),
+        "third-party file %s is not in the repository (data/NOTES.md); it is a local input" % pattern,
+    )
 
 
 def params(name):
