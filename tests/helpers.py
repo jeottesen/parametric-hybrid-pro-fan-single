@@ -55,6 +55,33 @@ def local_input(pattern):
     )
 
 
+MOUNT_BED_S_MM = 394.2727503699596  # lowest print coordinate of the Hybrid fan mount's fixed base (data/alt/split/base_stock.stl), measured 2026-11-19
+
+
+def pin_mount_bed(builder):
+    """give the builder the bed height of the mount base without loading the mount (a third-party file that is not in the repository): the gusset only needs this one number"""
+    builder._cache["bed_s"] = MOUNT_BED_S_MM
+
+
+def write_stand_in_hot_end(folder):
+    """four boxes where the V6 parts sit (heat break, heater block, heat sink, nozzle, in the file order the code relies on: sim/designs.py load_parts) in `folder`. For tests that need hot-end-like solids but not the real model, which is a third-party file that is not in the repository"""
+    import numpy as np
+    import trimesh
+    from designs import NOZZLE_TIP
+
+    tip = np.array(NOZZLE_TIP)
+    boxes = (  # name, size (x, y, z), centre above the tip (mm)
+        ("V6_0_heat_break.stl", (6, 6, 12), (0, 0, 14)),
+        ("V6_1_heater_block.stl", (16, 23, 11.5), (0, -3.5, 9.75)),
+        ("V6_2_heat_sink.stl", (22, 22, 26), (0, 0, 32)),
+        ("V6_3_nozzle.stl", (3, 3, 4), (0, 0, 2)),
+    )
+    for name, size, centre in boxes:
+        box = trimesh.creation.box(extents=size)
+        box.apply_translation(tip + np.array(centre))
+        box.export(os.path.join(folder, name))
+
+
 def params(name):
     with open(os.path.join(ROOT, "duct/params/%s.json" % name)) as f:
         return json.load(f)

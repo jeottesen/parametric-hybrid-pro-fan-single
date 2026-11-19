@@ -53,9 +53,25 @@ class TestRenderDesign(unittest.TestCase):
 
 @need("numpy", "matplotlib", "scipy", "triangle", "trimesh")
 class TestRenderGlossary(unittest.TestCase):
-    """the glossary pictures (duct/render_glossary.py) can be drawn for the reference design"""
+    """the glossary pictures (duct/render_glossary.py) can be drawn for the reference design. The hot end, the fan and the mount base are boxes: the pictures are checked for being drawn, and the real models are third-party files that are not in the repository"""
 
-    @local_input("data/hybrid_v2/*V6*.stl")
+    @staticmethod
+    def use_stand_in_printhead(module, folder):
+        import trimesh
+        from designs import NOZZLE_TIP
+
+        def box(size, centre):
+            return trimesh.creation.box(extents=size).apply_translation(centre)
+
+        write_stand_in_hot_end(folder)
+        hot_end = [trimesh.load(os.path.join(folder, name)) for name in sorted(os.listdir(folder))]
+        x, y, z = NOZZLE_TIP
+        stand_in = {"v6": hot_end, "fan": box((40, 20, 40), (x, y + 30, z + 20))}
+        module.load_parts = lambda _design: stand_in
+        mount = os.path.join(folder, "mount_base.stl")  # after the hot end was read
+        box((50, 48, 21), (x, y + 12, z - 14)).export(mount)
+        module.BASE_STL = mount
+
     def test_pictures_are_written(self):
         spec = importlib.util.spec_from_file_location(
             "render_glossary_under_test", os.path.join(ROOT, "duct/render_glossary.py")
@@ -64,6 +80,9 @@ class TestRenderGlossary(unittest.TestCase):
         spec.loader.exec_module(module)
         out = shared_tmpdir()
         try:
+            stand_in_folder = os.path.join(out, "stand_in")
+            os.mkdir(stand_in_folder)
+            self.use_stand_in_printhead(module, stand_in_folder)
             design = module.builder.resolve_placement(params("v2_fs_t35_fl05"), cache=False)
             names = [p.name for p in module.render_all(design, module.Path(out))]
             self.assertEqual(names, ["g1_assembly.png", "g2_duct_parts.png", "g3_section.png", "g4_loft.png"])

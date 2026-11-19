@@ -44,11 +44,11 @@ def outlines(builder, name):
 
 
 @need("cadquery", "shapely", "numpy")
-@local_input("data/alt/split/base_stock.stl")
 class TestSectionsGolden(unittest.TestCase):
     def test_outlines_unchanged(self):
         import base_v2_cq as b
 
+        pin_mount_bed(b)
         golden = np.load(GOLDEN)
         for name in DESIGNS:
             for key, pts in outlines(b, name).items():
@@ -61,6 +61,7 @@ if __name__ == "__main__":
     if os.environ.get("UPDATE_GOLDEN"):
         import base_v2_cq as b
 
+        pin_mount_bed(b)
         data = {}
         for design in DESIGNS:
             data.update(outlines(b, design))

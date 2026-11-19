@@ -55,6 +55,10 @@ ap.add_argument(
 )
 ap.add_argument("--spec")
 ap.add_argument(
+    "--parts-dir",
+    help="folder of the hot end STL files, instead of the design's own (tests use stand-ins: the real model is a third-party file that is not in the repository)",
+)
+ap.add_argument(
     "--inlet-dx", type=float, help="cropped run: grid spacing of the full run that gave the inlet profile (recorded)"
 )
 ap.add_argument("--nu", type=float, help="viscosity the solver ran with (recorded)")
@@ -148,7 +152,7 @@ import trimesh
 
 from designs import DESIGNS, load_parts
 
-P = load_parts(dict(DESIGNS[a.design]))
+P = load_parts(dict(DESIGNS[a.design], **({"dir": a.parts_dir} if a.parts_dir else {})))
 surf = {i: trimesh.sample.sample_surface(P["v6"][i], 40000, seed=0)[0] for i in (0, 1, 2, 3)}
 pts = np.vstack([surf[i] for i in WASH_PARTS])
 if a.shell_zmax is not None:
