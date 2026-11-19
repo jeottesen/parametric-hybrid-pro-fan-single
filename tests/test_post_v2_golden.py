@@ -37,6 +37,7 @@ def stored_run_dir():
     return (real, run) if all(os.path.exists(p) for p in needed) else None
 
 
+@local_input("data/e3d_v6_grabcad.step")
 class TestPostV2Golden(unittest.TestCase):
     def test_metrics_and_summary_are_unchanged(self):
         found = stored_run_dir()

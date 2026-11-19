@@ -81,3 +81,15 @@ data/alt/linkage/*/shroud.stl
 data/alt/split/base_bbdual.stl
 data/alt/split/duct_bbdual_original.stl
 
+# third-party model files, purged from the history on 2026-11-18 (data/NOTES.md): they stay in the owner's working folders, so a fresh clone has none and the tests that need them skip (tests/helpers.py local_input)
+data/hybrid_v2/*.stl
+data/hybrid_v2/*.step
+data/Hybrid_printhead.step
+data/e3d_v6_grabcad.step
+data/pro/*.stl
+data/alt/**/*.stl
+data/alt/**/*.step
+data/blower/file_4020fan_local.stl
+designs/single_exit_v1/geometry/*_base_plus_duct_PRINT.stl
+designs/single_exit_v1/geometry/mount_base_fixed_part.stl
+designs/**/*print_part.step
