@@ -1,9 +1,9 @@
 """Characterization (golden master) test of sim/post_v2.py: the metrics JSON and the printed summary must stay exactly what the code produced before it was split into functions (issue #2). Would have caught: a refactoring step
 that changes a number in the metrics.
 
-The run is made up, not simulated: a smooth analytic flow field on a small grid around the generated fl05 duct (its air passage open, its walls and a cone-shaped bed solid), four boxes where the hot end would be, and the fan numbers of
-tests/fixtures. The field has almost no flow inside the passage, so the mass balance flags the run: the golden holds that verdict too. The code only turns numbers into other numbers, so any fixed input pins it; nothing here needs a solver run, the real hot end model (a third-party file) or a stored result.
-Golden files: tests/golden/post_v2_fl05_cone12.*; regenerate them with UPDATE_GOLDEN=1 only when a metric is changed on purpose (and say why in the commit)."""
+The run is made up, not simulated, but it sits where the real fl05 run does (same grid origin, size and spacing, nozzle, bed and cone): air flows through the generated duct's passage at the flow the fan gives, leaves the exit as a jet that
+spreads over the bed and the cone under the nozzle, and meets the nozzle, heat break and heater block, which are boxes here. The code only turns numbers into other numbers, so any fixed field pins it; nothing needs a solver run, the real hot end
+model (a third-party file) or a stored result. The field is built to pass the mass balance, so the golden holds a valid result. Golden files: tests/golden/post_v2_fl05_cone12.*; regenerate them with UPDATE_GOLDEN=1 only when a metric is changed on purpose (and say why in the commit)."""
 
 import json
 import math
@@ -21,7 +21,14 @@ GOLDEN = os.path.join(ROOT, "tests/golden/post_v2_fl05_cone12")
 FIXTURE = os.path.join(FIXTURES, "fl05_cone12_f2_gpu_t060")
 DX_MM = 0.5
 GAP_MM, BED_DROP_MM, CONE_SLOPE_DEG, CONE_TOP_R_MM = 0.3, 12.0, 45.0, 2.5
-MARGIN_MM = 6.0  # grid beyond the duct and the 16 mm window around the nozzle axis that post_v2 reads
+PASSAGE_FLOW_L_S = 0.45  # of the fan's 0.55 in the fixture's fan_state.txt: above the share of the fan flow the duct must carry (invariants.MIN_DUCT_SHARE)
+PATH_SAMPLES = 300
+LATTICE_TO_M_S = 75.0  # the project's scale (sim/post_v2.py)
+CALIBRATION_ROUNDS = 10
+JET_LATTICE, DRAW_LATTICE = (
+    0.04,
+    0.05,
+)  # lattice units (75 m/s each): the jet leaving the exit, the draw toward the nozzle axis
 
 
 def duct_meshes(design):
@@ -41,46 +48,88 @@ def write_duct_alone(path, outer, air):
     np.savez(path, v=np.vstack([outer_v, air_v]), f=np.vstack([outer_f, air_f[:, ::-1] + len(outer_v)]))
 
 
-def write_grid(folder, outer, air):
-    """res.json and res_res.npz of the made-up run; returns the solid mask's shape"""
+def box_meshes(folder):
+    """(vertices, faces) of each stand-in hot end box in `folder`"""
+    import trimesh
+
+    meshes = [trimesh.load(os.path.join(folder, name)) for name in sorted(os.listdir(folder))]
+    return [(m.vertices, m.faces) for m in meshes]
+
+
+def passage_path(design, passage, grid_low):
+    """the passage cells, the path sample each is nearest to, the sample parameters, the flow directions, the first guess of the speed (lattice units) at each sample and the path centres: the speed carries PASSAGE_FLOW_L_S through each cross-section if the section is where its sample says (speed = flow / area there)"""
+    import base_v2_cq as b
+    import numpy as np
+    from scipy.spatial import cKDTree
+
+    placed = b.resolve_placement(design, cache=False)
+    ts = np.linspace(0.0, 1.0, PATH_SAMPLES)
+    frames = [b.frame_at(placed, t) for t in ts]
+    centres = np.array([np.asarray(f[0], float) + b.NOZ for f in frames])
+    normals = np.array([np.asarray(f[1], float) / np.linalg.norm(f[1]) for f in frames])
+    step_mm = np.gradient(np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(centres, axis=0), axis=1))]))
+    cells = np.argwhere(passage)
+    points = grid_low + (cells + 0.5) * DX_MM
+    nearest = cKDTree(centres).query(points)[1]
+    area_mm2 = np.bincount(nearest, minlength=PATH_SAMPLES) * DX_MM**3 / step_mm
+    speed_m_s = PASSAGE_FLOW_L_S * 1e3 / np.maximum(area_mm2, 1.0)
+    return cells, nearest, ts, normals, speed_m_s / LATTICE_TO_M_S, centres
+
+
+def write_grid(folder, design, outer, air, hot_end):
+    """res.json and res_res.npz of the made-up run, on the grid of the real fl05 run (same origin, size and spacing, so the same place in space): air enters the passage at the blower, follows the path, leaves the exit as a jet
+    that spreads over the bed and the cone under the nozzle; the bed, the cone, the duct's walls and the hot end boxes are solid"""
     import numpy as np
     from designs import NOZZLE_TIP
     from geom import invariants as INV
 
-    tip = np.array(NOZZLE_TIP)
-    all_v = np.vstack([outer[0], air[0]])
-    window = np.array([16.0, 16.0, 0.0])
-    low = np.minimum(all_v.min(0) - MARGIN_MM, tip - window - MARGIN_MM)
-    high = np.maximum(all_v.max(0) + MARGIN_MM, tip + window + MARGIN_MM)
-    bed_z = tip[2] - GAP_MM - BED_DROP_MM
-    low[2] = bed_z - 2.0
-    shape = tuple(np.ceil((high - low) / DX_MM).astype(int))
+    with open(os.path.join(FIXTURE, "res.json")) as f:
+        meta = json.load(f)
+    low, shape, tip = np.array(meta["origin"]), tuple(meta["shape"]), np.array(NOZZLE_TIP)
     axes = [low[i] + (np.arange(shape[i]) + 0.5) * DX_MM for i in range(3)]
     x, y, z = np.meshgrid(*axes, indexing="ij")
     rho = np.hypot(x - tip[0], y - tip[1])
-    top_z = tip[2] - GAP_MM
-    cone_z = np.clip(top_z - (rho - CONE_TOP_R_MM) * math.tan(math.radians(CONE_SLOPE_DEG)), bed_z, top_z)
-    walls = INV.raster_occupied(*outer, DX_MM, low, shape)[0] & ~INV.raster_occupied(*air, DX_MM, low, shape)[0]
-    solid = (z < cone_z) | walls
-    swirl = 0.012 * np.exp(-((z - bed_z) / 6.0)) * (1 + 0.4 * np.sin(2 * np.arctan2(y - tip[1], x - tip[0])))
-    flow = {  # lattice units: a swirl about the nozzle axis, an inward flow near the bed and a downward jet beside the nozzle
-        "ux": -swirl * (y - tip[1]) / (rho + 1) - 0.02 * np.exp(-((z - bed_z) / 3.0)) * (x - tip[0]) / (rho + 1),
-        "uy": swirl * (x - tip[0]) / (rho + 1) - 0.02 * np.exp(-((z - bed_z) / 3.0)) * (y - tip[1]) / (rho + 1),
-        "uz": -0.01 * np.exp(-(((x - tip[0]) / 8.0) ** 2 + ((y - tip[1]) / 8.0) ** 2)),
-    }
-    np.savez(os.path.join(folder, "res_res.npz"), solid=solid, **{k: v.astype(np.float32) for k, v in flow.items()})
-    with open(os.path.join(FIXTURE, "res.json")) as f:
-        meta = json.load(f)
-    meta.update(
-        dx=DX_MM,
-        origin=[float(v) for v in low],
-        shape=[int(n) for n in shape],
-        nozzles=[[float(tip[0]), float(tip[1])]],
-        tip=float(tip[2]),
-        bed_z=float(bed_z),
-        bed_z_flat=float(tip[2] - GAP_MM),
+    cone_z = np.clip(
+        meta["scenario"]["top_z"] - (rho - CONE_TOP_R_MM) * math.tan(math.radians(CONE_SLOPE_DEG)),
+        meta["bed_z"],
+        meta["scenario"]["top_z"],
     )
-    meta["scenario"].update(top_z=float(top_z), top_r_mm=CONE_TOP_R_MM, slope_deg=CONE_SLOPE_DEG)
+
+    def occupied(mesh):
+        return INV.raster_occupied(*mesh, DX_MM, low, shape)[0]
+
+    boxes = np.any([occupied(m) for m in hot_end], axis=0)
+    in_air = occupied(air)
+    walls = occupied(outer) & ~in_air
+    solid = (z < cone_z) | walls | boxes
+    passage = in_air & ~solid
+    cells, nearest, ts, normals, speed, centres = passage_path(design, passage, low)
+    exit_centre, exit_normal = centres[-1], normals[-1]
+    # outside the duct: a jet from the exit along its normal, widening and fading with distance, and the air that is drawn in toward the nozzle axis near the bed
+    offset = [axis - centre for axis, centre in zip((x, y, z), exit_centre, strict=True)]
+    ahead = sum(o * n for o, n in zip(offset, exit_normal, strict=True))
+    lateral2 = sum(o * o for o in offset) - ahead**2
+    jet = np.where(ahead > 0, JET_LATTICE * np.exp(-ahead / 30.0) * np.exp(-lateral2 / (2.0 + 0.1 * ahead) ** 2), 0.0)
+    draw = DRAW_LATTICE * np.exp(-(z - meta["bed_z"]) / 3.0) / (rho + 1.0)
+    ux = (jet * exit_normal[0] - draw * (x - tip[0])).astype(np.float32)
+    uy = (jet * exit_normal[1] - draw * (y - tip[1])).astype(np.float32)
+    uz = (jet * exit_normal[2]).astype(np.float32)
+    # diagonal cross-sections make the first guess a few tens of percent off: scale the speed along the path until the measuring stations of the mass balance (sim/duct_flow.py) agree
+    import base_v2_cq as b
+    import duct_flow as DF
+
+    placed = b.resolve_placement(design, cache=False)
+    stations = [(t, np.asarray(b.frame_at(placed, t)[0], float) + b.NOZ, b.frame_at(placed, t)[1]) for t in DF.STATIONS]
+    for _ in range(CALIBRATION_ROUNDS):
+        ux[tuple(cells.T)], uy[tuple(cells.T)], uz[tuple(cells.T)] = (normals[nearest] * speed[nearest][:, None]).T
+        flows = DF.duct_flow(ux, uy, uz, solid, low, DX_MM, in_air, stations)["stations"]
+        scale = PASSAGE_FLOW_L_S / np.array([f["Q_L_s"] for f in flows])
+        speed = speed * np.interp(ts, [f["t"] for f in flows], scale)
+    ux[tuple(cells.T)], uy[tuple(cells.T)], uz[tuple(cells.T)] = (normals[nearest] * speed[nearest][:, None]).T
+    for field in (ux, uy, uz):
+        field[solid] = 0.0
+    np.savez(os.path.join(folder, "res_res.npz"), solid=solid, ux=ux, uy=uy, uz=uz)
+    meta["scenario"]["top_r_mm"] = CONE_TOP_R_MM
     with open(os.path.join(folder, "res.json"), "w") as f:
         json.dump(meta, f)
 
@@ -92,15 +141,15 @@ class TestPostV2Golden(unittest.TestCase):
         try:
             design = params(NAME)
             outer, air = duct_meshes(design)
-            write_grid(work, outer, air)
+            os.mkdir(os.path.join(work, "hot_end"))
+            write_stand_in_hot_end(os.path.join(work, "hot_end"))
+            write_grid(work, design, outer, air, box_meshes(work + "/hot_end"))
             write_duct_alone(os.path.join(work, "duct_mesh.npz"), outer, air)
             import numpy as np
 
             np.savez(os.path.join(work, "air_mesh.npz"), v=air[0], f=air[1])
             with open(os.path.join(work, "spec.json"), "w") as f:
                 json.dump(design, f)
-            os.mkdir(os.path.join(work, "hot_end"))
-            write_stand_in_hot_end(os.path.join(work, "hot_end"))
             result = subprocess.run(
                 [
                     LBM, "-I", "sim/post_v2.py", work + "/res",
