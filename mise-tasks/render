@@ -1,5 +1,5 @@
 #!/bin/bash
-#MISE description="Pictures of one design, one per stage of the builder (path, frames, sizes, sections, stations, solid)"
+#MISE description="Pictures of one design, one per stage of the builder (path, frames, sections, stations, solid)"
 #USAGE arg "<name>" help="design name: duct/params/<name>.json"
 #USAGE flag "--out <dir>" help="folder for the pictures (default: <design dir>/renders/builder in the artifact root)"
 #USAGE flag "--docs" help="write into docs/images/builder (committed; the pictures of docs/BUILDER_WALKTHROUGH.md)"

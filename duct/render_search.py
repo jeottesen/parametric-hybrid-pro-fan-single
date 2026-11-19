@@ -4,7 +4,7 @@
 
 Reads the two stored Optuna studies in designs/split_duct_v0/evidence (geometry_search_v2.db: 200 geometry-only trials; full_search_v1.db: 55 trials with a simulation)
 and the search space in duct/search_space.py. Figures: s1 one trial step by step, s2 the search space with the reference design marked, s3 the five constraints of the
-full search (room each trial had), s4 the three objectives against each other, s5 the best score found as the search went on, s6 what happened to the geometry-only trials."""
+full search (room each trial had), s4 the three objectives against each other, s5 the best score found as the search went on."""
 
 import argparse
 import json
@@ -95,60 +95,61 @@ def _non_dominated(points: np.ndarray) -> np.ndarray:
 
 def render_trial_steps(out: Path) -> Path:
     """Figure 1: what one trial of the full search does, in order, and where it can leave early"""
+    # Few, large words: the figure is read at about 800 px page width.
     steps = (
-        ("1  draw", "the sampler picks about 16 numbers\nfrom the search space"),
-        ("2  repair", "a draw whose passage would fold is\nmoved toward the nearest design that does not"),
-        ("3  build", "the geometry is built; checks: fold, inner size,\nwall thickness, clash, heater-block clearance"),
-        ("4  fit", "tip clearance, print overhang areas,\nwhere the duct meets the mount"),
-        ("5  simulate", "airflow on the GPU: a grid of cubes,\nminutes per design"),
-        ("6  score", "three objectives and five constraints\nfrom the simulated air"),
-        ("7  learn", "the sampler reads the result and\nchooses the next draw"),
+        ("1  Draw", "pick about 16 numbers"),
+        ("2  Repair", "fix a draw that would fold"),
+        ("3  Build", "build the duct and check it"),
+        ("4  Fit", "check fit and overhangs"),
+        ("5  Simulate", "airflow on the GPU"),
+        ("6  Score", "three goals, five limits"),
+        ("7  Learn", "choose the next draw"),
     )
-    fig = Figure(figsize=(13, 4.6))
+    row_height, box_height, box_width = 1.0, 0.72, 7.8
+    fig = Figure(figsize=(8, 7.4))
     ax = fig.add_subplot(111)
-    ax.set_xlim(0, 14)
-    ax.set_ylim(0, 5)
+    ax.set_xlim(0, 12.2)
+    ax.set_ylim(-1.5, len(steps) * row_height)
     ax.axis("off")
-    width, gap = 1.7, 0.33
     for k, (title, text) in enumerate(steps):
-        x = 0.2 + k * (width + gap)
+        y = (len(steps) - 1 - k) * row_height
         color = "#fdd9a3" if k in (2, 3) else ("#bcd6ea" if k == 4 else "#e8e8e8")
         ax.add_patch(
-            FancyBboxPatch((x, 2.4), width, 1.9, boxstyle="round,pad=0.05", facecolor=color, edgecolor="#555555")
+            FancyBboxPatch(
+                (0.2, y), box_width, box_height, boxstyle="round,pad=0.04", facecolor=color, edgecolor="#555555"
+            )
         )
-        ax.text(x + width / 2, 3.95, title, ha="center", va="center", fontsize=10, fontweight="bold")
-        ax.text(x + width / 2, 3.1, text, ha="center", va="center", fontsize=7)
+        ax.text(0.45, y + box_height / 2, title, ha="left", va="center", fontsize=15, fontweight="bold")
+        ax.text(3.4, y + box_height / 2, text, ha="left", va="center", fontsize=13)
         if k:
             ax.add_patch(
-                FancyArrowPatch((x - gap, 3.35), (x, 3.35), arrowstyle="-|>", mutation_scale=12, color="#333333")
+                FancyArrowPatch(
+                    (0.2 + box_width / 2, y + box_height + 0.28),
+                    (0.2 + box_width / 2, y + box_height + 0.01),
+                    arrowstyle="-|>",
+                    mutation_scale=16,
+                    color="#333333",
+                )
             )
     ax.add_patch(
         FancyArrowPatch(
-            (12.6, 2.35),
-            (0.9, 2.35),
-            connectionstyle="arc3,rad=-0.12",
+            (0.2 + box_width + 0.1, 0.36),
+            (0.2 + box_width + 0.1, (len(steps) - 1) * row_height + 0.36),
+            connectionstyle="arc3,rad=0.35",
             arrowstyle="-|>",
-            mutation_scale=12,
+            mutation_scale=16,
             color="#555555",
         )
     )
+    ax.text(10.9, 3.1, "repeat\nwith what\nwas learned", ha="center", va="center", fontsize=13, color="#555555")
     ax.text(
-        6.8,
-        1.55,
-        "the next trial uses what the sampler has learned from all the earlier ones",
-        ha="center",
-        fontsize=8,
-        color="#555555",
+        0.2,
+        -0.55,
+        "A design that fails step 3 or 4 is not simulated.\nThe trial still ends, with the worst score.",
+        ha="left",
+        va="center",
+        fontsize=13,
     )
-    ax.text(
-        6.8,
-        0.55,
-        "A design that fails step 3 or 4 is not simulated: the trial still ends, with worst-case values and a reason code (FOLD, WALL, INNER, CLEARANCE ...),\n"
-        "so the sampler learns where the feasible region is. Steps 1 to 4 take about 15 s; step 5 is the expensive one.",
-        ha="center",
-        fontsize=8,
-    )
-    fig.suptitle("One trial of the full search (v0)", fontsize=12)
     return _save(fig, out / "s1_one_trial.png")
 
 
@@ -268,29 +269,6 @@ def render_progress(out: Path, trials: list[dict]) -> Path:
     return _save(fig, out / "s5_progress.png")
 
 
-def render_geometry_funnel(out: Path) -> Path:
-    """Figure 6: what became of the 200 geometry-only trials"""
-    db = sqlite3.connect(EVIDENCE / "geometry_search_v2.db")
-    total = db.execute("select count(*) from trials where state = 'COMPLETE'").fetchone()[0]
-    reasons = dict(
-        db.execute(
-            "select value_json, count(*) from trial_user_attributes where key = 'reject' group by value_json"
-        ).fetchall()
-    )
-    labels = [key.strip('"') for key in reasons]
-    counts = list(reasons.values())
-    passed = total - sum(counts)
-    fig = Figure(figsize=(7.4, 3.2))
-    ax = fig.add_subplot(111)
-    ax.barh(["built"] + labels, [passed] + counts, color=[FEASIBLE_COLOR] + [INFEASIBLE_COLOR] * len(counts))
-    for row, value in enumerate([passed] + counts):
-        ax.text(value + total * 0.01, row, str(value), va="center", fontsize=8)
-    ax.invert_yaxis()
-    ax.set_xlabel("trials", fontsize=9)
-    fig.suptitle(f"The {total} geometry-only trials: built, or rejected for a reason", fontsize=11)
-    return _save(fig, out / "s6_geometry_trials.png")
-
-
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, help="folder for the pictures (inside the workspace)")
@@ -307,7 +285,6 @@ def main(argv: list[str]) -> int:
         render_constraints(out, trials),
         render_objectives(out, trials),
         render_progress(out, trials),
-        render_geometry_funnel(out),
     ]
     for path in written:
         print(path)

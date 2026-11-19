@@ -1,6 +1,7 @@
 """Pictures of the mouth study (duct/mouth_study.py scan): which mouth sizes and exponents the builder supports, the corner against the printer resolution, the shapes at the ends of the ranges.
 
-scripts/py -I duct/render_mouth_study.py <scan.json> <out folder>"""
+scripts/py -I duct/render_mouth_study.py <scan.json> <out folder>
+scripts/py -I duct/render_mouth_study.py <angles scan.json> <out folder> --findings    only the first aim map, in words, as findings/aim_directions.png"""
 
 import argparse
 import json
@@ -171,6 +172,64 @@ def render_angle_maps(scans: dict[str, list[dict]], out: Path) -> Path:
     return _save(fig, out / "m4_angle_maps.png")
 
 
+RIM_WORDS = (  # azimuth in degrees (0 = away from the blower, positive toward +x) -> what a reader calls that direction
+    (0, "away from\nthe blower"),
+    (90, "right"),
+    (180, "toward\nthe blower"),
+    (270, "left"),
+)
+FINDINGS_LEGEND = (
+    ("ok", "the mouth can face this way"),
+    ("exterior-only fold", "only the outer shell folds"),
+    ("passage fold", "the passage folds"),
+    ("spec rejected", "outside what the design allows"),
+    ("other", "cannot be built for another reason"),
+)
+FINDINGS_FONT = 15
+
+
+def render_aim_directions(rows: list[dict], out: Path) -> Path:
+    """the directions a mouth can face, seen from above: the way round the rim is the direction (in words), the distance from the centre is how steeply the mouth points down; coloured by what stops that direction"""
+    fig = Figure(figsize=(8, 8.6))
+    ax = fig.add_subplot(111, projection="polar")
+    ax.set_theta_zero_location("N")
+    ax.set_theta_direction(-1)
+    for r in rows:
+        ax.bar(
+            np.radians(r["az"]),
+            5.0,
+            width=np.radians(30),
+            bottom=r["elev"] - 2.5,
+            color=STATUS_COLOURS[_status_key(r["status"])],
+            edgecolor="white",
+            linewidth=0.3,
+        )
+    ax.set_ylim(-5, 60)
+    ax.set_xticks(np.radians([a for a, _ in RIM_WORDS]), [word for _, word in RIM_WORDS], fontsize=FINDINGS_FONT)
+    ax.tick_params(axis="x", pad=14)
+    ax.set_yticks([])
+    ax.grid(False)
+    fig.text(
+        0.5,
+        -0.215,
+        "in the map: centre = pointing level, rim = pointing steeply down",
+        ha="center",
+        fontsize=FINDINGS_FONT - 3,
+        color="#555555",
+    )
+    legend = [Rectangle((0, 0), 1, 1, color=STATUS_COLOURS[key], label=label) for key, label in FINDINGS_LEGEND]
+    fig.legend(
+        handles=legend,
+        loc="lower center",
+        ncol=2,
+        fontsize=FINDINGS_FONT - 1,
+        frameon=False,
+        bbox_to_anchor=(0.5, -0.19),
+    )
+    fig.suptitle("Which way can the v0 mouth face?", fontsize=FINDINGS_FONT + 3, y=0.96)
+    return _save(fig, out / "aim_directions.png")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -178,8 +237,16 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("out", type=Path)
     parser.add_argument("--status-only", action="store_true")
+    parser.add_argument(
+        "--findings",
+        action="store_true",
+        help="draw only the first aim map, in words, for the findings page (<out>/aim_directions.png)",
+    )
     args = parser.parse_args(argv)
     data = [json.loads(path.read_text()) for path in args.scan]
+    if args.findings:
+        print(render_aim_directions(data[0], args.out))
+        return 0
     if "az" in data[0][0]:
         print(render_angle_maps({rows[0]["reference"]: rows for rows in data}, args.out))
         return 0

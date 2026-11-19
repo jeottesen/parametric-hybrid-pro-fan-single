@@ -11,7 +11,7 @@ import importlib.util
 from helpers import *
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
-STAGE_FILES = ("01_path.png", "02_frames.png", "03_sizes.png", "04_sections.png", "05_stations.png", "06_solid.png")
+STAGE_FILES = ("01_path.png", "02_frames.png", "04_sections.png", "05_stations.png", "06_solid.png")
 
 
 def load_renderer():

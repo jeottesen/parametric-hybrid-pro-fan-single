@@ -2,8 +2,7 @@
 
     mise run render <design name> [--docs]
 
-Stages, in the order `base_v2_cq.py` runs them: (1) the path from the blower outlet to the exit, (2) the level-floor frames along it, (3) size and wall thickness along it,
-(4) the air and outer outline of sections, (5) the stations the loft goes through, (6) the solid. docs/BUILDER_WALKTHROUGH.md explains each. Coordinates are the nozzle frame (millimetres, z up)."""
+Stages, in the order `base_v2_cq.py` runs them: (1) the path from the blower outlet to the exit, (2) the level-floor frames along it, (4) the air and outer outline of sections, (5) the stations the loft goes through, (6) the solid. docs/BUILDER_WALKTHROUGH.md explains each. Coordinates are the nozzle frame (millimetres, z up)."""
 
 import argparse
 import sys
@@ -33,7 +32,6 @@ PATH_COLOR = "#222222"
 GRID_COLOR = "#dddddd"
 DPI = 150
 SECTION_TS = (0.0, 0.12, 0.25, 0.4, 0.6, 0.8, 1.0)
-FRAME_EVERY = 10  # one frame tick per 10 of the 200 path samples
 
 
 def _save(fig: Figure, path: Path) -> Path:
@@ -101,52 +99,122 @@ def render_path(spec: Spec, out: Path) -> Path:
     return _save(fig, out / "01_path.png")
 
 
+FLOW_COLOR = "#2ca02c"
+FLOOR_COLOR = AIR_COLOR
+SIDE_COLOR = OUTER_COLOR
+FRAME_TS = (0.1, 0.37, 0.63, 0.9)
+LABELLED_FRAME = 1  # index into FRAME_TS: the station that gets word labels and is drawn face-on at the right
+ARROW_MM = 5.0  # both arrows of a frame are drawn equally long
+FRAME_FONT = 14
+
+
+def _arrow(ax: Any, start: FloatArray, vector: FloatArray, color: str) -> None:
+    ax.annotate(
+        "",
+        xy=start + vector,
+        xytext=start,
+        arrowprops={"arrowstyle": "-|>", "color": color, "linewidth": 3, "mutation_scale": 20},
+        zorder=10,
+    )
+
+
+def _draw_side_view(ax: Any, spec: Spec, line: FloatArray) -> None:
+    """the centre line in the (y, z) plane with a frame at each station: flow, floor-ward u and the plane of the section as a grey line"""
+    ax.plot(line[:, 1], line[:, 2], color=PATH_COLOR, linewidth=2.5, zorder=1)
+    for k, t in enumerate(FRAME_TS):
+        centre, flow, _, up = builder.frame_at(spec, t)[:4]
+        height = float(np.ptp(_outline_2d(spec, t)[:, 1]))
+        c = centre[1:]
+        u = up[1:] / np.linalg.norm(up[1:])
+        ax.plot(
+            *np.array([c - u * height / 2, c + u * height / 2]).T, color="#888888", linewidth=5, alpha=0.7, zorder=2
+        )
+        flow_2d = flow[1:] / np.linalg.norm(flow[1:])
+        _arrow(ax, c, flow_2d * ARROW_MM, FLOW_COLOR)
+        _arrow(ax, c, u * ARROW_MM, FLOOR_COLOR)
+        if k == LABELLED_FRAME:
+            style = {"fontsize": FRAME_FONT, "fontweight": "bold"}
+            ax.annotate(
+                "along\nthe flow",
+                xy=c + flow_2d * ARROW_MM / 2,
+                xytext=c + np.array([-6.5, 4.5]),
+                color=FLOW_COLOR,
+                ha="center",
+                va="center",
+                arrowprops={"arrowstyle": "-", "color": FLOW_COLOR, "linewidth": 1.2},
+                **style,
+            )
+            ax.text(
+                *(c + u * ARROW_MM + np.array([1.0, -0.3])),
+                "toward\nthe floor",
+                color=FLOOR_COLOR,
+                ha="left",
+                va="top",
+                **style,
+            )
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title("Side view", fontsize=FRAME_FONT + 1)
+    ax.text(
+        0.5,
+        0.0,
+        "grey line: the plane each section is drawn in",
+        transform=ax.transAxes,
+        ha="center",
+        va="top",
+        fontsize=FRAME_FONT - 2,
+    )
+
+
+def _draw_face_on(ax: Any, spec: Spec) -> None:
+    """the section at the labelled station seen along the flow, in its own frame: sideways to the right, floor down"""
+    outline = _outline_2d(spec, FRAME_TS[LABELLED_FRAME])
+    closed = np.vstack([outline, outline[:1]])
+    ax.plot(closed[:, 0], -closed[:, 1], color=AIR_COLOR, linewidth=2)
+    ax.fill(closed[:, 0], -closed[:, 1], color="#bcd6ea", alpha=0.5)
+    length = 1.6 * ARROW_MM
+    _arrow(ax, np.zeros(2), np.array([length, 0.0]), SIDE_COLOR)
+    _arrow(ax, np.zeros(2), np.array([0.0, -length]), FLOOR_COLOR)
+    ax.plot(0, 0, "o", markersize=26, markerfacecolor="white", markeredgecolor=FLOW_COLOR, markeredgewidth=3, zorder=11)
+    ax.plot(0, 0, "o", markersize=9, color=FLOW_COLOR, zorder=12)
+    reach = float(np.abs(closed).max()) * 1.15
+    ax.text(length, 0.8, "sideways", color=SIDE_COLOR, fontsize=FRAME_FONT, fontweight="bold", ha="center", va="bottom")
+    ax.text(
+        1.0,
+        -length,
+        "toward the floor",
+        color=FLOOR_COLOR,
+        fontsize=FRAME_FONT,
+        fontweight="bold",
+        ha="left",
+        va="center",
+    )
+    ax.text(
+        0,
+        reach,
+        "flow comes toward you",
+        color=FLOW_COLOR,
+        fontsize=FRAME_FONT,
+        fontweight="bold",
+        ha="center",
+        va="bottom",
+    )
+    ax.set_xlim(-reach, reach)
+    ax.set_ylim(-reach, reach * 1.2)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title("Looking along the flow", fontsize=FRAME_FONT + 1)
+
+
 def render_frames(spec: Spec, out: Path) -> Path:
-    """Stage 2: at each station the section plane is perpendicular to the path, with its floor direction u pointing down in the world and the side vector across; the yaw rate is limited so the far edge of a wide section never moves backwards"""
-    centres, normals, sides, ups = _frame_samples(spec)
-    fig = Figure(figsize=(10, 4.2))
-    side_view, top_view = fig.subplots(1, 2)
-    scale = 5.0
-    for ax, (i, j), names in ((side_view, (1, 2), ("y", "z")), (top_view, (0, 1), ("x", "y"))):
-        ax.plot(centres[:, i], centres[:, j], color=PATH_COLOR, linewidth=1.5)
-        for k in range(0, len(centres), FRAME_EVERY):
-            c = centres[k]
-            for vec, color in ((ups[k], AIR_COLOR), (sides[k], OUTER_COLOR), (normals[k], "#2ca02c")):
-                ax.plot([c[i], c[i] + vec[i] * scale], [c[j], c[j] + vec[j] * scale], color=color, linewidth=1.3)
-        _style_axes(ax, names[0] + " (mm)", names[1] + " (mm)", f"{names[1]} against {names[0]}")
-    side_view.plot([], [], color=AIR_COLOR, label="u (floor direction)")
-    side_view.plot([], [], color=OUTER_COLOR, label="side")
-    side_view.plot([], [], color="#2ca02c", label="flow direction")
-    side_view.legend(fontsize=8, loc="upper right")
-    fig.suptitle(f"{spec['name']}: stage 2, the frames along the path (every {FRAME_EVERY}th sample)", fontsize=11)
+    """Stage 2: a frame (flow, floor-ward u, side) at each station, as the builder places its sections: u is the world's down projected into the section plane, so the floor stays level along the whole path"""
+    line = _frame_samples(spec)[0]
+    fig = Figure(figsize=(11, 5))
+    side_view, face_on = fig.subplots(1, 2, gridspec_kw={"width_ratios": [1.3, 1]})
+    _draw_side_view(side_view, spec, line)
+    _draw_face_on(face_on, spec)
+    fig.suptitle("A frame at each point of the path", fontsize=FRAME_FONT + 3)
     return _save(fig, out / "02_frames.png")
-
-
-def render_sizes(spec: Spec, out: Path) -> Path:
-    """Stage 3: passage width and height shrink from the blower outlet to the exit (after shrink_start); wall thickness blends from the wall to the floor wall; the floor cut raises the floor where the path would bow down"""
-    _, _, w0, h0 = builder._entry(spec)
-    ts = np.linspace(0, 1, 200)
-    sizes = np.array([builder.size_at(spec, t, w0, h0) for t in ts])
-    walls = np.array([builder.walls_at(spec, t) for t in ts])
-    cuts = np.array([builder.cut_at(spec, t) for t in ts])
-    fig = Figure(figsize=(10, 4.2))
-    size_ax, wall_ax = fig.subplots(1, 2)
-    size_ax.plot(ts, sizes[:, 0], color=AIR_COLOR, label="width")
-    size_ax.plot(ts, sizes[:, 1], color=OUTER_COLOR, label="height")
-    size_ax.plot(ts, cuts, color="#2ca02c", label="floor cut")
-    wall_ax.plot(ts, walls[:, 0], color=OUTER_COLOR, label="floor side")
-    wall_ax.plot(ts, walls[:, 1], color=AIR_COLOR, linestyle="--", label="roof side")
-    wall_ax.plot(ts, walls[:, 2], color="#999999", linestyle=":", label="sides")
-    flange = spec.get("flange")
-    for ax, ylabel in ((size_ax, "passage size (mm)"), (wall_ax, "wall thickness (mm)")):
-        ax.set_xlabel("position along the path t (0 outlet, 1 exit)")
-        ax.set_ylabel(ylabel)
-        ax.grid(color=GRID_COLOR, linewidth=0.5)
-        ax.legend(fontsize=8)
-        if flange:
-            ax.axvspan(flange["hold"], flange["end"], color="#eeeeee", zorder=0)
-    fig.suptitle(f"{spec['name']}: stage 3, size and walls (grey: the flange blend)", fontsize=11)
-    return _save(fig, out / "03_sizes.png")
 
 
 def _outline_2d(spec: Spec, t: float, **kwargs: Any) -> FloatArray:
@@ -248,7 +316,6 @@ def render_solid(spec: Spec, out: Path) -> Path:
 STAGES: tuple[Callable[[Spec, Path], Path], ...] = (
     render_path,
     render_frames,
-    render_sizes,
     render_sections,
     render_stations,
     render_solid,

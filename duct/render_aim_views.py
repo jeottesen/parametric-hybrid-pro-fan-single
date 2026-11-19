@@ -1,6 +1,8 @@
 """The aim turned up and down and left and right on fl05, as a side view (a cut through the passage) and a top view (issue #21).
 
-    scripts/py -I duct/render_aim_views.py <out folder> [--design v2_fs_t35_fl05]
+    scripts/py -I duct/render_aim_views.py <out folder> [--design v2_fs_t35_fl05] [--findings]
+
+`--findings` draws only the default top row at three asks (-60, 0 and +90 degrees), as large plain panels for the findings page: findings/mouth_cannot_turn_left.png.
 
 The aim is `path.aim.elev` (degrees below horizontal: the side view, turning the jet up or down) and `path.aim.az` (degrees from -y, the direction away from the blower, positive toward +x: the top view, turning it left or right). Only the
 direction of the path's last handle changes: P0 (the blower), P3 (the mouth centre) and the handle lengths stay where they are, so the path is the same cubic Bezier bent differently. The sections along it are placed by frames
@@ -12,11 +14,14 @@ import copy
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 from matplotlib.patches import Polygon
+from scipy.spatial import ConvexHull
 
 ROOT = Path(__file__).resolve().parent.parent
 for folder in (ROOT, ROOT / "duct", ROOT / "sim"):
@@ -217,12 +222,76 @@ def render_top_view(spec: dict, out: Path) -> Path:
     return _save(fig, out / "a2_top_view.png")
 
 
+FINDINGS_AZIMUTHS = (-60.0, 0.0, 90.0)
+FINDINGS_FONT = 15
+ASKED_COLOUR = "#1f78b4"
+FACES_COLOUR = "#e41a1c"
+FINDINGS_ARROW_MM = 16.0
+
+
+def _turn_words(azimuth: float) -> str:
+    """a turn from straight away from the blower in words: '60 degrees left', '9 degrees right', 'straight ahead'"""
+    if round(azimuth) == 0:
+        return "straight ahead"
+    return f"{abs(azimuth):.0f} degrees {'right' if azimuth > 0 else 'left'}"
+
+
+def _draw_outer_path(ax: Any, outer: list[np.ndarray]) -> None:
+    """the outer outline of the duct from above: the union of the hulls of each pair of neighbouring stations, as one grey shape"""
+    for first, second in zip(outer[:-1], outer[1:], strict=True):
+        points = np.vstack([first[:, :2], second[:, :2]])
+        hull = points[ConvexHull(points).vertices]
+        ax.add_patch(Polygon(hull, closed=True, facecolor="#c8c8c8", edgecolor="#c8c8c8", linewidth=0.6))
+
+
+def render_cannot_turn_left(spec: dict, out: Path) -> Path:
+    """three top views at the builder's default (asked -60, 0 and +90 degrees): the path outline, the direction asked for (blue) and the one the mouth really faces (red)"""
+    elevation = spec["path"]["aim"]["elev"]
+    fig = Figure(figsize=(5.2 * len(FINDINGS_AZIMUTHS), 5.6))
+    FigureCanvasAgg(fig)
+    axes = fig.subplots(1, len(FINDINGS_AZIMUTHS), sharey=True)
+    for ax, azimuth in zip(axes, FINDINGS_AZIMUTHS, strict=True):
+        variant = _aimed(spec, elevation, azimuth)
+        outer, _ = _stations(variant)
+        _draw_outer_path(ax, outer)
+        centre, normal, _ = _mouth_direction(variant)
+        asked = np.array([np.sin(np.radians(azimuth)), -np.cos(np.radians(azimuth))])
+        faces = normal[:2] / max(np.linalg.norm(normal[:2]), 1e-9)
+        for vector, colour in ((asked, ASKED_COLOUR), (faces, FACES_COLOUR)):
+            arrow = dict(arrowstyle="-|>", color=colour, linewidth=3, mutation_scale=22)
+            ax.annotate("", xy=centre[:2] + vector * FINDINGS_ARROW_MM, xytext=centre[:2], arrowprops=arrow)
+        mouth_az = np.degrees(np.arctan2(normal[0], -normal[1]))
+        ax.set_xlim(-40, 26)
+        ax.set_ylim(-10, 52)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.set_title(f"asked {_turn_words(azimuth)}\n-> faces {_turn_words(mouth_az)}", fontsize=FINDINGS_FONT)
+    fig.legend(
+        handles=[
+            Line2D([0], [0], color=ASKED_COLOUR, linewidth=3, label="direction asked for"),
+            Line2D([0], [0], color=FACES_COLOUR, linewidth=3, label="direction the mouth faces"),
+        ],
+        loc="lower center",
+        ncol=2,
+        fontsize=FINDINGS_FONT,
+        frameon=False,
+        bbox_to_anchor=(0.5, -0.02),
+    )
+    return _save(fig, out / "mouth_cannot_turn_left.png")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out", type=Path)
     parser.add_argument("--design", default="v2_fs_t35_fl05")
+    parser.add_argument(
+        "--findings", action="store_true", help="draw only the three-panel top view for the findings page"
+    )
     args = parser.parse_args(argv)
     spec = json.loads((ROOT / "duct" / "params" / f"{args.design}.json").read_text())
+    if args.findings:
+        print(render_cannot_turn_left(spec, args.out))
+        return 0
     print(render_side_view(spec, args.out), render_top_view(spec, args.out), sep="\n")
     return 0
 

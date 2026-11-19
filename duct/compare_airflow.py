@@ -3,8 +3,7 @@
 usage: scripts/py -I duct/compare_airflow.py <out dir> <label>=<run base> [<label>=<run base> ...]
 <run base> is the path of a run without suffix, e.g. <run dir>/res (reads res.json, res_res.npz and res.metrics_v2.json). Writes
 01_plane_yz_nozzle.png (vertical plane through the nozzle axis along Y), 02_plane_xz_nozzle.png (along X),
-03_bed_level_speed.png (horizontal plane 0.75 mm above the cone's top disc, the middle of the cooling band) and 04_sector_speed.png
-(band-mean speed in the eight 45 degree sectors). Every panel of a picture shares the colour scale and the axes (nozzle frame, mm).
+03_bed_level_speed.png (horizontal plane 0.75 mm above the cone's top disc, the middle of the cooling band). Every panel of a picture shares the colour scale and the axes (nozzle frame, mm).
 """
 
 from __future__ import annotations
@@ -23,7 +22,6 @@ SPEED_SCALE = 75.0  # m/s per lattice unit (sim/post_v2.py)
 HALF_WIDTH_MM = 28.0
 Z_RANGE_MM = (-14.0, 14.0)  # above the usual bed plane
 BAND_HEIGHT_MM = 0.75
-SECTOR_NAMES = ["+X", "+X+Y", "+Y", "-X+Y", "-X", "-X-Y", "-Y", "+X-Y"]
 V_MAX = 8.0
 
 
@@ -91,19 +89,6 @@ def bed_level(run: Run):
     return run.speed[np.ix_(i, j, [k])][:, :, 0]
 
 
-def sector_bars(runs: list[Run], path: Path) -> None:
-    fig, ax = plt.subplots(figsize=(9, 4), constrained_layout=True)
-    width = 0.8 / len(runs)
-    for n, run in enumerate(runs):
-        ax.bar(np.arange(8) + n * width, run.metrics["sector_speed"], width, label=run.label)
-    ax.set_xticks(np.arange(8) + 0.4 - width / 2, SECTOR_NAMES)
-    ax.set_ylabel("band-mean speed (m/s)")
-    ax.set_xlabel("sector of the cooling band around the nozzle (45 degrees each, counter-clockwise from +X)")
-    ax.legend()
-    fig.savefig(path, dpi=130)
-    plt.close(fig)
-
-
 def main(argv: list[str]) -> int:
     out = Path(argv[0])
     out.mkdir(parents=True, exist_ok=True)
@@ -133,7 +118,6 @@ def main(argv: list[str]) -> int:
         % BAND_HEIGHT_MM
     )
     draw(runs, bed_level, (-w, w, -w, w), ("x (mm)", "y (mm)"), title, out / "03_bed_level_speed.png")
-    sector_bars(runs, out / "04_sector_speed.png")
     return 0
 
 
