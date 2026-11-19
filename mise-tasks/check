@@ -12,7 +12,8 @@ shfmt -i 2 -ci -d "${sh[@]}"
 ruff check
 shellcheck -x -S warning "${sh[@]}"
 tests/run_all.sh --fast
-mise run figure --check # doc pictures: linked, tagged, registered figures present
+mise run figure --check  # doc pictures: linked, tagged, registered figures present
+mise run docs >/dev/null # API docs (gitignored), about 3 s: every finished change leaves them fresh
 echo
 echo "== NOT ENFORCED YET (warnings, see 'Checks we want to enforce' in CLAUDE.md) =="
 echo "-- ruff debt rules (mise run debt:lint for the list):"
