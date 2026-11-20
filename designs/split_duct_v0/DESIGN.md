@@ -12,7 +12,7 @@
 | "Plan 0-4" (builder, baseline, search, refine, robustness) | done for the single duct except the full search itself (next step N1); robustness (fan curve +-30 %, grid refinement) still open |
 Everything said below about "nothing built yet", `duct/split_like_cq.py`, `sd0` names and the old file layout is the original idea of 2026-11-04 and has not been updated line by line.
 
-Written 2026-11-04 so the idea is captured before any credits are spent on it. Parent: the single-exit low duct, see `docs/HISTORY.md` (its old summary is at tag `v0-analysis-full`; full archive in `../single_exit_v1/`). Default starting design: **d0**.
+Written 2026-11-04 so the idea is captured before any credits are spent on it. Parent: the single-exit low duct, see `docs/HISTORY.md` (its old summary is at tag `single-duct-v0.1.0-beta-analysis-full`; full archive in `../single_exit_v1/`). Default starting design: **d0**.
 
 ## The idea (owner's)
 Take the root single-exit duct and split it down the middle into two branches. Start squarish and somewhat aerodynamic, then let the optimizer evolve it. The theory: it will slowly turn into two small, focused ducts that curve around the nozzle and point straight at the bed from both sides. The parametrization has to allow that whole path, from "one duct with a wall down the middle" to "two separate arms wrapping the nozzle", without us having to change the code in between.

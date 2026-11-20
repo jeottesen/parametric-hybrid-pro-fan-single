@@ -20,6 +20,15 @@ Run `mise run doctor --fix` first (once per clone, after pulling changes to tool
 - **Write-ups:** every file in `designs/split_duct_v0/reports/` starts with front-matter (status, date, designs, data, supersedes). After adding or editing one: `python -I duct/docs_index.py write` (rebuilds `designs/INDEX.md`) and `verify`. Report outcomes as they are: a failed check, a skipped step and a known mistake are stated, not smoothed over.
 - State and plans go in the issues, reasons in comments and commit messages, not in a notes file (the old handoff document was retired because it went stale); keep the test count in `tests/README.md` current.
 
+## Design versions
+- A design belongs to a family with its own version line: `single-duct` (today), later `split-duct`, `wrap-duct` (semicircular opening). The mount is separate from the duct; printer-specific inputs (fan opening, nozzle, exit position) are inputs, not versions.
+- Semver per family. MAJOR = generator generation (the spec format and how a design is built from it): 0 is today's sections-and-loft builder, 1 is the planned curve-based builder that derives the path from the exit, so its designs start at 1.0.0. MINOR = a new design from the same generator (new search result, mouth, aim). PATCH = a small fix to a design (clearance, wall, a print-test fix).
+- Pre-release = stage: `-alpha` designed, not yet simulated or searched; `-beta` simulated and analysed, not printed; no suffix = printed and confirmed. Iterations within a stage: `-alpha.2`, `-beta.3`.
+- Build metadata = exact identity: `+<design_id>` (optionally `.b<BUILDER_REV>`), in the spec and the tag message.
+- A tagged version is frozen: its spec is never edited; a change is a new version.
+- Tags: `<family>-v<version>` for a design (e.g. `single-duct-v0.1.0-beta`), `<family>-v<version>-<what>` for archive tags (e.g. `single-duct-v0.1.0-beta-analysis-full`).
+- The current reference design (the "v0 duct") is single-duct-0.1.0-beta. Old design names (`v2_fs_t35_fl05` etc.) are not renamed.
+
 ## Checks we want to enforce, and do not yet (ENABLE THESE ASAP)
 The owner's engineering standards ask for more than `mise run check` enforces today. The missing checks run as **warnings only** so they are visible, and every one of them is meant to become a failing check. **When you touch a file, fix the findings in the code you touch, and move a rule into the enforced set as soon as its count reaches zero.** Never raise a threshold or add a blanket suppression to make a count go down; thresholds change only with the owner's OK.
 
@@ -47,7 +56,7 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `docs/GLOSSARY.md` | the words (flange, spout, loft, station, frames ...) with pictures: use these terms with the owner and define new ones there (`mise run figure --page glossary` redraws the pictures) |
 | `docs/BUILDER_WALKTHROUGH.md` | how the builder turns a spec into a solid, one picture per stage (`mise run figure --page builder` redraws them: `docs/images/builder/`); read it before editing `base_v2_cq.py` |
 | `docs/SEARCH_WALKTHROUGH.md` | how the design search works (one trial, the search space, the objectives and constraints, what the first full search found); `mise run figure --page search` redraws its pictures (`docs/images/search/`) |
-| `docs/V0_FINDINGS.md` | what v0 achieved and what limits it (the full analysis is at tag `v0-analysis-full`) |
+| `docs/SINGLE_DUCT_0.1.0_FINDINGS.md` | what v0 achieved and what limits it (the full analysis is at tag `single-duct-v0.1.0-beta-analysis-full`) |
 | `docs/HISTORY.md` | how the project got to v0 |
 | `duct/params/<name>.json` | design specs (validated by `geom/spec.py`; parameter reference `designs/split_duct_v0/BASE_V2_PARAMS.md`) |
 | `<artifact root>/d/<design id>/` | everything of one design: meshes, checks, `sim/<scenario>_<fidelity>/` runs, `slice/` OrcaSlicer results (layout in `geom/paths.py`) |

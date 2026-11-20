@@ -1,6 +1,6 @@
-# v0 findings: what the first duct achieved and what limits it
+# single-duct 0.1.0-beta (v0): what the first duct achieved and what limits it
 
-v0 is the design program and the automatic search that produced the first duct for this printer: a printed cooling duct that guides the air of a 4020 blower to the spot under the nozzle of a BigBox Hybrid printhead. A design is a small set of numbers, the program turns it into a solid, the airflow around it is simulated and scored, and the search looks for better numbers. It was a first attempt, a minimum viable product, and it worked. This page says what it achieved and what limits it, and so what the next design should do differently.
+v0 (formally single-duct-0.1.0-beta) is the design program and the automatic search that produced the first duct for this printer: a printed cooling duct that guides the air of a 4020 blower to the spot under the nozzle of a BigBox Hybrid printhead. A design is a small set of numbers, the program turns it into a solid, the airflow around it is simulated and scored, and the search looks for better numbers. It was a first attempt, a minimum viable product, and it worked. This page says what it achieved and what limits it, and so what the next design should do differently.
 
 The words are defined in [GLOSSARY.md](GLOSSARY.md). [BUILDER_WALKTHROUGH.md](BUILDER_WALKTHROUGH.md) shows how the program builds a duct, [SEARCH_WALKTHROUGH.md](SEARCH_WALKTHROUGH.md) shows how the search works, and [HISTORY.md](HISTORY.md) tells how the project got to v0.
 
@@ -106,4 +106,4 @@ The search space was one-sided in places. The mouth's centre could move from 4 m
 - Search steeper aims (at least 30 degrees) and squarer mouths (exponent up to 20), and weigh front coverage in the score.
 - Run the fold test at 60 stations instead of 12.
 
-The full analysis, with every run, table and method, is preserved at git tag `v0-analysis-full` (folder docs/analysis/).
+The full analysis, with every run, table and method, is preserved at git tag `single-duct-v0.1.0-beta-analysis-full` (folder docs/analysis/).

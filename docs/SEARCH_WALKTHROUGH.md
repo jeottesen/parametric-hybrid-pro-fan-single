@@ -110,7 +110,7 @@ The geometry-only study built 200 designs without simulating them. About a third
 
 ## 7. What the later analysis found
 
-The later analysis found that the search's fold test is blind at 12 stations, that the mouth cannot turn left, and that part of the mouth-position range is aimed away from the nozzle. These are summarised, with pictures, in [the v0 findings](V0_FINDINGS.md).
+The later analysis found that the search's fold test is blind at 12 stations, that the mouth cannot turn left, and that part of the mouth-position range is aimed away from the nozzle. These are summarised, with pictures, in [the v0 findings](SINGLE_DUCT_0.1.0_FINDINGS.md).
 
 ## 8. Limits
 
@@ -132,4 +132,4 @@ The later analysis found that the search's fold test is blind at 12 stations, th
 - `designs/split_duct_v0/reports/GEOMETRY_SEARCH_V2.md` and `FULL_SEARCH_V1.md`: the results and the reasons for the objectives.
 - `designs/split_duct_v0/evidence/geometry_search_v2.db` and `full_search_v1.db`: the stored Optuna studies behind the pictures.
 - `figures/search.py`: draws the pictures from the stored study and the search space. It is run with `mise run figure --page search`, which writes into `docs/images/search/`.
-- `docs/GLOSSARY.md` and `docs/V0_FINDINGS.md`: the terms and the later findings.
+- `docs/GLOSSARY.md` and `docs/SINGLE_DUCT_0.1.0_FINDINGS.md`: the terms and the later findings.

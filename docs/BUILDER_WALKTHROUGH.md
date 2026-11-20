@@ -43,7 +43,7 @@ The picture shows the centre line in two views. Left is the side view and right 
 
 Code: `_entry` (the outlet), `_exit_dir` (the aim), `_curve` (the Bezier curve).
 
-Which paths the search space draws, which of them fold and why the exterior is the bottleneck are in [the v0 findings](V0_FINDINGS.md).
+Which paths the search space draws, which of them fold and why the exterior is the bottleneck are in [the v0 findings](SINGLE_DUCT_0.1.0_FINDINGS.md).
 
 ## Stage 2: the frames
 

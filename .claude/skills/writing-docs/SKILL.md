@@ -1,6 +1,6 @@
 ---
 name: writing-docs
-description: Use when writing or editing the technical docs in this repo (docs/V0_FINDINGS.md, the builder and search walkthroughs, the glossary, READMEs, design reports under designs/, PR descriptions), when explaining the duct, its results or its limits in prose, or when shortening, restructuring or fact-checking such a doc. Not for docs/HISTORY.md, which is the owner's personal narrative with its own brief.
+description: Use when writing or editing the technical docs in this repo (docs/SINGLE_DUCT_0.1.0_FINDINGS.md, the builder and search walkthroughs, the glossary, READMEs, design reports under designs/, PR descriptions), when explaining the duct, its results or its limits in prose, or when shortening, restructuring or fact-checking such a doc. Not for docs/HISTORY.md, which is the owner's personal narrative with its own brief.
 ---
 
 # Writing docs for this repo
@@ -26,9 +26,10 @@ description: Use when writing or editing the technical docs in this repo (docs/V
 
 ## Models of the right tone
 - `docs/BUILDER_WALKTHROUGH.md` (though it lists too many numbers in places)
-- `docs/V0_FINDINGS.md` (the level for conclusions)
+- `docs/SINGLE_DUCT_0.1.0_FINDINGS.md` (the level for conclusions)
 
 ## Detail and review files
-- The full v0 analysis is at tag `v0-analysis-full`. Do not bring its detail back into the docs; point to the tag instead.
+- Design versions: see 'Design versions' in CLAUDE.md; 'v0' is the everyday name of single-duct-0.1.0-beta.
+- The full v0 analysis is at tag `single-duct-v0.1.0-beta-analysis-full`. Do not bring its detail back into the docs; point to the tag instead.
 - A temporary review file is allowed only when the owner asks for one, and is deleted before merge.
 - Write-ups in `designs/split_duct_v0/reports/` also need their front-matter and an index rebuild (see CLAUDE.md, Rules).
