@@ -2,7 +2,7 @@
 
 v0 (formally single-duct-0.1.0-beta) is the design program and the automatic search that produced the first duct for this printer: a printed cooling duct that guides the air of a 4020 blower to the spot under the nozzle of a BigBox Hybrid printhead. A design is a small set of numbers, the program turns it into a solid, the airflow around it is simulated and scored, and the search looks for better numbers. It was a first attempt, a minimum viable product, and it worked. This page says what it achieved and what limits it, and so what the next design should do differently.
 
-The words are defined in [GLOSSARY.md](GLOSSARY.md). [BUILDER_WALKTHROUGH.md](BUILDER_WALKTHROUGH.md) shows how the program builds a duct, and [SEARCH_WALKTHROUGH.md](SEARCH_WALKTHROUGH.md) shows how the search works.
+The words are defined in [GLOSSARY.md](GLOSSARY.md). [BUILDER_WALKTHROUGH.md](BUILDER_WALKTHROUGH.md) shows how the program builds a duct, [SEARCH_WALKTHROUGH.md](SEARCH_WALKTHROUGH.md) shows how the search works, and [HISTORY.md](HISTORY.md) tells how the project got to v0.
 
 ## How the ducts are measured
 
