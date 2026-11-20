@@ -19,7 +19,7 @@ description: Use when writing or editing any Markdown document in this repo (doc
 6. Never mention: a print coupon or test print; support-volume analysis; "the owner" (state the rule itself); GitHub issue numbers; Claude, Haiku or agents; open questions put to the reader.
 7. No "what is not shown" passages or long "limits of this analysis" lists. One short "how far to trust this" paragraph per page at most.
 8. Use the words of `docs/GLOSSARY.md` (flange, spout, loft, station, mouth, exit point, aim ...) and link a term on first use. Define a new word there.
-9. British spelling (centre, metre), "degrees" written out, a space before units (0.5 mm, 1.4 L/s).
+9. British spelling (centre, metre), "degrees" written out, a space before units (0.5 mm, 1.4 L/s). Percentages as "5 %", never "per cent" (it reads as pennies).
 10. Short paragraphs (2 to 4 sentences) and short sections. A heading says what the section tells ("The v0 duct moves the most air under the nozzle"), not "Results".
 11. Every picture has a one-sentence italic caption under it saying what to look at. Add or change pictures with the `doc-figures` skill.
 12. No notes, summary or picture-description files. State and plans go in issues, reasons in comments and commit messages.
@@ -27,6 +27,7 @@ description: Use when writing or editing any Markdown document in this repo (doc
 ## Models of the right tone
 - `docs/BUILDER_WALKTHROUGH.md` (though it lists too many numbers in places)
 - `docs/V0_FINDINGS.md` (the level for conclusions)
+- `docs/HISTORY.md` is the exception: the owner's story in the owner's first-person, informal voice. The code was written by Claude under the owner's direction; never write that the owner wrote it.
 
 ## Detail and review files
 - The full v0 analysis is at tag `v0-analysis-full`. Do not bring its detail back into the docs; point to the tag instead.
