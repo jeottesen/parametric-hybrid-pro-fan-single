@@ -44,7 +44,7 @@ So I had Claude build assemblies of the stock parts, through lots of trial and e
 
 Then I had it run simulations. The results looked good but took forever. I was validating its work and rebuilding the manual at the same time, and eventually I discovered that Claude had rolled its own airflow solver, a lattice-Boltzmann one. A second library it tried diverged on the first real duct, and nobody found out why.
 
-After weighing several options we landed on OpenLB. It agreed with the home-made solver to within about 20 % on the stock mount, which was enough to trust it for ranking designs. It was also much faster: something like ten times faster, I think. I remember it saying 240 % on the CPU. It also stopped the old solver from choking the whole dev box to death.
+After weighing several options we landed on OpenLB. It agreed with the home-made solver to within about 20 % on the stock mount, which was enough to trust it for ranking designs. Before OpenLB I would let a run go for an hour or two and it would often crash itself by running out of memory. That is why there is an old guard script mentioned here and there, and why everything now runs in Podman containers, an upgrade to the dev box made just for this project. With OpenLB a run went from an hour plus to 20 minutes or less, about what the CPU runs take today.
 
 ## The fan mistake
 
@@ -54,7 +54,7 @@ Claude's first fan was wrong. It pushed air in at the duct entry at the fan's no
 
 Next I had Claude start on the parametric design. It split the duct off the mount, then built a parametric, single-duct version based on the dual Hybrid Pro duct. Then we let it loose on a searcher. I was careful this time and told it to go and get one instead of writing its own, and we settled on Optuna.
 
-The dual duct has a fin to direct the flow, and so does my melted physical one. The search shifted that fin until it was gone. I think that might have been the 60-trial search, but I am not positive where it happened. I do not think the fin was necessary, even though those runs were flawed.
+The dual duct has a fin to direct the flow, and so does my melted physical one. The search shifted that fin until it was gone. I think that happened in the 60-trial search, but that search was never recorded in git, so there is no telling for sure. I still think the judgement was right: the fin was not necessary, even though those runs were flawed.
 
 ## Trials that tested nothing
 
