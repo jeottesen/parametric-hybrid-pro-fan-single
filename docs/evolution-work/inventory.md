@@ -8,21 +8,21 @@ Date rule: author date of the commit that first added the file (`git log --diff-
 
 | date | path | kind | design | family | pair | context doc |
 |---|---|---|---|---|---|---|
-| 2026-11-02 | `runs/alt_assembly2_bb_dual_shroud.png` | RENDER | BB Dual assembly (2) | BBDUAL | none | `docs/V0_FINDINGS.md` |
-| 2026-11-02 | `runs/alt_assembly_bb_dual_shroud.png` | RENDER | BB Dual assembly | BBDUAL | none | `docs/V0_FINDINGS.md` |
-| 2026-11-02 | `runs/bbdual_owner7_s6_0.5_g0.3.flow.png` | SIM | bbdual_owner7_s6 (BB Dual) | BBDUAL | none in tree (bbdual_owner7_s2 pictures deleted 3c694eb) | `docs/V0_FINDINGS.md` |
+| 2026-11-02 | `runs/alt_assembly2_bb_dual_shroud.png` | RENDER | BB Dual assembly (2) | BBDUAL | none | `docs/single-duct/FINDINGS_0.1.0.md` |
+| 2026-11-02 | `runs/alt_assembly_bb_dual_shroud.png` | RENDER | BB Dual assembly | BBDUAL | none | `docs/single-duct/FINDINGS_0.1.0.md` |
+| 2026-11-02 | `runs/bbdual_owner7_s6_0.5_g0.3.flow.png` | SIM | bbdual_owner7_s6 (BB Dual) | BBDUAL | none in tree (bbdual_owner7_s2 pictures deleted 3c694eb) | `docs/single-duct/FINDINGS_0.1.0.md` |
 | 2026-11-02 | `runs/flow_compare_3x3.png` | SIM | run compare 3x3 (mixed) | OTHER | none | none found |
-| 2026-11-02 | `runs/inlet_views_bbdual7_s2.png` | RENDER | bbdual_owner7_s2 | BBDUAL | bbdual_owner7_s2 SIM deleted 3c694eb (history only) | `docs/V0_FINDINGS.md` |
-| 2026-11-02 | `runs/inlet_views_bbdual_s2.png` | RENDER | bbdual_owner_s2 | BBDUAL | bbdual_owner_s2 SIM deleted 3c694eb (history only) | `docs/V0_FINDINGS.md` |
-| 2026-11-02 | `runs/inlet_views_bbdual_s2_zoom.png` | RENDER | bbdual_owner_s2 (zoom) | BBDUAL | bbdual_owner_s2 SIM deleted 3c694eb (history only) | `docs/V0_FINDINGS.md` |
+| 2026-11-02 | `runs/inlet_views_bbdual7_s2.png` | RENDER | bbdual_owner7_s2 | BBDUAL | bbdual_owner7_s2 SIM deleted 3c694eb (history only) | `docs/single-duct/FINDINGS_0.1.0.md` |
+| 2026-11-02 | `runs/inlet_views_bbdual_s2.png` | RENDER | bbdual_owner_s2 | BBDUAL | bbdual_owner_s2 SIM deleted 3c694eb (history only) | `docs/single-duct/FINDINGS_0.1.0.md` |
+| 2026-11-02 | `runs/inlet_views_bbdual_s2_zoom.png` | RENDER | bbdual_owner_s2 (zoom) | BBDUAL | bbdual_owner_s2 SIM deleted 3c694eb (history only) | `docs/single-duct/FINDINGS_0.1.0.md` |
 | 2026-11-02 | `runs/inlet_views_hybrid_1v6_right_seat.png` | RENDER | hybrid_1v6_right_seat | STOCK | none (sim json only) | none found |
 | 2026-11-02 | `runs/inlet_views_hybrid_1v6_right_snug.png` | RENDER | hybrid_1v6_right_snug | STOCK | none (sim json only) | none found |
 | 2026-11-02 | `runs/inlet_views_hybrid_1v6_right_snug_zoom.png` | RENDER | hybrid_1v6_right_snug (zoom) | STOCK | none (sim json only) | none found |
 | 2026-11-02 | `runs/inlet_views_pro_stock.png` | RENDER | pro_stock | PRO | pro_stock_0.5_g0.3.png | `docs/HOT_END.md` |
 | 2026-11-02 | `runs/inlet_views_seated.png` | RENDER | seated (unresolved) | OTHER | none | none found |
 | 2026-11-02 | `runs/linkage_views.png` | RENDER | BB Dual linkage (alt shroud) | BBDUAL | none | `data/NOTES.md` |
-| 2026-11-02 | `runs/outlet_closeup_bbdual7_s2.png` | RENDER | bbdual_owner7_s2 | BBDUAL | bbdual_owner7_s2 SIM deleted 3c694eb (history only) | `docs/V0_FINDINGS.md` |
-| 2026-11-02 | `runs/outlet_closeup_bbdual_s2.png` | RENDER | bbdual_owner_s2 | BBDUAL | bbdual_owner_s2 SIM deleted 3c694eb (history only) | `docs/V0_FINDINGS.md` |
+| 2026-11-02 | `runs/outlet_closeup_bbdual7_s2.png` | RENDER | bbdual_owner7_s2 | BBDUAL | bbdual_owner7_s2 SIM deleted 3c694eb (history only) | `docs/single-duct/FINDINGS_0.1.0.md` |
+| 2026-11-02 | `runs/outlet_closeup_bbdual_s2.png` | RENDER | bbdual_owner_s2 | BBDUAL | bbdual_owner_s2 SIM deleted 3c694eb (history only) | `docs/single-duct/FINDINGS_0.1.0.md` |
 | 2026-11-02 | `runs/outlet_closeup_seated.png` | RENDER | seated (unresolved) | OTHER | none | none found |
 | 2026-11-02 | `runs/outlet_closeup_snug.png` | RENDER | hybrid_1v6_right_snug | STOCK | none (sim json only) | none found |
 | 2026-11-02 | `runs/pro_stock_0.5_g0.3.flow.png` | SIM | pro_stock (g0.3 / g3.0 bed) | PRO | render_pro_stock.png, inlet_views_pro_stock.png | `docs/HOT_END.md` |
@@ -40,7 +40,7 @@ Date rule: author date of the commit that first added the file (`git log --diff-
 | 2026-11-02 | `runs/sections2.png` | OTHER | unknown sections (2) | OTHER | none | none found |
 | 2026-11-02 | `runs/split_proposal_views.png` | RENDER | split proposal (v0) | SPLIT_V0 | none | `designs/split_duct_v0/DESIGN.md` |
 | 2026-11-02 | `runs/split_sections.png` | RENDER | split proposal sections (v0) | SPLIT_V0 | none | `designs/split_duct_v0/DESIGN.md` |
-| 2026-11-02 | `runs/stack_sections_bbdual.png` | RENDER | BB Dual stack sections | BBDUAL | none | `docs/V0_FINDINGS.md` |
+| 2026-11-02 | `runs/stack_sections_bbdual.png` | RENDER | BB Dual stack sections | BBDUAL | none | `docs/single-duct/FINDINGS_0.1.0.md` |
 | 2026-11-02 | `runs/stack_sections_stock.png` | RENDER | stock stack sections | STOCK | none | `designs/split_duct_v0/reports/MOUNT_HEIGHT_AND_RERUNS.md` |
 | 2026-11-02 | `runs/stock_owner7_s0_0.5_g0.3.flow.png` | SIM | stock_owner7_s0 | STOCK | none | `designs/split_duct_v0/reports/MOUNT_HEIGHT_AND_RERUNS.md` |
 | 2026-11-02 | `runs/stock_owner7_s0_0.5_g0.3.png` | SIM | stock_owner7_s0 | STOCK | none | `designs/split_duct_v0/reports/MOUNT_HEIGHT_AND_RERUNS.md` |
