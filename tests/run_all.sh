@@ -50,7 +50,7 @@ run "fold rate" $HERO tests/test_fold_rate.py
 run "hot end orientation" $HERO tests/test_hot_end.py
 run "stray solid guard" $LBM tests/test_stray_solid.py
 run "fold bound and repair" $HERO tests/test_foldbound.py
-run "stage pictures" $HERO tests/test_render_design.py
+run "figures core" $LBM tests/test_figures.py
 run "search driver" $OPT tests/test_search.py
 [ "${1:-}" != "--fast" ] && run "pipeline (geometry)" $LBM tests/test_pipeline.py
 if [ ${#needs_files[@]} -gt 0 ]; then

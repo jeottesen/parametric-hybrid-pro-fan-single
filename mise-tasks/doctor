@@ -28,6 +28,7 @@ check() { # check <label> <test command> <fix command>
 check "pinned tools (.mise.toml)" '[ -z "$(mise ls --current --missing 2>/dev/null)" ]' 'mise trust -q && mise install'
 check "python environments (.pixi: default, opt, docs)" 'for e in default opt docs; do [ -x .pixi/envs/$e/bin/python ] || exit 1; done' 'scripts/setup.sh'
 check "git hook (local CI)" '[ "$(git config core.hooksPath)" = .githooks ]' 'mise run hooks'
+check "API docs (docs/api)" '[ -f docs/api/llms-full.txt ]' 'mise run docs'
 check "podman" 'command -v podman' 'install podman (not done by this task)'
 check "OpenLB CPU image" 'podman image exists localhost/hybrid-fan-openlb' 'mise run cpu:image'
 check "OpenLB CPU solver binaries" 'for c in stock stock_fan stock_stl stock_crop; do [ -x openlb_case/$c/$c ] || exit 1; done' 'mise run cpu:build'

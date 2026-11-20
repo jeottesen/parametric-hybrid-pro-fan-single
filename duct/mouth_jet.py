@@ -21,14 +21,31 @@ for folder in (ROOT, ROOT / "duct", ROOT / "sim"):
     sys.path.insert(0, str(folder))
 
 import base_v2_cq as builder
+import exit_region
 import mouth_contact as contact
-import render_aim_views
+
+from designs import DESIGNS, load_parts
 
 PLANE_DISTANCES_MM = (0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0)
 PLANE_HALF_WIDTH_MM = 14.0
 PLANE_STEP_MM = 0.5
 JET_SHARE = 0.5  # cells faster than this share of the plane's peak speed belong to the jet
 EXIT_PLANE_MM = 0.5
+
+
+def _hot_end_cut(axis: int, value: float) -> list[np.ndarray]:
+    """the outlines of the hot end (nozzle, heater block, heat break, heatsink) cut by the plane `axis` = `value`, in the two other coordinates"""
+    keep = [k for k in range(3) if k != axis]
+    normal = np.zeros(3)
+    normal[axis] = 1.0
+    origin = np.zeros(3)
+    origin[axis] = value
+    outlines = []
+    for mesh in load_parts(dict(DESIGNS[exit_region.STOCK_DESIGN]))["v6"]:
+        section = exit_region._to_nozzle_frame(mesh).section(plane_origin=origin, plane_normal=normal)
+        if section is not None:
+            outlines += [np.asarray(line)[:, keep] for line in section.discrete]
+    return outlines
 
 
 def plane_grid(frame: dict, distance: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -147,7 +164,7 @@ def render_slices(designs: list[tuple[str, Path]], out: Path) -> Path:
         points = np.stack([np.full(grid_y.size, x_plane), grid_y.ravel(), grid_z.ravel()], axis=1) + builder.NOZ
         speed = np.linalg.norm(contact.speed_field(sim)(points), axis=1).reshape(grid_y.shape)
         image = ax.pcolormesh(ys, zs, speed.T, cmap="viridis", vmin=0, vmax=SLICE_SPEED_MAX_MS, shading="auto")
-        for line in render_aim_views._hot_end_cut(0, x_plane):
+        for line in _hot_end_cut(0, x_plane):
             ax.plot(*line.T, color="white", linewidth=1.2)
         ax.set_xlim(*SLICE_Y_MM)
         ax.set_ylim(*SLICE_Z_MM)

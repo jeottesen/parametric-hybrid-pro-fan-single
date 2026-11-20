@@ -116,7 +116,7 @@ def write():
         )
     out += [
         "",
-        "Other documents: `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameters, checks, hard limits, search space), `split_duct_v0/PARENT_SUMMARY.md` and `single_exit_v1/` (frozen first family), `../archive/ARCHIVE.md` (earlier phases).",
+        "Other documents: `split_duct_v0/DESIGN.md` (original plan R1-R6 with status table), `split_duct_v0/BASE_V2_PARAMS.md` (parameters, checks, hard limits, search space), `docs/HISTORY.md` (the story of the parent single-exit duct; its old summary is at tag `single-duct-v0.1.0-beta-analysis-full`) and `single_exit_v1/` (frozen first family), `../archive/ARCHIVE.md` (earlier phases).",
         "",
     ]
     open(os.path.join(ROOT, "designs/INDEX.md"), "w").write("\n".join(out))

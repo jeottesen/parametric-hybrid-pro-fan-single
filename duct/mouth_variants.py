@@ -19,7 +19,7 @@ AIM_ELEV_DEGREES = (10.0, 15.0, 25.0, 30.0, 35.0, 40.0)
 # a shallower aim lowers the underside of the passage, so the mouth is raised by this much to keep the duct above the tip-clearance limit (measured on the first build: lowest point 0.77 mm at aim 10, 0.83 mm at aim 15, limit 0.9)
 AIM_LIFT_MM = {10.0: 0.2, 15.0: 0.15}
 SECTION_N = (2.5, 6.0, 10.0)
-PX_DEPTH_MM = 1.25  # the aim point on the nozzle axis for the distance variants that hold it (PATH_STUDY.md section 6)
+PX_DEPTH_MM = 1.25  # the aim point on the nozzle axis for the distance variants that hold it (docs/analysis/05_path_study.md section 6 (tag single-duct-v0.1.0-beta-analysis-full))
 EXIT_Y_AT_FIXED_PX_MM = (13.5, 15.0, 16.5, 18.0)
 PX_LIFT_MM = {
     15.0: 0.06,

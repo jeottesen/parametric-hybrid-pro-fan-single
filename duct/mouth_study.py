@@ -1,7 +1,7 @@
 """What shapes can the mouth take, and where does the builder stop? (issue #21, stage 2 of the parameter analysis #20)
 
     scripts/py -I duct/mouth_study.py scan <out.json> [--anchor centre] [--reference <design>]  build the fl05 passage with a grid of mouth sizes and exponents; per cell: the geometry gates and where a fold is
-    scripts/py -I duct/mouth_study.py angles <out.json> [--reference <design>]  every aim elevation and azimuth: passage fold, exterior-only fold, ok
+    scripts/py -I duct/mouth_study.py angles [<out.json>] [--reference <design>]  every aim elevation and azimuth: passage fold, exterior-only fold, ok (default out: <design dir>/angle_scan.json in the artifact root, where figures/findings.py reads it)
     scripts/py -I duct/mouth_study.py corners                 the superellipse corner against the printer resolution (numbers only)
 
 The mouth is a superellipse |x/a|^n + |y/b|^n = 1 of width w = 2a and height h = 2b (exit.w, exit.h, section.n); the same exponent n shapes every section of the passage, the entry included. Everything else is fl05's (the path, the
@@ -30,6 +30,7 @@ AIM_AZIMUTHS_DEGREES = tuple(
     float(a) for a in range(-180, 181, 30)
 )  # 0 = toward -y, away from the blower; positive toward +x
 PRINT_RESOLUTION_MM = 0.2  # how far a printed corner may stay from the sharp rectangle: half a 0.4 mm nozzle line
+ANGLE_SCAN_FILE = "angle_scan.json"
 CURVE_POINTS = 48  # superellipse(): points per outline (base_v2_cq.superellipse)
 
 
@@ -74,6 +75,27 @@ def _variant(reference: dict, w: float, h: float, n: float, anchor: str = "botto
     return spec
 
 
+def aimed(spec: dict, elev: float, az: float, yaw_rate_k: float | None = None, exterior: str | None = None) -> dict:
+    """`spec` with the aim turned, optionally with another yaw-rate limit of the section frames (path.yaw_rate_k) and exterior construction"""
+    out = copy.deepcopy(spec)
+    out["path"]["aim"] = {"elev": elev, "az": az}
+    if yaw_rate_k is not None:
+        out["path"]["yaw_rate_k"] = yaw_rate_k
+    if exterior:
+        out["exterior"] = {"mode": exterior}
+    return out
+
+
+def mouth_direction(spec: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(centre of the mouth, unit normal of the mouth plane: the way the walls point, unit end tangent of the path)"""
+    import base_v2_cq as builder
+
+    centre, normal, *_ = builder.frame_at(spec, 1.0)
+    curve, _ = builder._curve(spec)
+    tangent = np.array(curve(1.0)[0]) - np.array(curve(0.999)[0])
+    return centre, normal / np.linalg.norm(normal), tangent / np.linalg.norm(tangent)
+
+
 def classify_cell(spec: dict) -> dict:
     """the gates and the fold verdict of one design: {status, fold_air_mm, fold_outer_mm, ...numbers of duct3d.feasible}"""
     from geom import duct3d
@@ -113,6 +135,13 @@ def scan(out: Path, anchor: str = "bottom", reference_name: str = REFERENCE) -> 
     out.write_text(json.dumps(rows, indent=1))
 
 
+def angle_scan_path(reference_name: str = REFERENCE) -> Path:
+    """Where the `angles` scan of a design is stored: <design directory>/angle_scan.json in the artifact root"""
+    from geom import paths as design_paths
+
+    return Path(design_paths.design_dir(reference_name)) / ANGLE_SCAN_FILE
+
+
 def scan_angles(out: Path, reference_name: str = REFERENCE) -> None:
     """every aim (elevation, azimuth) of `reference_name`'s path, the exit point and the rest unchanged: where the passage folds and where only the exterior does"""
     reference = json.loads((ROOT / "duct" / "params" / f"{reference_name}.json").read_text())
@@ -145,7 +174,7 @@ def main(argv: list[str]) -> int:
     if args.command == "scan":
         scan(args.out, args.anchor, args.reference)
     elif args.command == "angles":
-        scan_angles(args.out, args.reference)
+        scan_angles(args.out or angle_scan_path(args.reference), args.reference)
     else:
         corners()
     return 0

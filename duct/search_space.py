@@ -84,7 +84,7 @@ def base_spec():
 
 
 def toward_tip_azimuth(x_center: float, y: float) -> float:
-    """aim azimuth (degrees from -y, positive toward +x) that points the mouth at the nozzle axis from a mouth centre at (x_center, y): the jet should arrive where the nozzle is, wherever the mouth sits. Not wired into `build_spec` yet (it fixes az 0): MOUTH_ANALYSIS section 12 proposes it together with the AIM gate"""
+    """aim azimuth (degrees from -y, positive toward +x) that points the mouth at the nozzle axis from a mouth centre at (x_center, y): the jet should arrive where the nozzle is, wherever the mouth sits. Not wired into `build_spec` yet (it fixes az 0): docs/analysis/04_turning_the_aim.md section 6 (tag single-duct-v0.1.0-beta-analysis-full) proposes it together with the AIM gate"""
     return round(math.degrees(math.atan2(-x_center, y)), 4)
 
 

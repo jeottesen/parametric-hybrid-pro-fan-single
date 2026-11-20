@@ -3,7 +3,7 @@
     python -I duct/mouth_yaw_grid.py <design> <out.csv>    one row per (aim azimuth, yaw-rate limit, shrink start/exponent, lead-in, lead-out)
 
 For each cell: the angle between the mouth plane's azimuth and the path's end tangent (`err`, degrees: 0 means the mouth faces the aim) and the fold verdict of
-`mouth_study.classify_cell`. A cell counts when the verdict is ok and |err| <= 2 degrees. Docs: docs/MOUTH_ANALYSIS.md, section 12."""
+`mouth_study.classify_cell`. A cell counts when the verdict is ok and |err| <= 2 degrees. Docs: docs/analysis/04_turning_the_aim.md section 4 (tag single-duct-v0.1.0-beta-analysis-full)."""
 
 import csv
 import itertools
@@ -15,7 +15,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "duct")]
 import mouth_study  # noqa: E402
-import render_aim_views as views  # noqa: E402
 
 AIM_ELEVATION_DEG = 20.3
 AZIMUTHS_DEG = (-45, -30, -15, 0, 15)
@@ -41,12 +40,12 @@ def main(design: str, out: Path) -> None:
         for az, k, start, exponent, f_in, f_out in itertools.product(
             AZIMUTHS_DEG, YAW_RATE_LIMITS, SHRINK_STARTS, SHRINK_EXPONENTS, LEAD_IN_FACTORS, LEAD_OUT_FACTORS
         ):
-            variant = views._aimed(spec, AIM_ELEVATION_DEG, az, k, "offset")
+            variant = mouth_study.aimed(spec, AIM_ELEVATION_DEG, az, k, "offset")
             variant["path"].update(
                 shrink_start=start, shrink_exp=exponent, lead_in=lead_in * f_in, lead_out=lead_out * f_out
             )
             try:
-                _, normal, tangent = views._mouth_direction(variant)
+                _, normal, tangent = mouth_study.mouth_direction(variant)
                 err = round(azimuth_deg(normal) - azimuth_deg(tangent), 2)
                 cell = mouth_study.classify_cell(variant)
             except ValueError as error:  # a path that runs vertical has no level-floor frame

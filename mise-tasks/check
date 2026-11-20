@@ -1,5 +1,5 @@
 #!/bin/bash
-#MISE description="Format check, lint (Python and shell) and tests (they fail the task), then the not-yet-enforced checks (warnings only)"
+#MISE description="Format check, lint (Python and shell), tests and the doc picture check (they fail the task), then the not-yet-enforced checks (warnings only)"
 set -eu
 # tools wiped by a rebuilt container (only the workspace and ~/.claude survive) would otherwise show up as raw "command not found" errors
 [ -z "$(mise ls --current --missing 2>/dev/null)" ] || {
@@ -12,6 +12,8 @@ shfmt -i 2 -ci -d "${sh[@]}"
 ruff check
 shellcheck -x -S warning "${sh[@]}"
 tests/run_all.sh --fast
+mise run figure --check  # doc pictures: linked, tagged, registered figures present
+mise run docs >/dev/null # API docs (gitignored), about 3 s: every finished change leaves them fresh
 echo
 echo "== NOT ENFORCED YET (warnings, see 'Checks we want to enforce' in CLAUDE.md) =="
 echo "-- ruff debt rules (mise run debt:lint for the list):"

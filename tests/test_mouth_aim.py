@@ -1,4 +1,4 @@
-"""The mouth plane must face the aim (#21, MOUTH_ANALYSIS section 12): the AIM gate (`duct3d.aim_failures`), and the search's aim azimuth toward the nozzle."""
+"""The mouth plane must face the aim (#21, docs/analysis/04_turning_the_aim.md section 4 (tag single-duct-v0.1.0-beta-analysis-full)): the AIM gate (`duct3d.aim_failures`), and the search's aim azimuth toward the nozzle."""
 
 import copy
 import os
