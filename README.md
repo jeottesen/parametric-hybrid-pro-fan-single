@@ -17,6 +17,7 @@ A parametric print-cooling duct for the single E3D V6 nozzle on a BigBox Hybrid 
 ## Licence
 - **Code, tests, documentation and everything not named below: MIT** (`LICENSE`).
 - **The fan mount** (`duct/mount_cq.py`, `docs/MOUNT.md` and the files generated from them): **Creative Commons Attribution-ShareAlike 4.0** (`LICENSES/CC-BY-SA-4.0.txt`, SPDX `CC-BY-SA-4.0`). It is drawn to fit the E3D BigBox Hybrid printhead, whose printed parts are CC BY-SA 3.0 (Bigbox3DP / E3D, Thingiverse thing 1521722); a CC BY-SA 3.0 work may be adapted under a later version of the same licence.
+- **Released print parts** (the STEP files attached to design releases: the duct joined to a mounting base cut from the fetched E3D fan mount): **CC BY-SA 4.0**, adapted from the BigBox printed parts by Bigbox3DP / E3D (Thingiverse thing 1521722, CC BY-SA 3.0); sources in `data/NOTES.md`. They are generated for a release, not committed.
 - **Third-party material is not covered by either licence** and is credited in `data/NOTES.md`: the printed parts fetched from the manual rebuild repository (CC BY-SA 3.0), the semicircular alternative duct (CC BY, SpoonUnit) and the manufacturers' models. Their files are not part of this repository's licence grant.
 
 ## Before this repo gets a remote

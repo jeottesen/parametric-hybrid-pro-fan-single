@@ -32,7 +32,16 @@ PY = os.environ.get(
     "PIPELINE_PY", str(ROOT / "scripts" / "py")
 )  # the interpreter launcher; replaced by a stub in the tests
 STOCK_DESIGN = "stock_owner7_s0"
-BASE_STL = "data/alt/split/base_stock.stl"
+
+
+def base_stl() -> str:
+    """where the cached base of the fan mount is (built by the `base` stage, `sim/mount_base.py`); the host python can compute the name without numpy"""
+    sys.path.insert(0, str(ROOT / "sim"))
+    import mount_base
+
+    return str(mount_base.path())
+
+
 DUCT_VOLUME_TOLERANCE = 0.02  # the fluid domain must hold the duct's volume within 2 % (the guard against a duct lost in the STL round trip)
 FLUID_TIME_S = 900
 POST_TIME_S = 600
@@ -258,6 +267,7 @@ def geometry_stages(run: Run) -> None:
     if '"builder": "base_v2"' not in params.read_text():
         raise NotImplementedError("only builder base_v2 designs: use duct/quick_stock.sh for the frozen designs")
     run.summary.write_text("")
+    run_stage(run, "base", ["sim/mount_base.py", "ensure"])  # the fan mount's base, fetched and cut once, cached
     log = run_stage(run, "check", ["duct/check_v2.py", name])
     run.log(f"check: {first_line(log, name)[:260]}")
     cadquery_mesh = bool(os.environ.get("USE_CQ")) or '"smooth_loft": true' in params.read_text()
@@ -277,7 +287,7 @@ def geometry_stages(run: Run) -> None:
         run,
         "fit",
         ["duct/check_duct.py", str(d / "duct.stl")],
-        env={"FIT_JSON": str(d / "fit.json"), "DESIGN": STOCK_DESIGN, "BASE": BASE_STL},
+        env={"FIT_JSON": str(d / "fit.json"), "DESIGN": STOCK_DESIGN, "BASE": base_stl()},
     )
     run.log(f"fit: {first_line(log, 'clearance')}")
     check_fit(run, d / "fit.json")

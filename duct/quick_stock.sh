@@ -5,6 +5,7 @@
 # usage: duct/quick.sh <name> [cores=0,1] [threads=2]    (params in duct/params/<name>.json; everything runs under scripts/guard; results in duct/out/<name>_summary.txt)
 set -u
 cd "$(dirname "$0")/.." || exit 1
+MOUNT_BASE=$(scripts/py -I sim/mount_base.py ensure) || exit 1 # the fan mount's base: fetched, cut and cached once (sim/mount_base.py)
 OUT=$(scripts/py -I duct/geom/paths.py root)
 mkdir -p $OUT
 n=$1
@@ -28,7 +29,7 @@ grep -q '"builder": "base_v2"' duct/params/$n.json && CQ=duct/base_v2_cq.py
 step cq env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I $CQ duct/params/$n.json
 step bool env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/build_stock_like.py $n
 log "build: $(grep -a 'duct:\|base+duct' $OUT/${n}_bool.log | tr '\n' ' ')"
-step fit env DESIGN=stock_owner7_s0 BASE=data/alt/split/base_stock.stl env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/check_duct.py $OUT/$n.stl
+step fit env DESIGN=stock_owner7_s0 BASE=$MOUNT_BASE env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/check_duct.py $OUT/$n.stl
 log "fit: $(grep -a 'overlap' $OUT/${n}_fit.log | awk '$NF=="mm3" && $(NF-1)>0.5 {print $1, $(NF-1)}' | tr '\n' ';') (overlaps >0.5 mm3 listed; base overlap is the intended fuse) | $(grep -a clearance $OUT/${n}_fit.log)"
 grep -aq "TOO LOW" $OUT/${n}_fit.log && {
   log "STOPPED: duct lowest point is under 0.5 mm above the tip (would hit prints): $(grep -a 'lowest point' $OUT/${n}_fit.log)"
