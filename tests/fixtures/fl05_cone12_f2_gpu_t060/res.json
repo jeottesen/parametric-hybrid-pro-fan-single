@@ -1,0 +1,53 @@
+{
+ "design": "stock_owner7_s0",
+ "note": "stock Hybrid mount + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up 0.0 mm along the slots | scenario B: bed lowered 12 mm, cone slope 45 deg, top r 2.5 mm",
+ "dx": 0.5,
+ "gap": 0.3,
+ "tip": 458.44989013671875,
+ "nozzles": [
+  [
+   325.8760159301757,
+   -258.6533312988281
+  ]
+ ],
+ "bed_z": 446.14989013671874,
+ "origin": [
+  268.0,
+  -298.0,
+  444.14989013671874
+ ],
+ "shape": [
+  156,
+  208,
+  105
+ ],
+ "fan_footprint_mm2": 486.0,
+ "fan_dir": [
+  0.0,
+  -0.42262,
+  -0.90631
+ ],
+ "uin_lat": 0.03917695473251029,
+ "inlet_cells": 1890,
+ "inlet_cells_that_were_solid": 108,
+ "ring_cells_reachable_of_16": [
+  16
+ ],
+ "fluid_cells_reachable_from_inlet": 2335396.0,
+ "solid_fraction": 0.11046011700392042,
+ "body_cells": {
+  "04_Hybrid_v1_1_0_X_Carriage_v1.stl": 0,
+  "05_Hybrid_v1_1_0_Bearing_Trap_Front_v1.stl": 0,
+  "06_Hybrid_v1_1_0_Bearing_Trap_Rear_v1.stl": 0,
+  "07_Hybrid_v1_1_0_Ir_Mount_v1.stl": 4737,
+  "08_Hybrid_v1_1_0_Fan_Mount_v1.stl": 43153
+ },
+ "bed_z_flat": 458.14989013671874,
+ "scenario": {
+  "name": "cone",
+  "bed_drop_mm": 12.0,
+  "slope_deg": 45.0,
+  "top_r_mm": 2.5,
+  "top_z": 458.14989013671874
+ }
+}

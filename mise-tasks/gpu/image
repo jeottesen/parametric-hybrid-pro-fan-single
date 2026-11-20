@@ -1,0 +1,10 @@
+#!/bin/bash
+#MISE description="Build the OpenLB GPU image (CUDA 12.4 + OpenLB 1.9.0 core for sm_61; tools/openlb/ target gpu)"
+# env: NAME=<job> runs it detached, log in /home/claude/workspace/<job>.log
+set -e
+cd "$(dirname "$0")/../.."
+CMD=(podman build --memory=3500m --memory-swap=3500m "--cpuset-cpus=0,1" "--network=pasta:-T,3128"
+  --build-arg HTTP_PROXY=http://127.0.0.1:3128 --build-arg HTTPS_PROXY=http://127.0.0.1:3128 --build-arg http_proxy=http://127.0.0.1:3128 --build-arg https_proxy=http://127.0.0.1:3128 --target gpu -t hybrid-fan-openlb-gpu -f tools/openlb/Containerfile .)
+[ -z "${NAME:-}" ] && exec "${CMD[@]}"
+nohup "${CMD[@]}" >/home/claude/workspace/$NAME.log 2>&1 &
+echo "building in the background, log /home/claude/workspace/$NAME.log"

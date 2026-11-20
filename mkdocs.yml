@@ -1,0 +1,24 @@
+# API documentation: `mise run docs`. The Markdown for agents is docs/api/llms-full.txt (llms.txt is its index); the HTML site is optional (HTML=1 mise run docs -> docs/api/html).
+site_name: parametric-hybrid-pro-fan-design
+docs_dir: docs_src
+site_url: http://localhost/api/    # the llmstxt plugin insists on one; mise run docs rewrites the links in llms.txt to relative paths, nothing is published
+plugins:
+  - search
+  - gen-files:
+      scripts:
+        - tools/docs/gen_ref_pages.py
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [duct, sim]
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+  - llmstxt:
+      full_output: llms-full.txt
+      markdown_description: Python modules of the parametric hybrid-printhead fan duct pipeline (duct/ geometry and scoring, sim/ metrics).
+      sections:
+        Reference:
+          - reference/*/*.md
+          - reference/*/*/*.md

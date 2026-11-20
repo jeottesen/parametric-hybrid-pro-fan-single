@@ -1,0 +1,35 @@
+{
+ "design": "bbdual_owner7_s3",
+ "dx": 0.5,
+ "gap": 0.3,
+ "nozzles": [
+  {
+   "+X": 1.9170870780944824,
+   "+Y": 3.627934217453003,
+   "-X": 3.16959547996521,
+   "-Y": 1.3584283590316772,
+   "tip8": 1.498579978942871,
+   "ring": 2.5121164321899414,
+   "min_over_max": 0.3744357746335776
+  }
+ ],
+ "outflow_share": {
+  "-X face": 0.0919010117650032,
+  "+X face": 0.504072904586792,
+  "-Y face": 0.4040260910987854,
+  "+Y face": 0.0
+ },
+ "probe_box": {
+  "half_width_mm": 10.0,
+  "z_above_bed_mm": [
+   0.3,
+   5.3
+  ],
+  "cells": 14402,
+  "mean_speed_ms": 2.15,
+  "mean_horizontal_speed_ms": 2.035,
+  "mean_uz_ms": 0.492
+ },
+ "flow_rate_L_s_imposed": 1.428,
+ "pressure_drop_Pa_relative": 50.1
+}

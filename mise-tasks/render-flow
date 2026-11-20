@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="Airflow and blower-to-duct joint pictures of one design from a stored simulation run"
+#USAGE arg "<name>" help="design name"
+#USAGE arg "[run]" default="cone12_f2_t060" help="run directory name under the design's sim/ folder"
+#USAGE long_about "Seconds, needs a finished run (mise run sim <name>). Writes airflow.png (speed and streamlines in three planes) and joint.png (the blower spout meeting the duct entry) to <design dir>/renders/ in the artifact root."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I duct/render_flow_joint.py "$usage_name" "$usage_run"

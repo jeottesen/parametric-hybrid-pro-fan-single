@@ -1,0 +1,35 @@
+{
+ "design": "stock_owner7_s4",
+ "dx": 0.5,
+ "gap": 0.3,
+ "nozzles": [
+  {
+   "+X": 1.1799471378326416,
+   "+Y": 3.1032373905181885,
+   "-X": 1.865232229232788,
+   "-Y": 0.38842177391052246,
+   "tip8": 1.6633912324905396,
+   "ring": 1.6406241655349731,
+   "min_over_max": 0.12516663246496348
+  }
+ ],
+ "outflow_share": {
+  "-X face": 0.11245303601026535,
+  "+X face": 0.16754600405693054,
+  "-Y face": 0.7200009822845459,
+  "+Y face": 0.0
+ },
+ "probe_box": {
+  "half_width_mm": 10.0,
+  "z_above_bed_mm": [
+   0.3,
+   5.3
+  ],
+  "cells": 14564,
+  "mean_speed_ms": 1.712,
+  "mean_horizontal_speed_ms": 1.658,
+  "mean_uz_ms": 0.202
+ },
+ "flow_rate_L_s_imposed": 1.428,
+ "pressure_drop_Pa_relative": 77.1
+}

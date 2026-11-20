@@ -1,0 +1,12 @@
+# Coverage of the code under test; `mise run coverage` (tests/run_all.sh with COV=1 writes one .coverage.* file per test file and venv, then they are combined).
+[run]
+source = duct, sim
+omit =
+    */history/*
+    duct/out/*
+relative_files = true
+parallel = true
+
+[report]
+skip_empty = true
+# no minimum yet: the number is reported as a warning until the owner picks one

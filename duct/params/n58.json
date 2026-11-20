@@ -1,0 +1,47 @@
+{
+ "name": "n58",
+ "builder": "pro_like",
+ "note": "low Pro-style one-sided duct: Bezier path from the fan outlet to a wide low exit facing -Y at the nozzle, 20 x 5 mm exit about 11 mm from the axis, 1.2 mm floor lip",
+ "wall": 2.0,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.5,
+   8.8
+  ],
+  "z": [
+   1.8,
+   18.6
+  ]
+ },
+ "exit": {
+  "x_center": -3.03654484803627,
+  "y": 11.766445966502847,
+  "z_center": 4.203423368057434,
+  "w": 19.961739150466393,
+  "h": 4.855015158383868,
+  "floor_wall": 1.2
+ },
+ "path": {
+  "lead_in": 12.74484697498928,
+  "lead_out": 7.51405040865397,
+  "shrink_start": 0.33536100092083054
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.6
+}

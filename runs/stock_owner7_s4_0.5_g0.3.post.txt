@@ -1,0 +1,5 @@
+stock_owner7_s4  dx 0.5 mm  bed stock_owner7_s4  dx 0.5 mm  bed 0.3 mm under the tip  (stock Hybrid mount + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up 4.0 mm along the slots)
+peak density - 1 in the fluid = 0.0491 lattice (about 111 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0380
+ nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 1.18  +Y 3.10  -X 1.87  -Y 0.39 m/s | ring mean 1.64 | within 8 mm of axis, 0.3-2.3 mm: 1.66 | weakest/strongest side 0.13
+ outflow through the open sides: -X face 11%, +X face 17%, -Y face 72%, +Y face 0%
+ probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 1.71 m/s (horizontal 1.66, vertical 0.20) | imposed flow 1.43 L/s | plenum pressure 77 Pa-equivalent (relative)

@@ -1,0 +1,22 @@
+{
+ "label": "v2_stock",
+ "layers": "125",
+ "est_time": "58m 50s",
+ "filament_g": "13.81",
+ "extruded_mm3": 10872,
+ "support_mm3": 621,
+ "part_mm3": 10251,
+ "support_pct_of_part": 6.1,
+ "by_feature": {
+  "Inner wall": 4707,
+  "Outer wall": 4176,
+  "Internal solid infill": 763,
+  "Support": 513,
+  "Sparse infill": 283,
+  "Support interface": 108,
+  "Overhang wall": 106,
+  "Top surface": 93,
+  "Bridge": 78,
+  "Bottom surface": 44
+ }
+}

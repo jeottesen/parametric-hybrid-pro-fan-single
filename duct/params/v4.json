@@ -1,0 +1,25 @@
+{
+ "name": "v4",
+ "note": "v3 with a 150 deg gap (shorter arc, fewer exit mm2, higher exit speed)",
+ "wall": 1.6,
+ "ring": {
+  "r_bore": 13.0,
+  "gap": 7.0,
+  "z_top": 19.0,
+  "gap_center_deg": 285.0,
+  "gap_deg": 150.0,
+  "z_bot": 0.3,
+  "exit_gap": 3.0,
+  "taper_h": 6.0
+ },
+ "arm": {
+  "entry_deg": 130.0,
+  "entry_z": 14.0,
+  "mid_frac": 0.5,
+  "mid_lift": 0.0,
+  "w_mid": 28.0,
+  "h_mid": 14.0,
+  "w_end": 10.0,
+  "h_end": 12.0
+ }
+}

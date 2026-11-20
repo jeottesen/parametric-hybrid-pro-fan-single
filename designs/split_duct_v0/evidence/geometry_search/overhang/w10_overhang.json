@@ -1,0 +1,28 @@
+{
+ "name": "w10",
+ "print_stl": "duct/out/w10_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 10313.7,
+ "overhang": {
+  "30": {
+   "passage_mm2": 264.46,
+   "outside_mm2": 831.73,
+   "passage_tris": 371,
+   "outside_tris": 726
+  },
+  "45": {
+   "passage_mm2": 431.8,
+   "outside_mm2": 964.51,
+   "passage_tris": 915,
+   "outside_tris": 1669
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  32.0
+ ]
+}

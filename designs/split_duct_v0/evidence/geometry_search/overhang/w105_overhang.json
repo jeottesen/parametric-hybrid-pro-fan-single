@@ -1,0 +1,28 @@
+{
+ "name": "w105",
+ "print_stl": "duct/out/w105_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8549.3,
+ "overhang": {
+  "30": {
+   "passage_mm2": 150.87,
+   "outside_mm2": 768.55,
+   "passage_tris": 164,
+   "outside_tris": 568
+  },
+  "45": {
+   "passage_mm2": 223.66,
+   "outside_mm2": 874.82,
+   "passage_tris": 275,
+   "outside_tris": 640
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  19.7
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "name": "w49",
+ "print_stl": "duct/out/w49_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8659.2,
+ "overhang": {
+  "30": {
+   "passage_mm2": 223.16,
+   "outside_mm2": 276.59,
+   "passage_tris": 185,
+   "outside_tris": 124
+  },
+  "45": {
+   "passage_mm2": 303.22,
+   "outside_mm2": 365.61,
+   "passage_tris": 274,
+   "outside_tris": 174
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  20.0
+ ]
+}

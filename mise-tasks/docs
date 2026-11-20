@@ -1,0 +1,14 @@
+#!/bin/bash
+#MISE description="API docs from the docstrings: Markdown for agents in docs/api, HTML with HTML=1"
+set -eu
+[ -x .pixi/envs/docs/bin/mkdocs ] || pixi install --locked -e docs
+site=$(mktemp -d)
+trap 'rm -rf "$site"' EXIT
+DISABLE_MKDOCS_2_WARNING=true .pixi/envs/docs/bin/mkdocs build -q -f mkdocs.yml -d "$site"
+rm -rf docs/api
+mkdir -p docs/api
+cp "$site"/llms.txt "$site"/llms-full.txt docs/api/
+(cd "$site" && find reference -name '*.md' -exec cp --parents {} "$OLDPWD/docs/api/" \;) # one Markdown file per module, linked from llms.txt
+sed -i 's#http://localhost/api/##' docs/api/llms.txt                                     # site_url in mkdocs.yml is a placeholder the plugin insists on: make the links relative
+[ -n "${HTML:-}" ] && cp -r "$site" docs/api/html
+echo "docs/api: $(ls docs/api | tr '\n' ' ')"

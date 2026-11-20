@@ -1,0 +1,5 @@
+bbdual_owner7_s3  dx 0.5 mm  bedbbdual_owner7_s3  dx 0.5 mm  bed 0.3 mm under the tip  (BB Dual shroud + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up 3.0 mm along the slots)
+peak density - 1 in the fluid = 0.0485 lattice (about 109 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0278
+ nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 1.92  +Y 3.63  -X 3.17  -Y 1.36 m/s | ring mean 2.51 | within 8 mm of axis, 0.3-2.3 mm: 1.50 | weakest/strongest side 0.37
+ outflow through the open sides: -X face 9%, +X face 50%, -Y face 40%, +Y face 0%
+ probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 2.15 m/s (horizontal 2.04, vertical 0.49) | imposed flow 1.43 L/s | plenum pressure 50 Pa-equivalent (relative)

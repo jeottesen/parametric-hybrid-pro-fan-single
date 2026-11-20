@@ -1,0 +1,11 @@
+#!/bin/bash
+#MISE description="Lint Python (ruff) and shell (shellcheck, warnings and errors); given files, or everything"
+#USAGE arg "[paths]..." help="files to lint (default: everything); files that are neither Python nor shell are ignored"
+set -eu
+py=()
+for f in "$@"; do [[ $f == *.py ]] && py+=("$f"); done
+mapfile -t sh < <(scripts/shellfiles "$@")
+rc=0
+if [ $# -eq 0 ]; then ruff check || rc=1; elif [ ${#py[@]} -gt 0 ]; then ruff check "${py[@]}" || rc=1; fi
+if [ ${#sh[@]} -gt 0 ]; then shellcheck -x -S warning "${sh[@]}" || rc=1; fi
+exit $rc

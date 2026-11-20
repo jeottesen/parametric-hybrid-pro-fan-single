@@ -1,0 +1,5 @@
+# shell scripts and the files they source run inside Linux containers: a CRLF checkout on Windows breaks them
+mise-tasks/** text eol=lf
+cfd/pins.env text eol=lf
+cfd/hostpath.sh text eol=lf
+cfd/foam-stub/** text eol=lf

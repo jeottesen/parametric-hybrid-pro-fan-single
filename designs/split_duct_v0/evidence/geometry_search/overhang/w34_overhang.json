@@ -1,0 +1,28 @@
+{
+ "name": "w34",
+ "print_stl": "duct/out/w34_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8891.3,
+ "overhang": {
+  "30": {
+   "passage_mm2": 217.67,
+   "outside_mm2": 871.6,
+   "passage_tris": 219,
+   "outside_tris": 594
+  },
+  "45": {
+   "passage_mm2": 329.86,
+   "outside_mm2": 929.68,
+   "passage_tris": 321,
+   "outside_tris": 656
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  20.9
+ ]
+}

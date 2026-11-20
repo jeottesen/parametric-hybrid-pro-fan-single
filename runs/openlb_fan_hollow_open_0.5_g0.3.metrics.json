@@ -1,0 +1,35 @@
+{
+ "design": "stock_solid7_s0",
+ "dx": 0.5,
+ "gap": 0.3,
+ "nozzles": [
+  {
+   "+X": 1.2261817455291748,
+   "+Y": 3.454772710800171,
+   "-X": 2.3881771564483643,
+   "-Y": 0.9827642440795898,
+   "tip8": 2.253720998764038,
+   "ring": 1.9768221378326416,
+   "min_over_max": 0.28446567295362496
+  }
+ ],
+ "outflow_share": {
+  "-X face": 0.0,
+  "+X face": 0.07742036134004593,
+  "-Y face": 0.9225795865058899,
+  "+Y face": 0.0
+ },
+ "probe_box": {
+  "half_width_mm": 10.0,
+  "z_above_bed_mm": [
+   0.3,
+   5.3
+  ],
+  "cells": 14564,
+  "mean_speed_ms": 2.367,
+  "mean_horizontal_speed_ms": 2.308,
+  "mean_uz_ms": 0.231
+ },
+ "flow_rate_L_s_imposed": 1.428,
+ "pressure_drop_Pa_relative": 70.2
+}

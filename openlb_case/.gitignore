@@ -1,0 +1,7 @@
+stock/stock
+stock/full/
+stock/tmp/
+stock/run_s0/
+stock/*.o
+stock/*.d
+stock/test_run.log

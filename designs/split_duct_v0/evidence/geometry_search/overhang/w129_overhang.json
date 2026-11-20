@@ -1,0 +1,28 @@
+{
+ "name": "w129",
+ "print_stl": "duct/out/w129_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8408.5,
+ "overhang": {
+  "30": {
+   "passage_mm2": 133.47,
+   "outside_mm2": 746.44,
+   "passage_tris": 145,
+   "outside_tris": 554
+  },
+  "45": {
+   "passage_mm2": 214.28,
+   "outside_mm2": 873.66,
+   "passage_tris": 228,
+   "outside_tris": 673
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  19.0
+ ]
+}

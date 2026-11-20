@@ -1,0 +1,21 @@
+# Tool versions for this repo (mise: https://mise.jdx.dev). `mise install` gives python and uv; scripts/setup.sh does the rest.
+# g++ with OpenMP (gcc 12 or newer, C++20) and make are needed for OpenLB and are not installed by mise: they come with the machine.
+[tools]
+python = "3.13"
+uv = "0.13.6"
+"aqua:astral-sh/ruff" = "0.17.3"          # linter and formatter (ruff.toml); mise run lint / fmt
+node = "26.13.1"
+"npm:pyright" = "1.1.414"
+"aqua:gitleaks/gitleaks" = "8.30.1"
+"pipx:pip-audit" = "2.10.1"
+"pipx:coverage" = "7.17.3"
+"aqua:koalaman/shellcheck" = "0.11.0"
+"aqua:mvdan/sh" = "3.14.1"
+pixi = "0.84.2"
+"pipx:vulture" = "2.16"
+
+[env]
+# One pixi package cache for every checkout and worktree. pixi hardlinks packages from its cache into each .pixi/envs/*, which only works on the same
+# mount; with the default ~/.cache (a separate mount from the workspace) it silently copies instead, and every worktree held its own 3-4 GB environment.
+# The workspace layout is <workspace>/{repos,worktrees}/<name>, so ../../.cache is <workspace>/.cache. Set PIXI_CACHE_DIR yourself to use another place.
+PIXI_CACHE_DIR = "{{ get_env(name='PIXI_CACHE_DIR', default=config_root ~ '/../../.cache/pixi') }}"

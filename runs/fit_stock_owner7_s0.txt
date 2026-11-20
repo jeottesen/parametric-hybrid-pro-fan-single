@@ -1,0 +1,10 @@
+== fit report: stock_owner7_s0  (stock Hybrid mount + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up 0.0 mm along the slots)
+PASS  fan back face w = +7.0, clamp ledge w = +7.0  ->  gap +0.0 mm (negative = fan is inside the clamp)
+PASS  ear tops w = +20.0, lug plate bottom w = +20.0  ->  gap -0.0 mm (negative = ears pushed into the plate)
+      fan front face w = +27.0, plate outer face w = +28.0  ->  fan face is 1.0 mm below the plate's outer face (info)
+PASS  fan ear holes vs mount lug holes (3 / 3 found): offsets 0.26, 0.69, 0.51 mm
+PASS  slot travel s = -0.00 mm (slots allow 0 .. 6.0)
+WARN  outlet flow: 58% enters the mount mouth (>= 10 mm free), 24% hits a wall within 6 mm, median free path 11.8 mm
+      clash volumes (mm3, info): fan-mount 71 | fan-clamp 75 | mount-clamp 41 | mount-V6 0 | mount-carriage/traps/IR 0 | fan-carriage/traps/IR 0
+WARN  mount lowest point is 0.23 mm above the bed (bed 0.3 mm under the tip)
+== overall: WARN (4 pass, 2 warn, 0 fail)

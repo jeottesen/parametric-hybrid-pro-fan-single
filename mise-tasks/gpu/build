@@ -1,0 +1,52 @@
+#!/bin/bash
+#MISE description="Compile the GPU solver cases in the OpenLB GPU image (binary and libolbcuda.so land in openlb_case/<case>/, shared between worktrees)"
+#USAGE arg "[cases]..." help="GPU cases (default: stock_fan_gpu stock_crop_gpu)"
+#USAGE long_about "Compiles in the OpenLB GPU image (mise run gpu:image first); needs no GPU device. Env JOBS (2), MEM (3500m), CPUS (0,1), NAME (run detached). The stock_fan lattice is double precision (the default); OLB_LATTICE=float builds it in float (the objects are cleaned when it changes). Finished binaries are kept in the shared store <artifact root>/bin/<key>/ (key: hash of the case sources, Makefile, image and precision); a case already there is copied instead of compiled."
+# usage: mise run gpu:build [case ...]   (default: stock_fan_gpu stock_crop_gpu)   env: JOBS (default 2, about 1.5 GB per g++ job), MEM (default 3500m), CPUS (default 0,1)
+#   NAME=<job>: run detached as container <job>, output in /home/claude/workspace/<job>.log
+# Needs the image (mise run gpu:image). No network and no GPU device: nvcc only compiles.
+set -e
+cd "$(dirname "$0")/../.."
+ROOT=$(pwd)
+IMG=${OPENLB_GPU_IMAGE:-localhost/hybrid-fan-openlb-gpu}
+podman image exists $IMG || {
+  echo "no image $IMG: build it with mise run gpu:image"
+  exit 1
+}
+CASES=${*:-stock_fan_gpu stock_crop_gpu}
+. scripts/olb-store
+TODO=() # the cases that have to be compiled; the others came from the shared store
+declare -A KEY
+image_fp=$(podman image inspect "$IMG" --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^OLB_FP=//p')
+# objects compiled by another image (another compiler, float or double) must not be reused: make cannot see that the image's config.mk differs
+ID=$(podman image inspect "$IMG" --format '{{.Id}}')${OLB_LATTICE:+:lattice=$OLB_LATTICE} # the lattice precision is part of what the objects were built with
+for c in $CASES; do
+  d=openlb_case/$c
+  echo "${OLB_LATTICE:-${image_fp:-double}}" >"$d/.precision" # the lattice precision of a GPU case follows the image (its OLB_FP) unless OLB_LATTICE overrides it
+  KEY[$c]=$(olb_store_key "$d" "$ID")
+  if olb_restore "$d" "${KEY[$c]}" "${c%_gpu}" libolbcuda.so; then
+    echo "$c: binary from the shared store (${KEY[$c]})"
+    echo "$ID" >"$d/.built-with"
+    continue
+  fi
+  TODO+=("$c")
+  if [ "$(cat "$d/.built-with" 2>/dev/null)" != "$ID" ]; then
+    rm -rf "${d:?}/build" "${d:?}"/*.o "${d:?}"/*.d "${d:?}/${c%_gpu}" "${d:?}/libolbcuda.so"
+    echo "$ID" >"$d/.built-with"
+  fi
+done
+[ ${#TODO[@]} -gt 0 ] || exit 0
+RUN=(podman run --rm)
+LOG=/dev/stdout
+[ -n "${NAME:-}" ] && {
+  RUN=(podman run -d --name "$NAME")
+  LOG=/home/claude/workspace/$NAME.log
+}
+"${RUN[@]}" ${OLB_LATTICE:+-e OLB_LATTICE="$OLB_LATTICE"} --userns=keep-id --network=none --memory=${MEM:-3500m} --memory-swap=${MEM:-3500m} --cpuset-cpus=${CPUS:-0,1} \
+  -v "$ROOT":"$ROOT" -w "$ROOT" $IMG timeout 5400 bash -c "
+  exec > $LOG 2>&1; set -ex; date
+  for c in ${TODO[*]}; do make -C openlb_case/\$c \${c%_gpu} -j${JOBS:-2}; done; date"
+# detached (NAME): the build finishes later; run mise run gpu:build again afterwards (make finds nothing to do) and it files the binaries in the shared store
+if [ -z "${NAME:-}" ]; then
+  for c in "${TODO[@]}"; do olb_save "openlb_case/$c" "${KEY[$c]}" "${c%_gpu}" libolbcuda.so; done
+fi

@@ -1,0 +1,75 @@
+{
+ "name": "w5",
+ "builder": "base_v2",
+ "note": "search design",
+ "wall": 1.8208392386645562,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.5,
+   8.8
+  ],
+  "z": [
+   1.8,
+   18.6
+  ]
+ },
+ "exit": {
+  "x_center": -1.0728769137552563,
+  "z_center": 4.792797965521569,
+  "w": 18.468616272620707,
+  "h": 4.909604619406354,
+  "floor_wall": 1.5622743460371202,
+  "place": {
+   "clearance_mm": 3.9326
+  },
+  "lip_r": 0.1985
+ },
+ "path": {
+  "lead_in": 15.027507965855563,
+  "lead_out": 8.074590026078038,
+  "shrink_start": 0.15699733860633108,
+  "mode": "bezier3d",
+  "aim": {
+   "elev": 19.72198388339275,
+   "az": 0
+  },
+  "shrink_exp": 1.4444129324371402
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6,
+  "smooth": true,
+  "ears": {
+   "height": 7.6,
+   "side_lo": -25.15,
+   "side_hi": 17.95
+  }
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.6,
+ "section": {
+  "r_floor": 0.0,
+  "roof": {
+   "style": "teardrop",
+   "taper": 0.34006831963941314,
+   "ramp": [
+    0.18,
+    0.3566133931712356
+   ],
+   "flat_top": 4.171899343169194,
+   "min_slope_deg": 45.22906201028346
+  }
+ }
+}

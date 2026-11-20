@@ -1,0 +1,28 @@
+{
+ "name": "w8",
+ "print_stl": "duct/out/w8_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 9948.3,
+ "overhang": {
+  "30": {
+   "passage_mm2": 210.37,
+   "outside_mm2": 856.3,
+   "passage_tris": 304,
+   "outside_tris": 480
+  },
+  "45": {
+   "passage_mm2": 360.98,
+   "outside_mm2": 1038.18,
+   "passage_tris": 694,
+   "outside_tris": 736
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  30.3
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "name": "w76",
+ "print_stl": "duct/out/w76_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8591.2,
+ "overhang": {
+  "30": {
+   "passage_mm2": 156.24,
+   "outside_mm2": 167.82,
+   "passage_tris": 153,
+   "outside_tris": 172
+  },
+  "45": {
+   "passage_mm2": 245.73,
+   "outside_mm2": 296.35,
+   "passage_tris": 241,
+   "outside_tris": 368
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  19.0
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "name": "w36",
+ "builder": "base_v2",
+ "note": "search design",
+ "wall": 1.9210533028966197,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.5,
+   8.8
+  ],
+  "z": [
+   1.8,
+   18.6
+  ]
+ },
+ "exit": {
+  "x_center": -2.848322814626291,
+  "z_center": 3.8348688097117787,
+  "w": 17.199560487147966,
+  "h": 4.023618556944932,
+  "floor_wall": 1.275202086501505,
+  "place": {
+   "clearance_mm": 4.1557
+  },
+  "lip_r": 0.0729
+ },
+ "path": {
+  "lead_in": 11.641735301117794,
+  "lead_out": 6.948577366858751,
+  "shrink_start": 0.11466265093696737,
+  "mode": "bezier3d",
+  "aim": {
+   "elev": 6.514298567111686,
+   "az": 0
+  },
+  "shrink_exp": 0.7909424499328115
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6,
+  "smooth": false
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.6,
+ "section": {
+  "r_floor": 0.0,
+  "roof": {
+   "style": "flat"
+  },
+  "n": 3.440013039765304
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "name": "w46",
+ "print_stl": "duct/out/w46_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8803.3,
+ "overhang": {
+  "30": {
+   "passage_mm2": 252.28,
+   "outside_mm2": 313.05,
+   "passage_tris": 204,
+   "outside_tris": 138
+  },
+  "45": {
+   "passage_mm2": 322.09,
+   "outside_mm2": 351.1,
+   "passage_tris": 284,
+   "outside_tris": 187
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  20.7
+ ]
+}

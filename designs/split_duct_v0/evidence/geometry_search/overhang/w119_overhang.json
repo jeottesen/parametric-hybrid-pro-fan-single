@@ -1,0 +1,28 @@
+{
+ "name": "w119",
+ "print_stl": "duct/out/w119_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8624.0,
+ "overhang": {
+  "30": {
+   "passage_mm2": 162.21,
+   "outside_mm2": 207.37,
+   "passage_tris": 167,
+   "outside_tris": 121
+  },
+  "45": {
+   "passage_mm2": 248.07,
+   "outside_mm2": 288.18,
+   "passage_tris": 255,
+   "outside_tris": 188
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  20.3
+ ]
+}

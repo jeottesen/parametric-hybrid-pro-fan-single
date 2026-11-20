@@ -1,0 +1,28 @@
+{
+ "name": "w114",
+ "print_stl": "duct/out/w114_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8866.5,
+ "overhang": {
+  "30": {
+   "passage_mm2": 193.56,
+   "outside_mm2": 859.55,
+   "passage_tris": 24,
+   "outside_tris": 487
+  },
+  "45": {
+   "passage_mm2": 251.17,
+   "outside_mm2": 885.14,
+   "passage_tris": 47,
+   "outside_tris": 512
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  5.3
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "name": "w89",
+ "builder": "base_v2",
+ "note": "base v2 reproduction of d0: legacy path, flat roof",
+ "wall": 2.2735329608994315,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.5,
+   8.8
+  ],
+  "z": [
+   1.8,
+   18.6
+  ]
+ },
+ "exit": {
+  "x_center": -0.6120179049092384,
+  "y": 14.860962429481562,
+  "z_center": 5.751141590383265,
+  "w": 18.045864441235516,
+  "h": 7.641631279399533,
+  "floor_wall": 1.444696277720919,
+  "lip_r": 0.2698970696977506
+ },
+ "path": {
+  "lead_in": 10.149757734560676,
+  "lead_out": 13.556657178576895,
+  "shrink_start": 0.22159873050241352,
+  "mode": "legacy",
+  "shrink_exp": 1.231457364780819
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6,
+  "smooth": false
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.6,
+ "section": {
+  "r_floor": 0.6532304850473993,
+  "roof": {
+   "style": "flat",
+   "taper": 0.5330051997761593,
+   "ramp": [
+    0.18,
+    0.3106626193512253
+   ],
+   "flat_top": 1.0026914021235114,
+   "min_slope_deg": 46.6301409869547
+  },
+  "n": 3.0
+ }
+}

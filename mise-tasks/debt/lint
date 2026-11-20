@@ -1,0 +1,3 @@
+#!/bin/bash
+#MISE description="NOT ENFORCED: ruff rules the standards want (complexity, naming, annotations, magic values); never fails"
+exec ruff check --config ruff.debt.toml --exit-zero --statistics "$@"

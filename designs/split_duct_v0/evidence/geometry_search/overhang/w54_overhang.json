@@ -1,0 +1,28 @@
+{
+ "name": "w54",
+ "print_stl": "duct/out/w54_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8551.2,
+ "overhang": {
+  "30": {
+   "passage_mm2": 172.2,
+   "outside_mm2": 214.67,
+   "passage_tris": 164,
+   "outside_tris": 109
+  },
+  "45": {
+   "passage_mm2": 267.09,
+   "outside_mm2": 291.41,
+   "passage_tris": 259,
+   "outside_tris": 173
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  20.4
+ ]
+}

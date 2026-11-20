@@ -1,0 +1,28 @@
+{
+ "name": "w35",
+ "print_stl": "duct/out/w35_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8778.9,
+ "overhang": {
+  "30": {
+   "passage_mm2": 224.81,
+   "outside_mm2": 258.61,
+   "passage_tris": 213,
+   "outside_tris": 137
+  },
+  "45": {
+   "passage_mm2": 322.65,
+   "outside_mm2": 331.02,
+   "passage_tris": 295,
+   "outside_tris": 200
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  21.1
+ ]
+}

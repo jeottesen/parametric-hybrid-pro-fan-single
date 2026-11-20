@@ -1,0 +1,4 @@
+hybrid_1v6_right  dx 1.0 mm  bedhybrid_1v6_right  dx 1.0 mm  bed 0.3 mm under the tip  (Hybrid v2 as in the assembly: one V6 in the right-hand slot (x 325.9))
+inlet layer mean density - 1 = 0.0000 lattice  (about 0 Pa-equivalent at this scale: loading of the fan, relative only)
+ nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.02  +Y 0.19  -X 0.11  -Y 0.02 m/s | ring mean 0.08 | within 8 mm of axis, 0.3-2.3 mm: 0.04 | weakest/strongest side 0.09
+ outflow through the open sides: -X face 19%, +X face 5%, -Y face 43%, +Y face 34%

@@ -1,0 +1,5 @@
+#!/bin/bash
+#MISE description="Stop the running search cleanly at the end of the current trials"
+OUT=$(scripts/py -I duct/geom/paths.py root)
+mkdir -p "$OUT"
+touch "$OUT/STOP" && echo "STOP file set: workers end their chunk after the running trials (search will remove it on the next start)"

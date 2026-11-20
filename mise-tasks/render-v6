@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="Pictures of the hot end (GrabCAD V6) and its heat sink fan duct in the printhead"
+#USAGE flag "--out <dir>" help="folder for the pictures (default: <artifact root>/v6_grabcad)"
+#USAGE flag "--design <name>" default="v2_fs_t35_fl05_rect" help="duct drawn with the hot end"
+#USAGE long_about "Seconds, no simulation. Needs the owner's local data/e3d_v6_grabcad.step. Front is -y (the 4020 blower mount is behind the nozzle): the heat sink fan points to the right of the front view."
+# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
+exec scripts/py -I sim/render_v6.py --design "$usage_design" ${usage_out:+--out "$usage_out"}

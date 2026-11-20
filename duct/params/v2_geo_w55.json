@@ -1,0 +1,58 @@
+{
+ "name": "v2_geo_w55",
+ "builder": "base_v2",
+ "note": "base v2 reproduction of d0: legacy path, flat roof",
+ "wall": 2.282247713172945,
+ "n_stations": 12,
+ "overlap": 0.3,
+ "entry": {
+  "y": -20.5,
+  "x": [
+   -18.5,
+   8.8
+  ],
+  "z": [
+   1.8,
+   18.6
+  ]
+ },
+ "exit": {
+  "x_center": -1.2046236489294881,
+  "y": 13.122482620494681,
+  "z_center": 5.79979649614881,
+  "w": 17.47828169906615,
+  "h": 7.615747714416353,
+  "floor_wall": 1.387738860927462,
+  "lip_r": 0.2958018394129319
+ },
+ "path": {
+  "lead_in": 9.782392261756922,
+  "lead_out": 13.492283227151509,
+  "shrink_start": 0.012814013054234234,
+  "mode": "legacy",
+  "shrink_exp": 1.1736966252266383
+ },
+ "flange": {
+  "hold": 0.04,
+  "end": 0.18,
+  "side_lo": -25.15,
+  "side_hi": 17.95,
+  "u_lo": -10.7,
+  "u_hi": 10.6,
+  "smooth": false
+ },
+ "splitter": {
+  "count": 0,
+  "thickness": 1.5,
+  "t_start": 0.3,
+  "t_end": 0.85
+ },
+ "z_min_above_tip": 0.6,
+ "section": {
+  "r_floor": 0.6725084264572875,
+  "roof": {
+   "style": "flat"
+  },
+  "n": 3.0
+ }
+}

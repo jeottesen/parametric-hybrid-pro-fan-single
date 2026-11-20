@@ -1,0 +1,5 @@
+#!/bin/bash
+#MISE description="Unit tests (no sims); --fast skips the geometry pipeline file"
+#USAGE flag "--fast" help="skip the geometry pipeline test file (about 90 s saved)"
+#USAGE long_about "Each test file runs under the environment that has its dependencies (tests/run_all.sh). COV=1 adds coverage (mise run coverage). No simulations."
+exec tests/run_all.sh "$@"

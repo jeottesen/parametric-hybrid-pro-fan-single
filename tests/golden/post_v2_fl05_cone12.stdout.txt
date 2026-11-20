@@ -1,0 +1,5 @@
+res [cone]: band 3275 cells | mean speed 3.17 m/s | cooling power p0.5 1.775 p0.6 1.993 p0.8 2.513 | uniformity8 0.63 (cp0.6 0.76) | nozzle wash 0.36 m/s (0.11 x band) | Q 0.55 L/s @ 73 Pa
+duct flow 0.451 L/s (82 % of the fan flow; stations differ by 1.9 %)
+ring r=6: inward flow 0.78 L/s, 82 % of it below 2.5 mm | weakest 3 adjacent sectors: cp0.6 1.83 (0.92 x mean, sectors starting at 5 x 45 deg)
+hotend wash (nozzle+break+block+heat sink): 0.19 m/s, cp0.6 0.220, 0.06 x band | heat sink alone 0.00 m/s | jet at 6 mm: 87 % below 2.5 mm, flux height -1.6 mm
+sector speeds (+X, +X+Y, +Y, ... counter-clockwise from +X): 3.24 3.31 3.63 3.61 3.31 3.04 2.30 2.91

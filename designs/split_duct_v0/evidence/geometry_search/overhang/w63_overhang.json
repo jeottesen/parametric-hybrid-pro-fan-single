@@ -1,0 +1,28 @@
+{
+ "name": "w63",
+ "print_stl": "duct/out/w63_print.stl",
+ "up": [
+  -0.0,
+  -0.90631,
+  0.42262
+ ],
+ "part_area_mm2": 8772.4,
+ "overhang": {
+  "30": {
+   "passage_mm2": 189.52,
+   "outside_mm2": 247.22,
+   "passage_tris": 12,
+   "outside_tris": 35
+  },
+  "45": {
+   "passage_mm2": 275.8,
+   "outside_mm2": 345.35,
+   "passage_tris": 26,
+   "outside_tris": 75
+  }
+ },
+ "outside45_zrange_mm": [
+  0.1,
+  17.8
+ ]
+}

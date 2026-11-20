@@ -1,0 +1,95 @@
+# solver grids and fields are big and regenerable; geometry (personal-use E3D model files) and metrics are tracked
+runs/*.npz
+# base-grid descriptors the pipeline rewrites next to an (ignored) .npz of the same name; useless without it. Four older ones are already tracked and stay so.
+runs/stock_owner7_s0_*.json
+runs/*.log
+__pycache__/
+.pixi/
+archive/freecad/*.step
+archive/freecad/*.stl
+
+# OrcaSlicer: G-code and the part copy are regenerable (orca/slice.py); result.json and logs are tracked
+orca/out/**/*.gcode
+orca/out/**/part.stl
+
+# solver scratch (VTK dumps, fluid-domain STLs, solver binary copies): scratch class of duct/artifacts.py
+openlb_case/stock_fan/*/tmp/
+openlb_case/stock_fan/*/stock_fan
+openlb_case/stock_stl/run_*/
+
+# working outputs: per-design directories, search database and logs (duct/artifacts.py manages them; nothing here is the source of truth)
+duct/out/
+
+# OpenLB build products and per-run directories (rebuilt by make / the pipeline); the case sources and Makefiles are tracked
+openlb_case/**/*.o
+openlb_case/**/*.d
+openlb_case/stock/stock
+openlb_case/stock_fan/stock_fan
+openlb_case/stock_stl/stock_stl
+openlb_case/stock*/full*/
+openlb_case/stock*/test/
+openlb_case/stock*/run_*/
+openlb_case/stock*/tmp/
+openlb_case/stock_fan/duct_*/
+openlb_case/stock_crop/stock_crop
+openlb_case/stock_crop/make*.log
+
+# machine-specific installs and environments (scripts/setup.sh)
+/third_party
+.venv-*
+openlb_case/stock_fan_gpu/stock_fan
+openlb_case/stock_fan_gpu/*.o
+openlb_case/stock_fan_gpu/*.d
+openlb_case/stock_fan_gpu/build/
+openlb_case/stock_fan_gpu/libolbcuda.so
+openlb_case/stock_crop_gpu/*.o
+openlb_case/stock_crop_gpu/*.d
+openlb_case/stock_crop_gpu/build/
+openlb_case/stock_crop_gpu/libolbcuda.so
+openlb_case/stock_crop_gpu/stock_crop
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+docs/api/
+openlb_case/**/.built-with
+openlb_case/**/.precision
+
+# third-party model files, purged from the history on 2026-11-18 (data/NOTES.md): the five printed parts are fetched (mise run models:fetch); the rest stay in the owner's working folders
+data/hybrid_v2/*.stl
+data/hybrid_v2/*.step
+data/Hybrid_printhead.step
+data/e3d_v6_grabcad.step
+data/pro/*.stl
+data/alt/**/*.stl
+data/alt/**/*.step
+data/blower/file_4020fan_local.stl
+designs/single_exit_v1/geometry/*_base_plus_duct_PRINT.stl
+designs/single_exit_v1/geometry/mount_base_fixed_part.stl
+designs/**/*print_part.step
+
+cfd/.freecad/
+cfd/out/
+
+# STEP exports (about 4 MB each, regenerable with `mise run step <design>`): the CFD case builder reads them, but only reviewed ones are committed (the two tracked ones stay tracked)
+designs/split_duct_v0/step/*.step
+
+# a third-party model (CC BY, see data/NOTES.md) and its derived copies: kept in the owner's working folders, purged from the history on 2026-11-17
+data/alt/BB_Dual*.stl
+data/alt/assembly*/shroud*.stl
+data/alt/linkage/*/shroud.stl
+data/alt/split/base_bbdual.stl
+data/alt/split/duct_bbdual_original.stl
+
+# third-party model files, purged from the history on 2026-11-18 (data/NOTES.md): they stay in the owner's working folders, so a fresh clone has none and the tests that need them skip (tests/helpers.py local_input)
+data/hybrid_v2/*.stl
+data/hybrid_v2/*.step
+data/Hybrid_printhead.step
+data/e3d_v6_grabcad.step
+data/pro/*.stl
+data/alt/**/*.stl
+data/alt/**/*.step
+data/blower/file_4020fan_local.stl
+designs/single_exit_v1/geometry/*_base_plus_duct_PRINT.stl
+designs/single_exit_v1/geometry/mount_base_fixed_part.stl
+designs/**/*print_part.step

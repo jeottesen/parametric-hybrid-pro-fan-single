@@ -1,0 +1,4 @@
+stock_owner_s6  dx 0.5 mm  bed 0stock_owner_s6  dx 0.5 mm  bed 0.3 mm under the tip  (stock Hybrid mount + owner's hollow blower, slid up 6.0 mm along the slots (5.44 mm higher))
+peak density - 1 in the fluid = 0.0333 lattice (about 75 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0183
+ nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.31  +Y 1.24  -X 1.38  -Y 0.45 m/s | ring mean 0.85 | within 8 mm of axis, 0.3-2.3 mm: 0.58 | weakest/strongest side 0.22
+ outflow through the open sides: -X face 3%, +X face 11%, -Y face 86%, +Y face 0%

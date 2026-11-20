@@ -1,0 +1,20 @@
+#!/bin/bash
+#MISE description="The doc pictures: draw them (one function per picture, one module per doc page), list them, check them"
+#USAGE arg "[names]..." help="figure names (page.picture); or `info <png>...`, or `freeze <png>` with its flags"
+#USAGE flag "--list" help="names, output paths and descriptions of every registered figure"
+#USAGE flag "--page <page>" help="draw every figure of a page (builder, glossary, ...)"
+#USAGE flag "--all" help="draw every figure"
+#USAGE flag "--out <dir>" help="draw into this folder instead of docs/images (inside the workspace)"
+#USAGE flag "--stale" help="report pictures whose design id or builder revision changed since they were drawn; draws nothing"
+#USAGE flag "--check" help="offline rules (no unlinked PNG, every linked PNG tagged, every registered picture linked and present); draws nothing; part of `mise run check`"
+#USAGE flag "--description <text>" help="freeze: what the picture shows"
+#USAGE flag "--source <text>" help="freeze: what made the picture"
+#USAGE flag "--commit <hash>" help="freeze: the commit it was made at"
+#USAGE long_about "Rules (figures/__init__.py): only pictures a doc page links, one module per page (figures/<page>.py), the function's docstring is the description, every PNG carries tags (see `mise run figure-info`), a picture that cannot be redrawn is frozen with `figure freeze <png> --description ... --source ... --commit ...`. Seconds, no simulation; needs the owner's local third-party model files for some pictures (data/NOTES.md)."
+set -eu
+# the python container has no git: the task passes what the figures need from it
+FIGURE_COMMIT=$(git rev-parse --short HEAD)
+[ -z "$(git status --porcelain -- . ':!docs/images')" ] || FIGURE_COMMIT="$FIGURE_COMMIT-dirty"
+FIGURE_TRACKED_MD=$(git ls-files '*.md')
+export FIGURE_COMMIT FIGURE_TRACKED_MD
+exec scripts/py -I figures/__main__.py "$@"
