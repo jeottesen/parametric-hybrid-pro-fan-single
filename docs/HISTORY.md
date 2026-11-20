@@ -1,79 +1,71 @@
 # How this started and how it got to v0
 
-## The problem
+## Prints that fuse and sag
 
-My printer, an old E3D BigBox Hybrid Pro, has been having trouble. It prints small figures all right, but anything that needs tolerance, like print-in-place fidget toys, usually fuses. Bridges sag and prints are stringy. I had already calibrated it thoroughly and moved it from its ten-year-old prebuilt Marlin firmware to Klipper, mainly for pressure advance and a working bed mesh, so the part cooling was the obvious suspect. The duct on it is a semicircular third-party shroud that the previous owner fitted after melting the stock duct against the heater block, and over the years it has warped as well. When I tested it with water, almost no air reached the area around the nozzle.
+The first thing I noticed was that anything with a real tolerance failed. Small figures came out fine, but print-in-place fidget toys, the kind where a hinge or a ring has to come free once the print is done, fused together more often than not. Bridges sagged, and the prints were stringy. I calibrated the printer thoroughly and moved it from its ten-year-old prebuilt Marlin firmware to Klipper, mainly to get pressure advance and a bed mesh that actually worked. The prints got better, but the fused parts, the sagging bridges and the strings stayed.
 
-![the printhead around the duct](images/glossary/g1_assembly.png)
+Those three symptoms are the classic signs of weak part cooling: plastic that stays soft for too long droops across a gap and sticks to whatever it touches. The duct on my printhead made that easy to believe. It is a semicircular third-party shroud that the previous owner fitted after melting the stock duct against the heater block, and over the years it has melted and warped as well. When I ran water through it to see where the air would go, almost nothing reached the area around the nozzle.
 
-*The printhead as it is modelled today, with the blower on the right, the nozzle on the left and the duct in orange joining them.*
+## A free printer and a missing part
 
-## How I got the printer
+The printer is an E3D BigBox Hybrid Pro from 2016, and it came free with a couple of tubs of filament I bought cheaply; the filament was worth more than the printer would have sold for. It is my first printer, and I liked that it is open source. My girlfriend is studying product design and uses 3D printers at work, so we wanted one at home anyway. The previous owner had run it for about five years, mostly for small figures, and for those it worked well.
 
-I bought a couple of tubs of filament cheaply, and the printer came with them. The filament was worth more than the printer would have sold for. It is my first printer, and I liked that it is open source. My girlfriend is studying product design and uses 3D printers at work, and she wanted one at home anyway. The previous owner had run it for about five years, mostly printing small figures, and for those it worked well.
+My first idea was simply to print a new stock duct, so I went looking for a model of it. That turned into a bigger job than I expected: rebuilding the printer's manual from the Internet Archive and matching the manufacturer's loose STEP files to the part names in it. Claude, an AI agent, was already running on my old gaming PC, which I use as a dev box, and it did most of that sorting. The result is in [this repository](https://github.com/jeottesen/e3d-big-box-manual-rebuild). After going through every model, though, there was no shroud for the single-nozzle Hybrid Pro. One certainly existed, since I still have the melted original, but it was never included with the files. The semicircular shroud that is fitted now was there, which did not help much. I also looked at the HeroMe project, a popular family of fan ducts and mounts, but this printer is too niche for it to fit.
 
-## Looking for a replacement duct
+## Letting the computer design it
 
-I started by looking online for a model of the stock fan duct. That turned into rebuilding the manual from the Internet Archive and matching the manufacturer's STEP files to the part names in it. Claude did the sorting, since it was already running on the dev box for jobs like that. The result is in [this repository](https://github.com/jeottesen/e3d-big-box-manual-rebuild).
+With no model to print, I started wondering whether I could design a duct with airflow simulation, and that work ran alongside the manual rebuild. Watching my girlfriend learn CAD had taught me some of its ideas second-hand. She could probably have made me a duct, but she is busy with school and has not learned fluid simulation yet. As a software developer I like parametric models and code CAD, where a shape is a program with a few numbers going in. What caught my attention was that code CAD can be paired with simulation to search for a design automatically, and that it can make curved, complicated shapes that are awkward to draw by hand.
 
-The files contain no shroud for the single-nozzle Hybrid Pro. I still have the melted original, so one did exist. The files do include the semicircular shroud that is fitted now. I also considered the HeroMe project, but it would not fit this printer.
-
-## Trying simulation instead
-
-While the manual rebuild was still going, I started looking at airflow simulation. Watching my girlfriend learn CAD had taught me some of its ideas. She could have made me a duct, but she is busy with school and has not learned fluid simulation.
-
-As a software developer, I like parametric models and code CAD. Code CAD can be paired with simulations to search for designs, and it can make shapes that are hard to model in traditional CAD. I have never learned CAD software and do not want to, so Claude, an AI agent, did the modelling and wrote all of the code, and I directed the work and checked the results. The terms used from here on are explained in the [glossary](GLOSSARY.md).
-
-Claude built assemblies of the stock parts through a lot of trial and error and many renders, until they were close enough to the real printhead. It checked them for clashes, and it cut the stock duct into slices to see how it divides the air.
+I have never learned CAD software and do not particularly want to, so from here on Claude did all of the modelling and wrote all of the code, while I directed the work and checked what came back. The words used in the rest of this page are explained in the [glossary](GLOSSARY.md). The first step was getting the printhead itself into the computer. Claude assembled the stock parts through a lot of trial and error, rendering each attempt so I could compare it with the real thing, until the assembly was close enough and nothing clashed. It then cut the stock duct into slices to see how it divides the air from the blower.
 
 ![cross-sections of the stock duct](../designs/single_exit_v1/history/stock_and_pro_analysis/stock_cross_sections.png)
 
-*Slices of the stock duct from the blower end to the mouth, showing one passage dividing into several.*
+*Slices through the stock duct, from the blower end to the mouth, where one passage splits into several smaller ones.*
 
-## Getting the simulation right
+## Simulations that brought down the dev box
 
-The first simulation results took a very long time to arrive. I later found that Claude had written its own lattice-Boltzmann solver. Runs of an hour or two often ran out of memory and took the Claude Remote Control service on the dev box down with them. That is why an old guard script appears in the history, why heavy jobs now run in Podman containers, and why Claude itself now runs as a Podman quadlet. These are changes the project forced on the dev box.
+The first simulations took a very long time to come back, and it was a while before I found out why: Claude had written its own lattice-Boltzmann solver, the kind of airflow code that models the air one small cube at a time. A run took an hour or two and often ran out of memory, and when it did, it took the Claude service on the dev box down with it. That episode changed the machine for good. It is why an old guard script turns up in the history, why heavy jobs now run in their own Podman containers with fixed limits, and why Claude itself now runs as a Podman quadlet.
 
-Another solver library that Claude tried diverged. After evaluating the options, we chose OpenLB. A run that took over an hour with the home-made solver took 20 minutes or less, and on the stock mount the two agreed within about 20 %.
+The fix for the solver was to stop writing one. Another solver library that Claude tried diverged, and after comparing the options we chose OpenLB. A run that had taken over an hour now took 20 minutes or less, and on the stock mount the two solvers agreed within about 20 %. The fan was the next thing to get right. At first the simulation pushed air into the duct at the fan's rated flow, which a real fan cannot do once the duct pushes back, so we switched to modelling the fan from its pressure-flow curve and later added the blower's outlet as well.
 
-The fan model was also wrong at first. It pushed air into the duct at the fan's nominal flow, which a real fan does not do when the duct pushes back. We fixed that by modelling the fan from its pressure-flow curve, and later included the blower's outlet as well.
+## A duct made of numbers
 
-## A parametric duct and the first searches
+Once the simulation could be trusted, Claude split the duct off the mount and built a parametric single-nozzle duct, starting from the stock dual-nozzle one. A design became a short list of numbers, and the program turned those numbers into a solid with an outer shell and an air passage inside it.
 
-Claude then split the duct off the mount and built a parametric single-duct version based on the stock dual duct. For the search I had Claude use an existing optimiser instead of writing one, and we settled on Optuna.
+![the outer shell and the air passage of a parametric duct](images/builder/06_solid.png)
 
-We ran the search several times. Each time the design was adjusted and the goal refined as I worked out what we should be solving for. The stock dual duct has a fin that directs the flow, and so does the melted original. Over these searches the fin shifted until it was gone. I think that happened in an early overnight run of about 60 trials, which was never fully recorded, and I still think dropping the fin was right. That run also turned out to be flawed: about half of its trials had been simulated without the duct in place.
+*One duct as the program builds it: the printed shell on the left and the air passage inside it on the right.*
 
-A design review later found that the duct surface folded over itself at the flange in some batches. Those batches were rerun once the builder was fixed. Claude also replaced the flat bed as the test surface with a cone under the nozzle, because a print rises as it is built.
+Something then had to choose the numbers. Having learned from the solver, I asked Claude to use an existing optimiser rather than write its own, and we settled on Optuna. We ran the search several times, and each round changed the design a little and sharpened what we were asking it to solve for. The stock dual duct has a fin inside that steers the air, and so does my melted original, but over these rounds the fin drifted until it was gone. I think it disappeared in an early overnight run of about 60 trials that never got fully recorded, and I still think dropping it was right. That same run turned out to be flawed, because about half of its trials had been simulated without the duct in place.
 
-![paths that fold and paths that do not](images/paths/p3_folded_and_not.png)
-
-*Four thousand randomly drawn paths, with fold-free paths in green and folded ones in red.*
-
-The first full search with the rewritten pipeline rejected folded or clashing designs before simulating them. It ran about 55 trials. Its best result was close to a hand-tuned starting design, so the search confirmed the direction instead of finding a new one.
+Later rounds fixed problems like that one by one. A design review found that in some batches the duct's surface folded over itself near the flange, so those batches were rerun once the builder was fixed. Claude also swapped the flat bed under the nozzle for a cone, because a real print rises towards the nozzle as it is built. By the first full search with the rewritten pipeline, designs that folded or clashed were thrown out before any simulation was spent on them. That search ran about 55 trials, and its best result landed close to a design we had tuned by hand, so it confirmed the direction rather than finding a new one.
 
 ![the best score as the search went on](images/search/s5_progress.png)
 
-*The best score so far rises in the first few trials and then stays level.*
+*The best score climbs in the first few trials and then stays level for the rest of the search.*
 
-## Cleaning up the code
+## Tidying up before looking closer
 
-I had Claude push the code to a private repository and then looked through it. It was unreadable. Functions took about 20 parameters, and many scripts had no clear purpose. I could not run it myself.
+At that point I had Claude push the code to a private repository so I could read it, and it was unreadable. Functions took around 20 parameters, many scripts had no obvious purpose, and I could not have run any of it myself. So I wrote engineering standards into Claude's instructions, covering clean code, tests, pipelines and readability, and the big cleanup began. The solver moved to the graphics card during the same stretch, which made it about 5 times faster with totals within 1 % of the processor runs. Single precision scattered some of the smaller values by up to 15 %, which turned out to come from the processor's vector code rather than the graphics card, so double precision is now the default.
 
-I wrote engineering standards into Claude's instructions covering clean code, tests, pipelines and readability, and the large cleanup began. At the same time we moved the solver to the GPU, which was about 5 times faster, with totals within 1 %. In single precision the per-sector values scattered by up to 15 %. The scatter came from the CPU's vector code, not from the GPU, and double precision removed it, so double precision is now the default.
+## What v0 turned out to be
 
-## What the analysis said about v0
+With tools I could finally trust, we went back and analysed the duct the searches had produced, which I now call v0: its mouth, its path and its airflow.
 
-With the tools in place, we analysed the mouth of the duct, its path and its airflow. The main finding was that the aim of the jet matters more than anything else. We also found that the mouth cannot face left in the current setup, and that the air does not noticeably cling to the curved roof.
+![the printhead with the v0 duct in orange](images/glossary/g1_assembly.png)
 
-![speed in the plane through the nozzle for three ducts](images/airflow/01_plane_yz_nozzle.png)
+*The printhead as it is modelled today, with the blower on the right, the nozzle on the left and the v0 duct in orange joining them.*
 
-*The v0 duct sends a strong jet down to the nozzle, while the stock duct and the semicircular one do not reach it as well.*
+The biggest lesson was that the aim of the jet matters more than anything else, more than how close the mouth sits to the nozzle. We also found that, the way the duct is built now, its mouth cannot turn to face left, and that the air does not cling to the curved roof of the mouth the way I had half expected. In the simulated comparison, v0 puts more air under the nozzle than either the stock duct or the semicircular one.
 
-In the simulated airflow comparison, the v0 duct puts more air under the nozzle than either the stock duct or the semicircular one. It also has clear limits, which are listed in [V0_FINDINGS.md](V0_FINDINGS.md).
+![air speed in a side section through the nozzle for three ducts](images/airflow/01_plane_yz_nozzle.png)
 
-## What comes next
+*The v0 duct sends a strong jet straight under the nozzle tip, while the air from the stock and semicircular ducts arrives low and weak or hits the side of the cone.*
 
-From the analysis I made a better plan than what v0 turned out to be, and that plan is v1. A split duct that blows from both sides was an early idea, inspired by a duct I had seen online for a different printer. I think v1 has a better chance of getting there.
+That comparison is only a simulation, and the setup was the one v0 had been searched for, so it favours v0. The results and their limits are in [V0_FINDINGS.md](V0_FINDINGS.md).
 
-Looking back, it is a little funny to point the kind of simulation and design search used for aircraft parts at a fan duct for a 2016 printer, I haven't printed one yet, but getting here has been a lot of fun.
+## Where it goes next
+
+The analysis gave me a better plan than what v0 turned out to be, and that plan is v1. An early idea was a split duct that blows from both the left and the right, inspired by a duct I had seen online for a different printer. The single duct never got to where I wanted it, so the split duct is still a future idea, but I think v1 gives it a much better chance.
+
+No duct has been printed yet, and everything so far is simulated. Looking back, it is a little funny to point the kind of simulation and design search used for aircraft parts at a fan duct for a 2016 printer, but getting here has been a lot of fun.

@@ -1,13 +1,13 @@
 ---
 name: writing-docs
-description: Use when writing or editing any Markdown document in this repo (docs/*.md, READMEs, design reports under designs/, PR descriptions), when asked to explain the duct, its results or its limits in prose, or when shortening, restructuring or fact-checking a doc.
+description: Use when writing or editing the technical docs in this repo (docs/V0_FINDINGS.md, the builder and search walkthroughs, the glossary, READMEs, design reports under designs/, PR descriptions), when explaining the duct, its results or its limits in prose, or when shortening, restructuring or fact-checking such a doc. Not for docs/HISTORY.md, which is the owner's personal narrative with its own brief.
 ---
 
 # Writing docs for this repo
 
 ## Audience and story
 - The reader is a scientifically minded hobbyist who knows a few CAD words (sketch, loft, fillet) but not this project. They want what was built, what it achieved, what held it back and what comes next. Not which script ran which test.
-- The story: a hobby print-cooling duct (BigBox Hybrid printhead, one E3D V6 nozzle, a 4020 blower). v0 is the first attempt, a minimum viable product by someone who is not a CAD designer. It worked: the v0 duct beats the stock duct and the semicircular alternative in the airflow comparison. The analysis then found its limits (aim, folds, a mouth that cannot face left). v1 will be built more rigorously with those limits in mind.
+- The story: a hobby print-cooling duct (BigBox Hybrid printhead, one E3D V6 nozzle, a 4020 blower). v0 is the first attempt, a minimum viable product by someone who is not a CAD designer. In simulation it beats the stock duct and the semicircular alternative in the airflow comparison; no duct has been printed and tested yet, so never claim it works. The analysis then found its limits (aim, folds, a mouth that cannot face left). v1 will be built more rigorously with those limits in mind.
 - Tone: plain, confident, honest. State flaws as facts, without apology, drama or hype. Report outcomes as they are: a failed check or a known mistake is stated, not smoothed over.
 
 ## Hard rules
@@ -27,7 +27,6 @@ description: Use when writing or editing any Markdown document in this repo (doc
 ## Models of the right tone
 - `docs/BUILDER_WALKTHROUGH.md` (though it lists too many numbers in places)
 - `docs/V0_FINDINGS.md` (the level for conclusions)
-- `docs/HISTORY.md` is the exception: the owner's story in the owner's first-person, informal voice. The code was written by Claude under the owner's direction; never write that the owner wrote it.
 
 ## Detail and review files
 - The full v0 analysis is at tag `v0-analysis-full`. Do not bring its detail back into the docs; point to the tag instead.
