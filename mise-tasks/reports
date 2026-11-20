@@ -1,3 +1,0 @@
-#!/bin/bash
-#MISE description="Rebuild the report index (designs/INDEX.md) and verify it"
-scripts/py -I duct/docs_index.py write && exec scripts/py -I duct/docs_index.py verify

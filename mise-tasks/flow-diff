@@ -1,9 +1,0 @@
-#!/bin/bash
-#MISE description="Where the flow changed between two simulated designs, and which geometry changed there"
-#USAGE arg "<design_a>" help="baseline design"
-#USAGE arg "<design_b>" help="changed design"
-#USAGE flag "--run <run>" default="cone12_f2_gpu_t060" help="run folder in both designs' sim/ folders"
-#USAGE flag "--out <dir>" help="folder for the picture (inside the workspace; default: renders/ of design B)"
-#USAGE long_about "Needs a finished run of each design on the same grid (mise run sim, or duct/pipeline.py run). Prints how many cells changed between solid and fluid (inside the passage or outer wall only), how far the passage shells and exit positions differ, and where the speed difference lies; writes a three-plane picture. It shows where to look; a cause needs a controlled run with one change."
-# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
-exec scripts/py -I sim/flow_diff.py "$usage_design_a" "$usage_design_b" --run "$usage_run" ${usage_out:+--out "$usage_out"}

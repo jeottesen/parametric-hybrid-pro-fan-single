@@ -1,5 +1,0 @@
-stock_solid7_s0  dx 0.5 mm  bed 0.3 mm under the tip  (stock Hybrid mount + the file's solid fan block, corrected pose)
-peak density - 1 in the fluid = 0.0422 lattice (about 95 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0383
- nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.52  +Y 1.80  -X 1.14  -Y 0.39 m/s | ring mean 0.94 | within 8 mm of axis, 0.3-2.3 mm: 0.83 | weakest/strongest side 0.22
- outflow through the open sides: -X face 4%, +X face 19%, -Y face 77%, +Y face 0%
- probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed 1.14 m/s (horizontal 1.12, vertical 0.13) | imposed flow 1.43 L/s | plenum pressure 82 Pa-equivalent (relative)

@@ -1,7 +1,0 @@
-# Validity of the 60-trial overnight search (re-tagged 2026-11-08)
-
-Source: `trials_validity.csv` (one row per trial). Method: for each trial `n<N>`, the duct volume the fluid-domain build used (`duct/out/n<N>_fluid.log`, the `param_duct` line) against the fused part volume from the boolean step (`n<N>_bool.log`), plus the unloaded-fan signature in the stored results (Q > 1.3 L/s or dP < 30 Pa).
-
-- 60 trials, 56 complete. **30 of the 56 complete trials ran with the duct missing or mostly missing** from the CFD geometry (fluid-domain volume more than 2 % off the fused part; for example n1: 2 mm3 instead of 10,579). 18 of them also show the unloaded-fan signature (about 1.4 L/s at about 21 Pa). 26 complete trials are valid.
-- Cause: the STL round trip and mesh repair in `openlb_case/stock_stl/build_fluid_stl.py` (fixed 2026-11-07, see `designs/split_duct_v0/results/DESIGN_REVIEW_opus.md` section C and `duct/geom/invariants.py`).
-- Effect on the conclusions: the best first-layer value over the valid trials (1.061, the d0 baseline) equals the best over all trials, so the top of the Pareto front and the candidates d0 to d4 (re-run separately at 0.06 s with the duct present) are not affected. What is not reliable: any statement drawn from the invalid trials, for example the "about 6 near-zero-airflow designs" note in DESIGN.md and the single-exit summary (now told in `docs/HISTORY.md`; the old file is at tag `v0-analysis-full`), the trial-count statistics, and any parameter-importance reading of the study.

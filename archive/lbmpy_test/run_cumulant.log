@@ -1,7 +1,0 @@
-/home/claude/workspace/worktrees/hybrid-fan-airflow-hybrid-v2/.venv-lbm/lib/python3.13/site-packages/pystencils/boundaries/createindexlist.py:182: UserWarning: Boundary setup may take very long! Consider installing cython to speed it up
-  warnings.warn(
-grid (152, 99, 133) = 2.00M cells, lumen (fluid) cells 29938 (1.5%), inlet cap cells 156, outlet cap cells 396; voxelised in 0.8s
-lbmpy setup (code generation + boundary kernels) 4.6s, omega 1.9601, nu_lat 3.390e-03
-STATS at physT=0.4 (step 9600) (lattice units): avgRho 115.97698 | avgEnergy 3.534e-04 | max |u| (CFL) 0.1146 | physical max speed 1.146 m/s
-RESULT lbmpy cumulant: 12000 steps in 571.2 s = 21.0 steps/s overall | ramp phase (inflow re-set every 30 steps) 21.0 steps/s | steady phase 21.0 steps/s = 42.0 MLUPS over all 2.00M cells, 0.63 MLUPS over the 29938 fluid cells
-STATS final (step 12000) (lattice units): avgRho 12152.08418 | avgEnergy 1.431e-02 | max |u| (CFL) 0.1146 | physical max speed 1.146 m/s

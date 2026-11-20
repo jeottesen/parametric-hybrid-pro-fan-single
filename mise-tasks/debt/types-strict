@@ -1,4 +1,0 @@
-#!/bin/bash
-#MISE description="NOT ENFORCED: pyright strict (pyrightconfig.strict.json), the target; never fails"
-pyright --project pyrightconfig.strict.json | tail -n 1
-exit 0

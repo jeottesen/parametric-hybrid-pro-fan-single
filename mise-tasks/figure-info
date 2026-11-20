@@ -1,5 +1,0 @@
-#!/bin/bash
-#MISE description="Print the tags of doc pictures: what the picture shows, the figure function, commit, date, inputs, frozen or not"
-#USAGE arg "<png>..." help="picture files"
-set -eu
-exec scripts/py -I figures/__main__.py info "$@"

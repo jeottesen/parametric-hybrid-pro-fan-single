@@ -1,9 +1,0 @@
-#!/bin/bash
-#MISE description="Score a finished run"
-#USAGE arg "<name>" help="design name: duct/params/<name>.json"
-#USAGE arg "<scenario>" help="flat or cone"
-#USAGE flag "--gpu" help="score the GPU run of the design"
-#USAGE flag "--phys-t <seconds>" default="0.036" help="simulated time of the run to score (0.06 is settled)"
-#USAGE flag "--slot-mm <mm>" default="0" help="mount height of the run"
-# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
-GPU=${usage_gpu:+1} PHYS_T=$usage_phys_t SLOT_MM=$usage_slot_mm exec scripts/py -I duct/score_v2.py "$usage_name" "$usage_scenario"

@@ -1,5 +1,0 @@
-hybrid_2v6_seat  dx 0.5 mm  bed hybrid_2v6_seat  dx 0.5 mm  bed 0.3 mm under the tip  (as hybrid_2v6, fan reseated on the mount holes)
-peak density - 1 in the fluid = 0.0854 lattice (about 192 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0491
- nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.27  +Y 1.76  -X 1.39  -Y 0.34 m/s | ring mean 0.92 | within 8 mm of axis, 0.3-2.3 mm: 0.89 | weakest/strongest side 0.15
- nozzle 1 at x 287.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 1.51  +Y 1.93  -X 0.42  -Y 0.45 m/s | ring mean 1.05 | within 8 mm of axis, 0.3-2.3 mm: 1.02 | weakest/strongest side 0.22
- outflow through the open sides: -X face 27%, +X face 7%, -Y face 64%, +Y face 1%

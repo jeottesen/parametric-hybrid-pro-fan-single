@@ -1,8 +1,0 @@
-#!/bin/bash
-#MISE description="Cropped fine simulation of one window (about 70 minutes, 5 GB)"
-#USAGE arg "<name>" help="design name"
-#USAGE arg "<scenario>" help="flat or cone"
-#USAGE arg "<window>" help="window of the full domain, for example wxyz"
-#USAGE long_about "Ask the owner first. Needs a full run of the design first. Env DX=0.25 FULL_DX=0.3 NU=1.5e-4 set the fine grid. The run directory carries _i<FULL_DX> unless it is 0.5; a stored result with another viscosity or inlet is refused (FORCE_RERUN=1 replaces it)."
-# shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
-exec duct/run_crop.sh "$usage_name" "$usage_scenario" "$usage_window"

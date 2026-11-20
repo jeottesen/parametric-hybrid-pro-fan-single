@@ -1,7 +1,0 @@
-#!/bin/bash
-# Prints the shell scripts among the given paths, or all tracked ones (archive/ excluded): a .sh file, or a file whose first line is a sh/bash shebang.
-cd "$(dirname "$0")/.." || exit 1
-is_shell() { [ -f "$1" ] && { [[ $1 == *.sh ]] || head -n 1 "$1" | grep -qE '^#!.*(ba)?sh( |$)'; }; }
-if [ $# -gt 0 ]; then paths=("$@"); else mapfile -t paths < <(git ls-files | grep -v '^archive/'); fi
-for f in "${paths[@]}"; do is_shell "$f" && echo "$f"; done
-exit 0

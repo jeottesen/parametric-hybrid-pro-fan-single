@@ -1,7 +1,0 @@
-#!/bin/bash
-#MISE description="Build the Python image from pixi.lock (Python and libGL from conda-forge, pinned PyPI wheels; tools/python/)"
-set -e
-cd "$(dirname "$0")/../.."
-exec podman build --memory=3g --memory-swap=3g "--cpuset-cpus=0,1" "--network=pasta:-T,3128" \
-  --build-arg HTTP_PROXY=http://127.0.0.1:3128 --build-arg HTTPS_PROXY=http://127.0.0.1:3128 --build-arg http_proxy=http://127.0.0.1:3128 --build-arg https_proxy=http://127.0.0.1:3128 \
-  -t hybrid-fan-py -f tools/python/Containerfile .

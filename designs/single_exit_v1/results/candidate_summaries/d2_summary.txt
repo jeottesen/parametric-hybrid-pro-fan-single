@@ -1,4 +1,0 @@
-build: duct: watertight True volume 4625 mm3 triangles 2692 base+duct: watertight True volume 10508 mm3, real bodies (manifold components) 1, overlap volume duct x base 10.9 mm3 
-fit: base 10.9; (overlaps >0.5 mm3 listed; base overlap is the intended fuse) | clearance duct -> heater block 6.1 mm, duct -> nozzle part 10.1 mm (limit 3.0 to the heater block; Pro stock 0.9, Hybrid stock 4.5) OK
-slice (best orientation): - ear axis 2807 | 21.7% | 1h 2m 25s | 13.70 | 151 ; baselines: stock mount 8523 mm3 support (60%), 1h22m, 18.5 g
-sim: Q 1.00 L/s @ 52 Pa | ring 2.13 tip8 3.05 probe 3.59 | +X 3.00 +Y 2.02 -X 1.57 -Y 1.93   (stock mount: Q 0.68 @ 68 Pa | ring 1.84 tip8 2.06 probe 2.22; BB Dual slot 3: Q 1.11 @ 45 Pa | ring 2.60 tip8 1.64 probe 2.33)

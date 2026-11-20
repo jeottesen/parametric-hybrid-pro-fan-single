@@ -1,6 +1,0 @@
-#!/bin/bash
-#MISE description="NOT ENFORCED: every shellcheck finding down to style (mostly unquoted variables); never fails"
-mapfile -t sh < <(scripts/shellfiles)
-shellcheck -x -S style -f gcc "${sh[@]}" | grep -oE '\[SC[0-9]+\]' | sort | uniq -c | sort -rn
-shellcheck -x -S style -f gcc "${sh[@]}" | grep -c '^[^ ]*:[0-9]*:[0-9]*: ' | sed 's/$/ findings/'
-exit 0

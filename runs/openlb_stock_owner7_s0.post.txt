@@ -1,5 +1,0 @@
-stock_owner7_s0  dx 0.5 mm  bed 0.3 mm under the tip  (stock Hybrid mount + owner's hollow blower with its back face on the clamp ledge (7.0 mm deeper than the file), slid up 0.0 mm along the slots)
-peak density - 1 in the fluid = nan lattice (about nan Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells nan
- nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X nan  +Y nan  -X nan  -Y nan m/s | ring mean nan | within 8 mm of axis, 0.3-2.3 mm: nan | weakest/strongest side 0.00
- outflow through the open sides: -X face 0%, +X face 0%, -Y face 0%, +Y face 0%
- probe box (+-10 mm about the nozzle axis, 0.3-5.3 mm above the bed): mean speed nan m/s (horizontal nan, vertical nan) | imposed flow 1.43 L/s | plenum pressure nan Pa-equivalent (relative)

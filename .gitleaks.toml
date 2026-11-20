@@ -1,9 +1,0 @@
-# gitleaks defaults, plus: environments installed by pixi and uv are third-party code (a conda header with a hash-like string is not a secret) and are not in git.
-title = "hybrid-fan-airflow"
-
-[extend]
-useDefault = true
-
-[[allowlists]]
-description = "installed third-party environments"
-paths = ['''(^|/)\.pixi/''', '''(^|/)\.venv-[a-z]+/''']

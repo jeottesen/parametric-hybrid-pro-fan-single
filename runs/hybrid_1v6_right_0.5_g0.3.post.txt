@@ -1,4 +1,0 @@
-hybrid_1v6_right  dx 0.5 mm  bedhybrid_1v6_right  dx 0.5 mm  bed 0.3 mm under the tip  (Hybrid v2 as in the assembly: one V6 in the right-hand slot (x 325.9))
-peak density - 1 in the fluid = 0.0828 lattice (about 186 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0383
- nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.06  +Y 0.69  -X 0.45  -Y 0.07 m/s | ring mean 0.31 | within 8 mm of axis, 0.3-2.3 mm: 0.22 | weakest/strongest side 0.09
- outflow through the open sides: -X face 24%, +X face 7%, -Y face 33%, +Y face 36%

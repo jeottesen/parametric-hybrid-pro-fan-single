@@ -1,4 +1,0 @@
-#!/bin/bash
-#MISE description="Which third-party printed parts are in the cache"
-#USAGE long_about "Reads data/models.lock.json and the cache folder; no network."
-exec python3 -I sim/models.py status

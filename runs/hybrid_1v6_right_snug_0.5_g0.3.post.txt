@@ -1,4 +1,0 @@
-hybrid_1v6_right_snug  dx 0.5 mmhybrid_1v6_right_snug  dx 0.5 mm  bed 0.3 mm under the tip  (as hybrid_1v6_right_seat, fan pushed 3.5 mm further along its outlet direction so the outlet meets the channel rims (clips the mount))
-peak density - 1 in the fluid = 0.1337 lattice (about 301 Pa-equivalent; fan loading, relative only); mean over the 1000 highest cells 0.0736
- nozzle 0 at x 325.9: sectors (0.3-3.3 mm above bed, r 3-20)  +X 0.48  +Y 2.73  -X 2.49  -Y 0.79 m/s | ring mean 1.60 | within 8 mm of axis, 0.3-2.3 mm: 1.92 | weakest/strongest side 0.18
- outflow through the open sides: -X face 0%, +X face 0%, -Y face 100%, +Y face 0%
