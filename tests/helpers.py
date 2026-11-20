@@ -56,7 +56,7 @@ def local_input(pattern):
     )
 
 
-MOUNT_BED_S_MM = 394.2727503699596  # lowest print coordinate of the Hybrid fan mount's fixed base (data/alt/split/base_stock.stl), measured 2026-11-19
+MOUNT_BED_S_MM = 394.2727503699596  # lowest print coordinate of the Hybrid fan mount's fixed base (the fetched mount cut by sim/mount_base.py), measured 2026-11-19
 
 
 def pin_mount_bed(builder):
