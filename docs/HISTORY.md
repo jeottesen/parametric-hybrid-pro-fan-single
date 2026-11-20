@@ -56,7 +56,7 @@ With tools I could finally trust, we went back and analysed the duct the searche
 
 *The printhead as it is modelled today, with the blower on the right, the nozzle on the left and the v0 duct in orange joining them.*
 
-The biggest lesson was that the aim of the jet matters more than anything else, more than how close the mouth sits to the nozzle. We also found that, the way the duct is built now, its mouth cannot turn to face left, and that the air does not cling to the curved roof of the mouth the way I had half expected. In the simulated comparison, v0 puts more air under the nozzle than either the stock duct or the semicircular one.
+The biggest lesson was that the aim of the jet matters more than anything else, more than how close the mouth sits to the nozzle. We also found that, the way the duct is built now, its mouth cannot turn to face left. While reading duct design guidelines I had come across the Coanda effect, where a jet clings to a nearby curved surface, so I had Claude look for it: in v0 the air does not noticeably cling to the curved roof of the mouth. In the simulated comparison, v0 puts more air under the nozzle than either the stock duct or the semicircular one.
 
 ![air speed in a side section through the nozzle for three ducts](images/airflow/01_plane_yz_nozzle.png)
 
