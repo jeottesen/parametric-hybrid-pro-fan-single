@@ -2,13 +2,13 @@
 
 v0 (formally single-duct-0.1.0-beta) is the design program and the automatic search that produced the first duct for this printer: a printed cooling duct that guides the air of a 4020 blower to the spot under the nozzle of a BigBox Hybrid printhead. A design is a small set of numbers, the program turns it into a solid, the airflow around it is simulated and scored, and the search looks for better numbers. It was a first attempt, a minimum viable product, and it worked. This page says what it achieved and what limits it, and so what the next design should do differently.
 
-The words are defined in [GLOSSARY.md](GLOSSARY.md). [BUILDER_WALKTHROUGH.md](BUILDER_WALKTHROUGH.md) shows how the program builds a duct, and [SEARCH_WALKTHROUGH.md](SEARCH_WALKTHROUGH.md) shows how the search works.
+The words are defined in [GLOSSARY.md](../GLOSSARY.md). [the builder walkthrough](./BUILDER_WALKTHROUGH.md) shows how the program builds a duct, and [the search walkthrough](../search/WALKTHROUGH.md) shows how the search works.
 
 ## How the ducts are measured
 
 Each duct is placed on the printhead and the air around it is simulated on a grid of small cubes (cells, 0.5 mm wide) with a lattice-Boltzmann solver, which models the air cell by cell. A truncated cone stands under the nozzle in place of the printed plastic, and the air blows onto it. The fan is not a fixed flow: it is modelled from its pressure-flow curve, so the air it delivers depends on how much resistance the duct adds.
 
-Four scores come out of each run (the full entries are in the [score words](GLOSSARY.md#score-words)).
+Four scores come out of each run (the full entries are in the [score words](../GLOSSARY.md#score-words)).
 
 - **Cooling power** is how much air speed reaches the band of the bed under and around the nozzle. Higher is better.
 - **Front coverage** is how evenly that cooling reaches the front of the print: the weakest three neighbouring sectors around the nozzle compared with the average. Higher is better.
@@ -29,15 +29,15 @@ The v0 duct was compared with the stock duct that comes with the printhead and w
 
 The v0 duct has the highest net score and by far the best front coverage. It also washes the hot end most: the price of putting more air near the nozzle. The score still counts that as a good trade.
 
-![Speed of the air just above the bed, seen from above, for the three ducts](images/airflow/03_bed_level_speed.png)
+![Speed of the air just above the bed, seen from above, for the three ducts](../images/airflow/03_bed_level_speed.png)
 
 *Look at where the bright (fast) air lands: one large patch beside the nozzle with a tail around both sides for the v0 duct, a strip at the back only for the stock duct, and an arch that is weak at its centre for the semicircular duct.*
 
-![Speed of the air in a side section through the nozzle, from the blower side to the mouth](images/airflow/01_plane_yz_nozzle.png)
+![Speed of the air in a side section through the nozzle, from the blower side to the mouth](../images/airflow/01_plane_yz_nozzle.png)
 
 *Look at the jet from the mouth: it crosses straight under the nozzle tip for the v0 duct, but arrives low and weak for the stock duct and hits the side of the cone for the semicircular duct.*
 
-![Speed of the air in a side section through the nozzle, across the printhead](images/airflow/02_plane_xz_nozzle.png)
+![Speed of the air in a side section through the nozzle, across the printhead](../images/airflow/02_plane_xz_nozzle.png)
 
 *Look at both sides of the nozzle tip: the v0 duct has fast air on both, the stock duct only a thin film, and the semicircular duct mostly on one side.*
 
@@ -57,9 +57,9 @@ Asking the program to turn the mouth to the left, straight on or well to the rig
 
 The v0 duct works because its mouth sits where that fixed direction happens to point at the nozzle. A mouth moved to the other side of the range, 4 mm to the right of centre, would aim its jet 7.5 mm away from the nozzle tip. A split duct with one arm on each side of the nozzle cannot be built this way at all.
 
-![Three top views of the duct, asked to face 60 degrees left, straight ahead and 90 degrees right](images/findings/mouth_cannot_turn_left.png)
+![Three views from above of the duct, asked to face 60 degrees left, straight ahead and 90 degrees right](../images/findings/mouth_cannot_turn_left.png)
 
-*The blue arrow is the direction asked for, the red one where the mouth really faces: red stays 9 to 12 degrees to the right while blue swings from left to right.*
+*Seen from above, with the blower at the top and the mouth at the bottom of each panel, so left and right are as they appear on the page. The blue arrow is the direction asked for, the red one where the mouth really faces: red stays 9 to 12 degrees to the right while blue swings from left to right.*
 
 ### Most folds are in the outer shell, not the air passage
 
@@ -67,13 +67,13 @@ A fold is a place where the surface of the duct doubles back on itself, which ma
 
 The passage on its own can reach almost any exit point around the nozzle: about 80 % of 6,000 exits on the half circle behind and beside the nozzle had a passage without a fold. The current exterior manages 29 %, and about 0.5 % on the right side. The shell folds because it is built by sweeping a wide outline along the path, with the flange blending into it. The path was not at fault.
 
-![Paths drawn from the search space, all, fold-free and folded, from the side and from above](images/paths/p3_folded_and_not.png)
+![Paths drawn from the search space, all, fold-free and folded, from the side and from above](../images/paths/p3_folded_and_not.png)
 
 *Look at the green fan of fold-free paths: it is a thin subset at the low end of everything the search can draw.*
 
 The directions the mouth can face show the same pattern. Facing the way v0 does is allowed, in a wedge that opens from straight ahead toward the right. Most of the other directions fold the exterior only. The passage folds only for directions toward the blower, behind the mouth's own start.
 
-![Map of the directions the mouth can face, marked ok, exterior fold or passage fold](images/findings/aim_directions.png)
+![Map of the directions the mouth can face, marked ok, exterior fold or passage fold](../images/findings/aim_directions.png)
 
 *Look at the green wedge of directions that build: orange (exterior folds) covers most of the rest, and pink (passage folds) appears only toward the blower.*
 
