@@ -1,0 +1,779 @@
+{
+ "runs/alt_assembly2_bb_dual_shroud.png": {
+  "description": "Nine-view render of the third-party BB Dual shroud (blue) mounted on the Hybrid carriage (orange) with the fan (grey) and V6 hot end. Shows isometric, front, side, top and underside views, with the shroud hanging low beside the nozzle above the bed plane.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/alt_assembly_bb_dual_shroud.png": {
+  "description": "Nine-view render of the BB Dual shroud (blue) on the Hybrid v2 head with the blower (grey) fixed to the shroud's ear holes. The side views show the blower standing off the carriage and the shroud ending right at the nozzle tip.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/bbdual_owner7_s6_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the BB Dual shroud with three panels: bed view, side view and front view through the nozzle. A single curved band of fast air sweeps across the bed from one side, and the side view shows the jet leaving the shroud at a low angle.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none in tree"
+ },
+ "runs/flow_compare_3x3.png": {
+  "description": "Three-by-three comparison of air speed for two Hybrid fan-mount variants and the Pro stock bracket (bed, side and front panels each). The Hybrid mounts give two narrow stripes of fast air while the Pro bracket gives one wide U-shaped band.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/inlet_views_bbdual7_s2.png": {
+  "description": "Twelve-angle see-through render of the BB Dual mount (blue) with the fan (grey), the fan clip points in orange and the simulated air inlet in red. A fit check of how the fan sits in the mount, not an airflow result.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim deleted)"
+ },
+ "runs/inlet_views_bbdual_s2.png": {
+  "description": "Twelve-angle see-through render of the BB Dual mount with fan, clip points and the red air inlet area. Almost identical to the neighbouring variant, a mount-fit check rather than a design step.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim deleted)"
+ },
+ "runs/inlet_views_bbdual_s2_zoom.png": {
+  "description": "Zoomed version of the twelve-angle BB Dual inlet render, cropped tightly on the fan and inlet. It shows the red inlet plane and the orange clip points more clearly but cuts parts of the mount off.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim deleted)"
+ },
+ "runs/inlet_views_hybrid_1v6_right_seat.png": {
+  "description": "Twelve-angle see-through render of a Hybrid fan mount with the fan sitting on its seat, red inlet plane and orange clip points marked. A mount-fit picture showing the wide two-outlet duct below the fan.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/inlet_views_hybrid_1v6_right_snug.png": {
+  "description": "Twelve-angle see-through render of the Hybrid fan mount with the fan seated snugly, inlet in red. Looks nearly the same as the seat variant, differing only in how closely the fan sits.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/inlet_views_hybrid_1v6_right_snug_zoom.png": {
+  "description": "Zoomed twelve-angle render of the snug Hybrid fan mount, cropped close to the fan and duct entry. Easier to see the clip points and the split duct below, but several panels are cut at the edge.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/inlet_views_pro_stock.png": {
+  "description": "Twelve-angle see-through render of the Pro stock bracket (blue) with the fan (grey) and the red air inlet. Shows the boxy bracket with two upright fan holders and a flat floor with a nozzle cut-out.",
+  "stage": "S0",
+  "quality": 2,
+  "highlight": false,
+  "pair": "runs/pro_stock_0.5_g0.3.png"
+ },
+ "runs/inlet_views_seated.png": {
+  "description": "Twelve-angle see-through render of a Hybrid fan mount with the fan seated, red inlet plane and clip points. Looks identical to the seat variant of the Hybrid right-hand mount, so the design is probably that one.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/linkage_views.png": {
+  "description": "Three rows of the BB Dual shroud with fan and three rods sliding as one unit in the clamp slots, at 0, 3 and 6 mm slot travel. Each row shows isometric, side and front views; the shroud moves visibly higher above the bed plane.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/outlet_closeup_bbdual7_s2.png": {
+  "description": "Four cross-section outlines (x = 296 to 320) of the BB Dual mount with the fan outline in black and the simulated inlet as a red arrow. The arrow points down-left into the shroud channel; a geometry check, not airflow.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim deleted)"
+ },
+ "runs/outlet_closeup_bbdual_s2.png": {
+  "description": "Four cross-section outlines of the BB Dual mount with the fan in black and the inlet as a red arrow. Almost the same as the neighbouring variant, with the inlet plane sitting slightly higher.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim deleted)"
+ },
+ "runs/outlet_closeup_seated.png": {
+  "description": "Four cross-section outlines of a Hybrid mount with the fan seated, red inlet line and arrow pointing into the duct entry. A geometry check of how the inlet meets the mount.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/outlet_closeup_snug.png": {
+  "description": "Four cross-section outlines of the snug Hybrid mount with the red inlet lying right on the fan edge. Nearly the same as the seated version but the inlet sits lower and tighter.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/pro_stock_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the Pro stock bracket with bed, side and front panels on a shared colour scale. Two wide fast-air lobes wrap around the nozzle like a horseshoe, and the front view shows the jet skimming low along the floor from the left.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": true,
+  "pair": "runs/render_pro_stock.png"
+ },
+ "runs/pro_stock_0.5_g0.3.png": {
+  "description": "Air speed for the Pro stock bracket as a bed-level map and a vertical section through the nozzle, with a clear colour bar. Yellow lobes wrap around the nozzle at the bed and the section shows the hot end as white.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": false,
+  "pair": "runs/render_pro_stock.png"
+ },
+ "runs/pro_stock_0.5_g3.0.png": {
+  "description": "Same Pro stock bracket result with the bed set 3 mm below the nozzle instead of 0.3 mm. The flow is much weaker and more spread out, with speeds reaching about 3 m/s instead of the full scale.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": false,
+  "pair": "runs/pro_stock_0.5_g0.3.png"
+ },
+ "runs/render_hybrid_1v6_left.png": {
+  "description": "Six-view render (isometric front and rear, front, side, top, underside) of the stock Hybrid v2 fan mount (blue) on the carriage (orange) with the V6 hot end and a thin red air-inlet block. The single hot end is moved to the left slot.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/render_hybrid_1v6_left_seat.png": {
+  "description": "Six-view render (isometric front and rear, front, side, top, underside) of the stock Hybrid v2 fan mount (blue) on the carriage (orange) with the V6 hot end and a thin red air-inlet block. Same as the left-slot picture, with the fan reseated on the mount holes, so it looks almost identical.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/render_hybrid_1v6_right.png": {
+  "description": "Six-view render (isometric front and rear, front, side, top, underside) of the stock Hybrid v2 fan mount (blue) on the carriage (orange) with the V6 hot end and a thin red air-inlet block. The single hot end sits in the right-hand slot, as in the stock assembly.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/render_hybrid_1v6_right_seat.png": {
+  "description": "Six-view render (isometric front and rear, front, side, top, underside) of the stock Hybrid v2 fan mount (blue) on the carriage (orange) with the V6 hot end and a thin red air-inlet block. The fan is moved 4.5 mm so its three holes meet the mount; the difference is barely visible.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/render_hybrid_2v6.png": {
+  "description": "Six-view render (isometric front and rear, front, side, top, underside) of the stock Hybrid v2 fan mount (blue) on the carriage (orange) with the V6 hot end and a thin red air-inlet block. Both hot ends are fitted, as in the dual-head stock assembly.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/render_hybrid_2v6_seat.png": {
+  "description": "Six-view render (isometric front and rear, front, side, top, underside) of the stock Hybrid v2 fan mount (blue) on the carriage (orange) with the V6 hot end and a thin red air-inlet block. Two hot ends with the fan reseated on the mount holes; almost identical to the plain dual version.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none (sim json only)"
+ },
+ "runs/render_pro_stock.png": {
+  "description": "Six-view render of the BigBox Pro stock single-head bracket (blue) with its blower (dark grey), hot end and carriage (orange). The bracket sits at the side with a boxy duct under the carriage, with a red inlet marker below the fan outlet.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/pro_stock_0.5_g0.3.png"
+ },
+ "runs/sec_pro.png": {
+  "description": "Six line-drawn cross-sections through the Pro stock assembly at several positions, showing the fan outline in red and the bracket in cyan and blue. Technical and sparse, useful only to someone checking fit.",
+  "stage": "S0",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/sections.png": {
+  "description": "Six line-drawn cross-sections of a Hybrid assembly with the carriage in orange, the hot end in grey and the fan and duct outlines in black and blue. A pink line marks the bed; plain technical drawings with little explanation.",
+  "stage": "S0",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/sections2.png": {
+  "description": "Twelve line-drawn cross-sections of a Hybrid fan mount and fan, cut in several planes through the duct. Shows the split duct walls as blue outlines under the fan, but is hard for a general reader to interpret.",
+  "stage": "S0",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/split_proposal_views.png": {
+  "description": "Two rows of four views splitting the stock mount (top) and the BB Dual shroud (bottom) into a common blue base ring and an orange duct. Clear solid renders that show the stock duct as a compact box and the BB Dual duct as a curved fork.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/split_sections.png": {
+  "description": "Five thin cross-sections comparing the stock mount outline (blue) with the BB Dual shroud outline (orange) at different depths. Small, sparse line drawings that are hard to read without the legend.",
+  "stage": "S0",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/stack_sections_bbdual.png": {
+  "description": "Three line drawings of the BB Dual shroud (blue), fan (black) and clamp (brown) with the fan moved 0, 4.5 and 7 mm along its screws. Shows how the shroud tabs line up with the fan, a fit study with no airflow.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/stack_sections_stock.png": {
+  "description": "Three line drawings of the stock mount (blue), fan (black) and clamp (brown) with the fan moved 0, 4.5 and 7 mm along its screws. Almost the same as the BB Dual version, a fit study rather than a design step.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/stock_owner7_s0_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount at its original height, with bed, side and front panels. Four tall stripes of very fast air reach down from the duct mouths across the bed, and the side view shows the jet barely leaving the duct.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": true,
+  "pair": "runs/stock_owner7_s0_0.5_g0.3.png"
+ },
+ "runs/stock_owner7_s0_0.5_g0.3.png": {
+  "description": "Bed-level air-speed map and a vertical section for the stock Hybrid mount at its original height. Four long yellow stripes stream out from the four mouths in a row, and the section shows the airflow inside the duct body.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": false,
+  "pair": "runs/stock_owner7_s0_0.5_g0.3.flow.png"
+ },
+ "runs/stock_owner7_s2_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount raised by one step, with bed, side and front panels. The four stripes are now shorter and blob-shaped, and the side view shows a bit of jet reaching the bed under the hot end.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/stock_owner7_s2_0.5_g0.3.png"
+ },
+ "runs/stock_owner7_s2_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the stock Hybrid mount raised by one step. The air patches become short blobs at the bed, with the jet scattering instead of running in long stripes.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": false,
+  "pair": "runs/stock_owner7_s2_0.5_g0.3.flow.png"
+ },
+ "runs/stock_owner7_s4_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount raised by two steps, in the three standard panels. Slightly weaker than the previous step, the bed patches are smaller and more spread.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/stock_owner7_s4_0.5_g0.3.png"
+ },
+ "runs/stock_owner7_s4_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the stock Hybrid mount raised by two steps. Rounded yellow patches sit near the mouths with a faint halo, and the section shows a low jet under the duct.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": false,
+  "pair": "runs/stock_owner7_s4_0.5_g0.3.flow.png"
+ },
+ "runs/stock_owner7_s6_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount raised by three steps, in the three standard panels. Very close to the previous step, with two main bed patches and weak side lobes.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/stock_owner7_s6_0.5_g0.3.png"
+ },
+ "runs/stock_owner7_s6_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the stock Hybrid mount raised by three steps. Two large yellow patches with green side lobes, and the section shows the jet running low under the duct.",
+  "stage": "S0",
+  "quality": 4,
+  "highlight": false,
+  "pair": "runs/stock_owner7_s6_0.5_g0.3.flow.png"
+ },
+ "runs/stock_owner_s2_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount with an earlier, weaker fan model, in three panels. Only two small green patches appear at the bed and the front view shows a thin slow layer, far weaker than the later runs.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/stock_owner_s2_0.5_g0.3.png"
+ },
+ "runs/stock_owner_s2_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the stock Hybrid mount with the earlier, weaker fan model. Two faint green spots and a dim blob below them, with almost nothing coming out of the duct in the section.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/stock_owner_s2_0.5_g0.3.flow.png"
+ },
+ "runs/stock_owner_s4_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount raised by one more step with the earlier weak fan model. The result is nearly identical to the previous one, with two faint patches at the bed.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/stock_owner_s4_0.5_g0.3.png"
+ },
+ "runs/stock_owner_s4_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the stock Hybrid mount, earlier weak fan model, one more step. Two faint green patches and a dim slow band, hardly any jet in the section.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/stock_owner_s4_0.5_g0.3.flow.png"
+ },
+ "runs/stock_owner_s6_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount at the highest step with the earlier weak fan model. Again two faint patches and a slow band along the front, essentially unchanged from the other steps.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_actuator_0.5_g0.3.flow.png": {
+  "description": "Air-speed result in three panels for the stock Hybrid mount with the fan modelled as an actuator. Three wide bright stripes run straight out from the duct mouths across the bed, close to the other fan-model runs.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_actuator_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the stock Hybrid mount with the fan modelled as a force-driven actuator. Large yellow stripes fan out from the mouths and the section shows a jet inside the duct near the floor.",
+  "stage": "X",
+  "quality": 4,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_bbdual_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the BB Dual shroud under a fan-model test, in the three standard panels. One curved band of fast air arcs around the nozzle on the bed and the side view shows the jet leaving the shroud at an angle.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_bbdual_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the BB Dual shroud under a fan-model test. A curved yellow band wraps around the nozzle on the bed, and the section shows arrows curling out of the shroud toward the bed.",
+  "stage": "X",
+  "quality": 4,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_hollow_capped_0.5_g0.3.flow.png": {
+  "description": "Air-speed result in three panels for the stock Hybrid mount with a hollow, capped fan model. The jets are much weaker than the actuator version, with small green-yellow patches only right below the mouths.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_hollow_capped_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the hollow, capped fan model. Weak yellow-green patches fade quickly with distance, and the section shows very little motion inside the duct.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_hollow_open_0.5_g0.3.flow.png": {
+  "description": "Air-speed result in three panels for the hollow, open fan model on the stock Hybrid mount. Strong stripes similar to the actuator model reach well across the bed.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_fan_hollow_open_0.5_g0.3.png": {
+  "description": "Bed map and vertical section for the hollow, open fan model. Large yellow stripes stream from the mouths, essentially matching the actuator model in the plan view.",
+  "stage": "X",
+  "quality": 4,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_stl_bounceback_0.5_g0.3.flow.png": {
+  "description": "Air-speed result for the stock Hybrid mount in a solver test with simple bounce-back walls, in the three standard panels. A weaker set of stripes than the other runs, with speeds about half of the best fan model.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "runs/openlb_stl_bounceback_0.5_g0.3.png": {
+  "description": "OpenLB run of the stock Hybrid duct with simple bounce-back walls: a bed-level air-speed map and a vertical section through the nozzle. Three yellow-green jet patches sit under the stock exits, and the section shows a small recirculating flow inside the duct.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/openlb_stl_bouzidi_0.5_g0.3.png"
+ },
+ "runs/openlb_stl_bouzidi_0.5_g0.3.flow.png": {
+  "description": "Three-panel view (bed, side, front) of the stock Hybrid duct run with the Bouzidi wall treatment. Weak jets show on the bed, with a ring mean of about 1 m/s noted in the title, and the side and front slices are mostly dark.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "runs/openlb_stl_bounceback_0.5_g0.3.flow.png"
+ },
+ "runs/openlb_stl_bouzidi_0.5_g0.3.png": {
+  "description": "Bed-level air-speed map and vertical section of the stock Hybrid duct with Bouzidi walls. It looks almost the same as the bounce-back version, which is the point of the wall-treatment comparison.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/openlb_stl_bounceback_0.5_g0.3.png"
+ },
+ "runs/openlb_stock_owner7_s0.png": {
+  "description": "An empty bed map and empty vertical section titled for the stock Hybrid duct: the run produced no data. Only axes, a colour bar and the nozzle cross are visible.",
+  "stage": "X",
+  "quality": 1,
+  "highlight": false,
+  "pair": "runs/openlb_stock_owner7_s0_0.5_g0.3.png"
+ },
+ "runs/openlb_stock_owner7_s0_0.5_g0.3.flow.png": {
+  "description": "Three-panel OpenLB view of the stock Hybrid duct: bed map, side slice and front slice. Four bright jets reach the bed under the stock exits, with a ring mean of about 1.5 m/s at the nozzle.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/openlb_stock_owner7_s0_0.5_g0.3.png"
+ },
+ "runs/openlb_stock_owner7_s0_0.5_g0.3.png": {
+  "description": "OpenLB bed-level speed map and vertical section of the stock Hybrid duct. Four strong jets blow out of the dual exits in the stock duct, and the section shows the duct walls with in-plane arrows.",
+  "stage": "S0",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/openlb_stock_owner7_s0_0.5_g0.3.flow.png"
+ },
+ "runs/openlb_voxel_solidfan_0.5_g0.3.flow.png": {
+  "description": "Three-panel view of a fan-model test that uses a solid voxel fan on the stock duct. The bed jets look much like the stock run, with a ring mean of about 1.2 m/s.",
+  "stage": "X",
+  "quality": 2,
+  "highlight": false,
+  "pair": "runs/openlb_voxel_solidfan_0.5_g0.3.png"
+ },
+ "runs/openlb_voxel_solidfan_0.5_g0.3.png": {
+  "description": "Bed-level speed map and vertical section from the solid-voxel-fan test on the stock duct. Four bright jets reach the bed and the section outlines the duct and hot end.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "runs/openlb_voxel_solidfan_0.5_g0.3.flow.png"
+ },
+ "designs/single_exit_v1/results/images/airflow_sections_compare.png": {
+  "description": "Grid of vertical air-speed sections for the Pro bracket, the BB Dual shroud and the five single-exit designs d0 to d4. The single-exit rows show one strong yellow jet along the bed, but the panels are tiny.",
+  "stage": "S1",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (multi-design)"
+ },
+ "designs/single_exit_v1/results/images/airflow_streamlines_compare.png": {
+  "description": "Streamline grid with five views each for the Pro bracket, the BB Dual shroud and designs d0 to d4. The new single-exit ducts send a tight yellow bundle of streamlines toward the nozzle, unlike the scattered flow of the stock parts.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": true,
+  "pair": "none (multi-design)"
+ },
+ "designs/single_exit_v1/results/images/d0_assembly_views.png": {
+  "description": "Six 3D views of single-exit design d0 (orange duct) mounted on the tan base with the grey hot end, blue blower and pale bed plane. The duct is a single wedge-shaped box beside the nozzle, not a split pair; this one has a 17 x 6.7 mm exit.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d0_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d0_part_views.png": {
+  "description": "Ten views of the d0 duct alone (orange) on the fixed mount base (tan), with the exit size in the title (17 x 6.7 mm exit). It shows a one-branch duct that flares from the mount down to a rectangular mouth.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d0_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d1_assembly_views.png": {
+  "description": "Six 3D views of single-exit design d1 (orange duct) mounted on the tan base with the grey hot end, blue blower and pale bed plane. The duct is a single wedge-shaped box beside the nozzle, not a split pair; this one has a 27 x 5.8 mm exit.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d1_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d1_part_views.png": {
+  "description": "Ten views of the d1 duct alone (orange) on the fixed mount base (tan), with the exit size in the title (27 x 5.8 mm exit). It shows a one-branch duct that flares from the mount down to a rectangular mouth.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d1_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d2_assembly_views.png": {
+  "description": "Six 3D views of single-exit design d2 (orange duct) mounted on the tan base with the grey hot end, blue blower and pale bed plane. The duct is a single wedge-shaped box beside the nozzle, not a split pair; this one has a 26 x 6.5 mm exit.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d2_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d2_part_views.png": {
+  "description": "Ten views of the d2 duct alone (orange) on the fixed mount base (tan), with the exit size in the title (26 x 6.5 mm exit). It shows a one-branch duct that flares from the mount down to a rectangular mouth.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d2_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d3_assembly_views.png": {
+  "description": "Six 3D views of single-exit design d3 (orange duct) mounted on the tan base with the grey hot end, blue blower and pale bed plane. The duct is a single wedge-shaped box beside the nozzle, not a split pair; this one has a 18 x 6.9 mm exit.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d3_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d3_part_views.png": {
+  "description": "Ten views of the d3 duct alone (orange) on the fixed mount base (tan), with the exit size in the title (18 x 6.9 mm exit). It shows a one-branch duct that flares from the mount down to a rectangular mouth.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d3_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d4_assembly_views.png": {
+  "description": "Six 3D views of single-exit design d4 (orange duct) mounted on the tan base with the grey hot end, blue blower and pale bed plane. The duct is a single wedge-shaped box beside the nozzle, not a split pair; this one has a 20 x 5.0 mm exit.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d4_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/d4_part_views.png": {
+  "description": "Ten views of the d4 duct alone (orange) on the fixed mount base (tan), with the exit size in the title (20 x 5.0 mm exit). It shows a one-branch duct that flares from the mount down to a rectangular mouth.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/flow_d4_vs_pro_bbdual.png"
+ },
+ "designs/single_exit_v1/results/images/flow_all_compare.png": {
+  "description": "Tall stack of bed, side and front air-speed views for the Pro bracket, the BB Dual shroud and the single-exit designs. The Pro bracket is weak (about 0.9 m/s), while the new ducts show a strong curved yellow jet around the nozzle.",
+  "stage": "S1",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (multi-design)"
+ },
+ "designs/single_exit_v1/results/images/flow_d0_vs_pro_bbdual.png": {
+  "description": "Three rows of bed, side and front air-speed views: the Pro bracket, the BB Dual shroud and single-exit design d0. The new duct blows a bright jet along the bed past the nozzle with a long single jet pointing along the bed, while the Pro bracket barely reaches the nozzle.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/d0_assembly_views.png"
+ },
+ "designs/single_exit_v1/results/images/flow_d1_vs_pro_bbdual.png": {
+  "description": "Three rows of bed, side and front air-speed views: the Pro bracket, the BB Dual shroud and single-exit design d1. The new duct blows a bright jet along the bed past the nozzle with a similar bed jet and a bit lower mean speed, while the Pro bracket barely reaches the nozzle.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/d1_assembly_views.png"
+ },
+ "designs/single_exit_v1/results/images/flow_d2_vs_pro_bbdual.png": {
+  "description": "Three rows of bed, side and front air-speed views: the Pro bracket, the BB Dual shroud and single-exit design d2. The new duct blows a bright jet along the bed past the nozzle with a jet that reaches further forward, while the Pro bracket barely reaches the nozzle.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/d2_assembly_views.png"
+ },
+ "designs/single_exit_v1/results/images/flow_d3_vs_pro_bbdual.png": {
+  "description": "Three rows of bed, side and front air-speed views: the Pro bracket, the BB Dual shroud and single-exit design d3. The new duct blows a bright jet along the bed past the nozzle with a slightly steeper rising jet, while the Pro bracket barely reaches the nozzle.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/d3_assembly_views.png"
+ },
+ "designs/single_exit_v1/results/images/flow_d4_vs_pro_bbdual.png": {
+  "description": "Three rows of bed, side and front air-speed views: the Pro bracket, the BB Dual shroud and single-exit design d4. The new duct blows a bright jet along the bed past the nozzle with the highest mean speed of the five, while the Pro bracket barely reaches the nozzle.",
+  "stage": "S1",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/single_exit_v1/results/images/d4_assembly_views.png"
+ },
+ "designs/single_exit_v1/results/images/layer_slices_compare.png": {
+  "description": "Plan-view air speed at three heights above the bed for the Pro bracket, the BB Dual shroud and designs d0 to d4. The new ducts send a narrow bright band that curves past the nozzle, widening with height.",
+  "stage": "S1",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none (multi-design)"
+ },
+ "designs/split_duct_v0/images/aim_a10t_vs_control_flat.png": {
+  "description": "Two-column comparison of an aim-tuned design (left) and the control (right) on a flat bed: a vertical speed section, a plan view with cooling rings, and sector-speed bars. The aimed design's jet sits lower and pushes more air to the sides of the nozzle.",
+  "stage": "S4",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/b3d_control_vs_legacy.png": {
+  "description": "Two-column comparison of a control design and a legacy-path version on a flat bed, with a vertical section, plan view and sector bars. The left jet is strong and low and the right one is weak and high, so it works as a fidelity check rather than a design step.",
+  "stage": "X",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/cmb_c20x_vs_control_cone.png": {
+  "description": "Side-by-side of the aim-20 combined design (left) and the control (right) over a 45 degree cone bed: vertical section, plan view and sector bars. The combined design's jet is lower and flatter, while the control rises more steeply toward the nozzle.",
+  "stage": "S4",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/cmb_c20x_vs_control_flat.png"
+ },
+ "designs/split_duct_v0/images/cmb_c20x_vs_control_flat.png": {
+  "description": "Same aim-20 combined design (left) against the control (right) on a flat bed, with a vertical section, plan view and sector speed bars. Both jets run low along the bed, the control a little weaker at the nozzle and with more speed on the far side.",
+  "stage": "S4",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/cmb_c20x_vs_control_cone.png"
+ },
+ "designs/split_duct_v0/images/d0_cone_vs_flat.png": {
+  "description": "Legacy-path d0 duct on a flat bed (left) and a 45 degree cone bed (right), with vertical sections, plan views and sector bars. The cone changes the air pattern at the nozzle, with a bright patch on one side and lower speeds on the others.",
+  "stage": "S3",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/d0_spire_vs_flat.png": {
+  "description": "Legacy-path d0 duct on a flat bed (left) and over a steep narrow spire (right), with vertical sections, plan views and sector bars. The spire gives a much weaker, patchy cooling pattern near the nozzle.",
+  "stage": "S3",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/geo_w138_flat_vs_cone.png": {
+  "description": "A wide-mouth legacy-path candidate on a flat bed (left) and a cone bed (right), with sections, plan views and sector bars. The jet leaves the duct far from the nozzle and the cooling at the nozzle is weak in both.",
+  "stage": "S3",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/geo_w55_flat_vs_cone.png": {
+  "description": "A narrower-mouth legacy-path candidate on a flat bed (left) and a cone bed (right), with sections, plan views and sector bars. The bright jet reaches in toward the nozzle and the sector speeds are more even on the cone.",
+  "stage": "S3",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/duct_side_profile.png": {
+  "description": "Two line drawings of the duct floor and roof along its path: the legacy d0 above and the aim-20, 3.5 mm mouth design below. The aimed design ends with a steeper roof and a lower floor, so the jet leaves lower.",
+  "stage": "S4",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/refold_c20x_vs_control_cone.png": {
+  "description": "Refolded version of the aim-20 design (left) and the control (right) over a cone bed, with a vertical section, plan view and sector bars. The refolded duct fans the jet out wider before it reaches the nozzle.",
+  "stage": "S4",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/refold_c20x_vs_control_flat.png"
+ },
+ "designs/split_duct_v0/images/refold_c20x_vs_control_flat.png": {
+  "description": "Refolded aim-20 design (left) and control (right) on a flat bed, with a vertical section, plan view and sector bars. Both show a similar low jet and rings of cooling around the nozzle.",
+  "stage": "S4",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/refold_c20x_vs_control_cone.png"
+ },
+ "designs/split_duct_v0/images/fs_t35_assembly_views.png": {
+  "description": "Six 3D views of trial 35 of the floor-blend search: orange duct on the tan mount with grey hot end and blue blower. The duct is smoothly curved with a rounded bottom that follows the bed, not the boxy wedge of the early designs.",
+  "stage": "S5",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/fs_t35_cone_vs_flat.png"
+ },
+ "designs/split_duct_v0/images/fs_t35_cone_vs_flat.png": {
+  "description": "Floor-blend trial 35 on a flat bed (left) and a cone bed (right), with vertical sections, plan views and sector bars. The jet is a thin, straight bright band aimed right at the nozzle tip and gives even sector speeds on the cone.",
+  "stage": "S5",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/fs_t35_assembly_views.png"
+ },
+ "designs/split_duct_v0/images/fs_t35_part_views.png": {
+  "description": "Ten views of the floor-blend trial 35 duct (orange) on the fixed mount base (tan), with a 16 x 3.7 mm exit. The duct is a smooth, low, thin-mouthed scoop with a rounded floor.",
+  "stage": "S5",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/fs_t35_cone_vs_flat.png"
+ },
+ "designs/split_duct_v0/images/fs_t35_vs_c20x_layer_slices.png": {
+  "description": "Plan-view air speed at three heights over the bed for the Pro bracket, the BB Dual shroud, the floor-blend trial 35 and the aim-20 combined design. The two own designs both give a bright forked jet, with trial 35 bright already at the lowest layer.",
+  "stage": "S5",
+  "quality": 2,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/fs_t35_vs_fl10_parts.png": {
+  "description": "Two rows of 3D views comparing trial 35 (grey) and its floor-trimmed version fl10 (orange) on the same mount base. The two ducts look almost the same, with the floor slightly raised in the fl10 version.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/fs_t35_vs_fl10_silhouettes.png": {
+  "description": "Side, top and front outline drawings of trial 35 (grey) and its fl10 version (orange) over the hot end and bed line. The floor of the duct bottom is trimmed up by about a millimetre in the fl10 version, and the rest matches.",
+  "stage": "S6",
+  "quality": 4,
+  "highlight": false,
+  "pair": "none"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_fs_t35_fl05_airflow.png": {
+  "description": "Airflow of the final-candidate fl05 duct over a cone bed: two vertical planes and a horizontal plane with white streamlines on a dark-to-yellow speed map. A thin, fast jet leaves the mouth low and aimed at the nozzle tip, with a recirculation bubble below it.",
+  "stage": "S6",
+  "quality": 5,
+  "highlight": true,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_fs_t35_fl05_assembly_views.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_fs_t35_fl05_assembly_views.png": {
+  "description": "Six 3D views of the fl05 candidate (orange duct) on the tan mount with grey hot end and blue blower. The duct is a smooth low scoop that stays close to the bed.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_fs_t35_fl05_airflow.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_fs_t35_fl05_part_views.png": {
+  "description": "Ten views of the fl05 duct alone on the fixed mount base, with a 16 x 3.7 mm exit and 4.8 mm heater-block clearance. The duct is a smooth, thin-mouthed scoop.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_fs_t35_fl05_airflow.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_airflow.png": {
+  "description": "Airflow of candidate h05 over a cone bed, with two vertical planes and a horizontal plane showing speed colours and white streamlines. A bright jet leaves the wider mouth, crosses just above the cone tip and creates a recirculation bubble on the far side.",
+  "stage": "S6",
+  "quality": 5,
+  "highlight": true,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_assembly_views.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_assembly_views.png": {
+  "description": "Six 3D views of the h05 candidate (orange duct) on the tan mount beside the grey hot end and blue blower. The duct has a smooth scoop shape and a wider mouth than fl05.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_airflow.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_joint.png": {
+  "description": "Four cross-sections of the joint where the blower spout feeds into the h05 duct, along the flow and across it at three positions. The flow is split into bands of fast and slow air, so the joint is a source of loss.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_airflow.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_part_views.png": {
+  "description": "Ten views of the h05 duct alone on the fixed mount base, with a 19 x 4.7 mm exit and 4.0 mm heater-block clearance. The mouth is wider and the duct is slightly taller than the fl05 duct.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h05_airflow.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_airflow.png": {
+  "description": "Airflow of candidate h13 over a cone bed, with two vertical planes and a horizontal plane showing speed colours and white streamlines. A thick bright jet leaves the 18 x 5 mm mouth low over the cone and curls into a vortex behind it.",
+  "stage": "S6",
+  "quality": 5,
+  "highlight": true,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_assembly_views.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_assembly_views.png": {
+  "description": "Six 3D views of the h13 candidate (orange duct) on the tan mount with grey hot end and blue blower. It looks much like h05 and fl05, a smooth low scoop beside the nozzle.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_airflow.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_joint.png": {
+  "description": "Four cross-sections of the blower-to-duct joint for h13, along the flow and across it at three positions. The flow splits into fast and slow bands, much as for h05.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_airflow.png"
+ },
+ "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_part_views.png": {
+  "description": "Ten views of the h13 duct alone on the fixed mount base, with an 18 x 5.0 mm exit and 5.0 mm heater-block clearance. The mouth is a little taller than in h05.",
+  "stage": "S6",
+  "quality": 3,
+  "highlight": false,
+  "pair": "designs/split_duct_v0/images/candidates_2026-11-11/v2_h13_airflow.png"
+ }
+}
