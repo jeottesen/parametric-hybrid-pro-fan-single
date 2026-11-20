@@ -22,19 +22,19 @@ The printer works alright for most things, but the bridges are bad, it strings, 
 
 ## Rebuilding a manual nobody kept
 
-First I went looking for the stock fan model online. That turned into a rabbit hole: rebuilding the manual from the Internet Archive and matching the mess of manufacturer step files to actual part names. The result is [here](https://github.com/jeottesen/e3d-big-box-manual-rebuild).
+First I went looking for the stock fan model online. That turned into a rabbit hole: rebuilding the manual from the Internet Archive and matching the mess of manufacturer step files to actual part names, with Claude doing the sorting. Claude was already running on my old gaming PC for things like that. The result is [here](https://github.com/jeottesen/e3d-big-box-manual-rebuild).
 
-After scouring every model, I found there is no single-nozzle Hybrid Pro fan shroud in there. I still own the old melted one, so they must have made it and forgot to include it. I did find the semicircular one that is on the printer now. I also wondered whether I could just print a mount from the HeroMe project, but my printer is too niche for that to work.
+After scouring every model, I found there is no single-nozzle Hybrid Pro fan shroud in there. I still own the old melted one, so they must have made it and forgot to include it. I did find the semicircular one that is on the printer now.
 
-## Putting Claude on the old gaming PC
+## A fan project on the side
 
-I was already using Claude to rebuild the manual and sort the step files, so I put it on my old gaming PC, gave it containers and had it run airflow simulations. I have been watching my girlfriend learn CAD and absorbing some by proxy, so I had ideas about how to go about it. She could probably have made me a duct, but she is swamped with school, and she has not learned fluid simulation yet.
+While the manual rebuild was still going, I started on the fan. First I wondered whether I could just print a mount from the HeroMe project, but my printer is too niche for that to work. So I had Claude try airflow simulations instead. I have been watching my girlfriend learn CAD and absorbing some by proxy, so I had ideas about how to go about it. She could probably have made me a duct, but she is swamped with school, and she has not learned fluid simulation yet.
 
 As a software dev, I like parametric models and code CAD. When I read up on it, I saw that code CAD can be searched with simulations and can make shapes that are hard in traditional CAD. I was not there yet, and I have never learned CAD software and still do not really want to.
 
 ## Measuring the stock parts
 
-So I had Claude build assemblies of the stock parts, through lots of trial and error and many renders. It took a while, but they ended up close enough: the fan on its mount, the mount, the stock duct and the shroud, each checked for clashes with the hot end and the bed. Claude also cut the stock duct into slices to see how it splits the air.
+Alongside the manual work, I had Claude build assemblies of the stock parts, through lots of trial and error and many renders. It took a while, but they ended up close enough: the fan on its mount, the mount, the stock duct and the shroud, each checked for clashes with the hot end and the bed. Claude also cut the stock duct into slices to see how it splits the air.
 
 ![cross-sections of the stock duct](../designs/single_exit_v1/history/stock_and_pro_analysis/stock_cross_sections.png)
 
@@ -44,7 +44,7 @@ So I had Claude build assemblies of the stock parts, through lots of trial and e
 
 Then I had it run simulations. The results looked good but took forever. I was validating its work and rebuilding the manual at the same time, and eventually I discovered that Claude had rolled its own airflow solver, a lattice-Boltzmann one. A second library it tried diverged on the first real duct, and nobody found out why.
 
-After weighing several options we landed on OpenLB. It agreed with the home-made solver to within about 20 % on the stock mount, which was enough to trust it for ranking designs. Before OpenLB I would let a run go for an hour or two and it would often crash itself by running out of memory. That is why there is an old guard script mentioned here and there, and why everything now runs in Podman containers, an upgrade to the dev box made just for this project. With OpenLB a run went from an hour plus to 20 minutes or less, about what the CPU runs take today.
+After weighing several options we landed on OpenLB. It agreed with the home-made solver to within about 20 % on the stock mount, which was enough to trust it for ranking designs. Before OpenLB I would let a run go for an hour or two, and it would often run out of memory and take down the Claude service on the dev box with it. That is why there is an old guard script mentioned here and there, and why Claude now runs as a Podman quadlet and every heavy job in its own container: changes to the dev box that this project forced. With OpenLB a run went from an hour plus to 20 minutes or less, about what the CPU runs take today.
 
 ## The fan mistake
 
