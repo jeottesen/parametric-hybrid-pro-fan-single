@@ -57,9 +57,9 @@ Asking the program to turn the mouth to the left, straight on or well to the rig
 
 The v0 duct works because its mouth sits where that fixed direction happens to point at the nozzle. A mouth moved to the other side of the range, 4 mm to the right of centre, would aim its jet 7.5 mm away from the nozzle tip. A split duct with one arm on each side of the nozzle cannot be built this way at all.
 
-![Three top views of the duct, asked to face 60 degrees left, straight ahead and 90 degrees right](../images/findings/mouth_cannot_turn_left.png)
+![Three views from above of the duct, asked to face 60 degrees left, straight ahead and 90 degrees right](../images/findings/mouth_cannot_turn_left.png)
 
-*The blue arrow is the direction asked for, the red one where the mouth really faces: red stays 9 to 12 degrees to the right while blue swings from left to right.*
+*Seen from above, with the blower at the top and the mouth at the bottom of each panel, so left and right are as they appear on the page. The blue arrow is the direction asked for, the red one where the mouth really faces: red stays 9 to 12 degrees to the right while blue swings from left to right.*
 
 ### Most folds are in the outer shell, not the air passage
 
