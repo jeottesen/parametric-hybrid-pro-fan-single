@@ -3,7 +3,7 @@ status: current
 date: 2026-11-06
 scope: overhang check in the print frame and the support-angle convention
 designs: d0, d1, d2, d3, d4
-data: evidence/overhang_tests, evidence/orientation
+data: evidence/overhang_tests
 supersedes: 
 superseded_by: 
 ---

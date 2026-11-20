@@ -42,4 +42,4 @@ Settled 0.06 s runs, flat bed and 45 degree cone. Net score = cooling power(0.6)
 - Overhang is unchanged by aim in the passage count under 30 degrees (about 19 mm2) but 45 degree passage overhang stays near 250 to 345 mm2, as in the control.
 - One tilt and one thin mouth per design: the interaction (thin mouth with a20, or a larger tilt) was not tested.
 
-Pictures: `images/aim_a10t_vs_control_flat.png` (control left, a10t right), `images/aim_a20_vs_control_cone.png`.
+Pictures: `images/aim_a10t_vs_control_flat.png` (control left, a10t right). The cone picture of a20 was removed in the picture clean-up (issue #11; tag `v0-pictures-before-cleanup` keeps it).

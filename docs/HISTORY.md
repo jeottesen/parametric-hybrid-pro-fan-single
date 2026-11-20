@@ -18,10 +18,6 @@ With no model to print, I started wondering whether I could design a duct with a
 
 I have never learned CAD software and do not particularly want to, so from here on Claude did all of the modelling and wrote all of the code, while I directed the work and checked what came back. The words used in the rest of this page are explained in the [glossary](GLOSSARY.md). The first step was getting the printhead itself into the computer. Claude assembled the stock parts through a lot of trial and error, rendering each attempt so I could compare it with the real thing, until the assembly was close enough and nothing clashed. It then cut the stock duct into slices to see how it divides the air from the blower.
 
-![cross-sections of the stock duct](../designs/single_exit_v1/history/stock_and_pro_analysis/stock_cross_sections.png)
-
-*Slices through the stock duct, from the blower end to the mouth, where one passage splits into several smaller ones.*
-
 ## Simulations that brought down the dev box
 
 The first simulations took a very long time to come back, and it was a while before I found out why: Claude had written its own lattice-Boltzmann solver, the kind of airflow code that models the air one small cube at a time. A run took an hour or two and often ran out of memory, and when it did, it took the Claude service on the dev box down with it. That episode changed the machine for good. It is why an old guard script turns up in the history, why heavy jobs now run in their own Podman containers with fixed limits, and why Claude itself now runs as a Podman quadlet.
