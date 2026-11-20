@@ -1,5 +1,7 @@
 # How the automatic design search (v0) works
 
+This page describes search-0.1.0, the v0 search.
+
 The search proposes duct designs, checks each one, simulates the airflow of the designs that pass the checks, scores the simulated air, and uses the scores to choose the next design. Its first full run found no design clearly better than the reference designs it started from, and it showed which requirements one single duct could not meet.
 
 Contents: 1 What the search is for · 2 The pieces · 3 One trial, step by step · 4 The search space · 5 The requirements · 6 What the search found · 7 What the later analysis found · 8 Limits · 9 Where the data comes from
@@ -32,7 +34,7 @@ Roofs shaped as a gable or a teardrop instead of flat did not work in this searc
 
 ## 3. One trial, step by step
 
-![One trial of the search, step by step](images/search/s1_one_trial.png)
+![One trial of the search, step by step](../images/search/s1_one_trial.png)
 
 *The seven steps of one trial, left to right: draw, repair, build, fit, simulate, score, learn. Steps 3 and 4 are the ones that can stop a design early, and the picture shows the loop back from learning to the next draw.*
 
@@ -48,7 +50,7 @@ A design that fails step 3 or 4 is not simulated. The trial still ends, with wor
 
 ## 4. The search space
 
-![Every parameter's range, with the reference design marked](images/search/s2_search_space.png)
+![Every parameter's range, with the reference design marked](../images/search/s2_search_space.png)
 
 *Each bar is one parameter's range, from its low end to its high end. The dot on each bar is the value of the v0 duct; a red dot would mean the reference lies outside the range.*
 
@@ -86,11 +88,11 @@ Outside overhang (the support area outside the duct) and the duct's volume are r
 
 Two overhang limits are in play. A surface leaning more than 45 degrees from the vertical cannot print without support: that is the hard limit. A passage ceiling shallower than 30 degrees from horizontal is a softer concern: the search minimises its area and caps it. Support inside an air passage cannot be removed after printing, which is why the passage ceiling is measured.
 
-![The five constraints of the first full search, one panel each](images/search/s3_constraints.png)
+![The five constraints of the first full search, one panel each](../images/search/s3_constraints.png)
 
 *One panel per constraint, one dot per simulated trial. A dot below the line at zero meets the requirement; the title of each panel gives the limit. The panel counts show how many trials met each constraint.*
 
-![The three objectives plotted against each other](images/search/s4_objectives.png)
+![The three objectives plotted against each other](../images/search/s4_objectives.png)
 
 *Each dot is a simulated trial, coloured by its passage ceiling under 30 degrees (darker is lower). Grey crosses are trials that broke a constraint. Ringed dots are trials that no other feasible trial beats on all three objectives.*
 
@@ -98,7 +100,7 @@ Two overhang limits are in play. A surface leaning more than 45 degrees from the
 
 The first full search had 55 trials. Of those, 23 were rejected before any simulation (mostly walls too thin, a few folded lofts) and 30 were simulated; two were lost by mistake. Of the 30 simulated trials, 25 met every constraint, and the flow floor was the one most often missed.
 
-![The best net score found as the search went on](images/search/s5_progress.png)
+![The best net score found as the search went on](../images/search/s5_progress.png)
 
 *Each dot is a simulated trial, by trial number. Blue dots met every constraint; grey crosses did not. The black line is the best net score among the feasible trials so far.*
 
@@ -110,7 +112,7 @@ The geometry-only study built 200 designs without simulating them. About a third
 
 ## 7. What the later analysis found
 
-The later analysis found that the search's fold test is blind at 12 stations, that the mouth cannot turn left, and that part of the mouth-position range is aimed away from the nozzle. These are summarised, with pictures, in [the v0 findings](SINGLE_DUCT_0.1.0_FINDINGS.md).
+The later analysis found that the search's fold test is blind at 12 stations, that the mouth cannot turn left, and that part of the mouth-position range is aimed away from the nozzle. These are summarised, with pictures, in [the v0 findings](../single-duct/FINDINGS_0.1.0.md).
 
 ## 8. Limits
 
@@ -132,4 +134,4 @@ The later analysis found that the search's fold test is blind at 12 stations, th
 - `designs/split_duct_v0/reports/GEOMETRY_SEARCH_V2.md` and `FULL_SEARCH_V1.md`: the results and the reasons for the objectives.
 - `designs/split_duct_v0/evidence/geometry_search_v2.db` and `full_search_v1.db`: the stored Optuna studies behind the pictures.
 - `figures/search.py`: draws the pictures from the stored study and the search space. It is run with `mise run figure --page search`, which writes into `docs/images/search/`.
-- `docs/GLOSSARY.md` and `docs/SINGLE_DUCT_0.1.0_FINDINGS.md`: the terms and the later findings.
+- [the glossary](../GLOSSARY.md) and [the v0 findings](../single-duct/FINDINGS_0.1.0.md): the terms and the later findings.
