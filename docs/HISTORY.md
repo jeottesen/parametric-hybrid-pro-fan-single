@@ -70,10 +70,10 @@ With the tools in place, we analysed the mouth of the duct, its path and its air
 
 *The v0 duct sends a strong jet down to the nozzle, while the stock duct and the semicircular one do not reach it as well.*
 
-In the airflow comparison, the v0 duct puts more air under the nozzle than either the stock duct or the semicircular one. It also has clear limits, which are listed in [V0_FINDINGS.md](V0_FINDINGS.md).
+In the simulated airflow comparison, the v0 duct puts more air under the nozzle than either the stock duct or the semicircular one. It also has clear limits, which are listed in [V0_FINDINGS.md](V0_FINDINGS.md).
 
 ## What comes next
 
 From the analysis I made a better plan than what v0 turned out to be, and that plan is v1. A split duct that blows from both sides was an early idea, inspired by a duct I had seen online for a different printer. I think v1 has a better chance of getting there.
 
-Looking back, it is a little funny to point the kind of simulation and design search used for aircraft parts at a fan duct for a 2016 printer, but it worked, and it has been a lot of fun.
+Looking back, it is a little funny to point the kind of simulation and design search used for aircraft parts at a fan duct for a 2016 printer, I haven't printed one yet, but getting here has been a lot of fun.
