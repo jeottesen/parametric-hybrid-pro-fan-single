@@ -1,4 +1,4 @@
-"""Pictures of docs/BUILDER_WALKTHROUGH.md: one per stage of the builder, for the best v0 duct (nozzle frame, mm, z up)"""
+"""Pictures of docs/single-duct/BUILDER_WALKTHROUGH.md: one per stage of the builder, for the best v0 duct (nozzle frame, mm, z up)"""
 
 from typing import Any
 

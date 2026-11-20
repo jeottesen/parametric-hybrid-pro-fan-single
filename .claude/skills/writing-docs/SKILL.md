@@ -1,6 +1,6 @@
 ---
 name: writing-docs
-description: Use when writing or editing the technical docs in this repo (docs/SINGLE_DUCT_0.1.0_FINDINGS.md, the builder and search walkthroughs, the glossary, READMEs, design reports under designs/, PR descriptions), when explaining the duct, its results or its limits in prose, or when shortening, restructuring or fact-checking such a doc. Not for docs/HISTORY.md, which is the owner's personal narrative with its own brief.
+description: Use when writing or editing the technical docs in this repo (docs/single-duct/FINDINGS_0.1.0.md and BUILDER_WALKTHROUGH.md, docs/search/WALKTHROUGH.md, docs/GLOSSARY.md, READMEs, design reports under designs/, PR descriptions), when explaining the duct, its results or its limits in prose, or when shortening, restructuring or fact-checking such a doc. Not for docs/HISTORY.md, which is the owner's personal narrative with its own brief.
 ---
 
 # Writing docs for this repo
@@ -25,11 +25,12 @@ description: Use when writing or editing the technical docs in this repo (docs/S
 12. No notes, summary or picture-description files. State and plans go in issues, reasons in comments and commit messages.
 
 ## Models of the right tone
-- `docs/BUILDER_WALKTHROUGH.md` (though it lists too many numbers in places)
-- `docs/SINGLE_DUCT_0.1.0_FINDINGS.md` (the level for conclusions)
+- `docs/single-duct/BUILDER_WALKTHROUGH.md` (though it lists too many numbers in places)
+- `docs/single-duct/FINDINGS_0.1.0.md` (the level for conclusions)
 
 ## Detail and review files
-- Design versions: see 'Design versions' in CLAUDE.md; 'v0' is the everyday name of single-duct-0.1.0-beta.
+- Versions: see 'Versions' in CLAUDE.md; 'v0' is the everyday name of single-duct-0.1.0-beta.
+- Layout: one folder per versioned part (`docs/single-duct/`, `docs/search/`, later `docs/sim/`), `docs/GLOSSARY.md` shared; walkthroughs describe the current version (older ones are read at their tags), findings are per design version (`FINDINGS_<version>.md`).
 - The full v0 analysis is at tag `single-duct-v0.1.0-beta-analysis-full`. Do not bring its detail back into the docs; point to the tag instead.
 - A temporary review file is allowed only when the owner asks for one, and is deleted before merge.
 - Write-ups in `designs/split_duct_v0/reports/` also need their front-matter and an index rebuild (see CLAUDE.md, Rules).

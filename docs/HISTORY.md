@@ -58,7 +58,7 @@ The biggest lesson was that the aim of the jet matters more than anything else, 
 
 *The v0 duct sends a strong jet straight under the nozzle tip, while the air from the stock and semicircular ducts arrives low and weak or hits the side of the cone.*
 
-That comparison is only a simulation, and the setup was the one v0 had been searched for, so it favours v0. The results and their limits are in [SINGLE_DUCT_0.1.0_FINDINGS.md](SINGLE_DUCT_0.1.0_FINDINGS.md).
+That comparison is only a simulation, and the setup was the one v0 had been searched for, so it favours v0. The results and their limits are in [FINDINGS_0.1.0.md](single-duct/FINDINGS_0.1.0.md).
 
 ## Where it goes next
 
