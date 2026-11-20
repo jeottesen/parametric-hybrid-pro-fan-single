@@ -1,6 +1,7 @@
 #!/bin/bash
 #MISE description="Download the third-party printed parts (STEP) from the pinned manual repository into the shared cache and check their SHA-256"
 #USAGE arg "[name]..." help="parts to fetch (default: all of data/models.lock.json)"
-#USAGE long_about "Needs the network (github.com raw files), so it runs with the host's python3, not scripts/py (the container has no network). Cached next to the results: <artifact root>/models/<commit>/. A build that needs a part that is not cached fails with this command in its message."
+#USAGE long_about "Needs the network (github.com raw files), so it runs with the host's python3, not scripts/py (the container has no network). The base of the fan mount (`sim/mount_base.py`: what every duct is fused to, and half of the release part) is cut from the fetched mount and cached in the same folder, built in the scripts/py container. Cached next to the results: <artifact root>/models/<commit>/. A build that needs a part that is not cached fails with this command in its message."
 # shellcheck disable=SC2154  # usage_* are set by mise from the #USAGE lines above
-exec python3 -I sim/models.py fetch ${usage_name:-}
+python3 -I sim/models.py fetch ${usage_name:-} || exit 1
+scripts/py -I sim/mount_base.py build # the base of the fan mount (the part behind the split plane), cut from the fetched model and cached next to it

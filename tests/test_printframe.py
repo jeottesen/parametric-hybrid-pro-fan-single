@@ -29,14 +29,38 @@ class TestPrintFrame(unittest.TestCase):
         pts = self.np.array([[1.0, 2.0, 3.0], [-20.0, 5.5, 18.0]])
         self.np.testing.assert_allclose(self.PF.to_fan(self.PF.from_fan(pts)), pts, atol=1e-12)
 
-    @local_input("data/alt/split/base_stock.stl")
+    def test_assembly_to_print_is_rigid_and_matches_from_fan(self):
+        """the STEP export's --print-frame map: a proper rotation that sends assembly points to what from_fan gives for the same points in the fan frame"""
+        import base_v2_cq as b
+
+        np = self.np
+        rotation, translation = b.fan_pose()
+        matrix, offset = self.PF.assembly_to_print(rotation, translation)
+        np.testing.assert_allclose(matrix @ matrix.T, np.eye(3), atol=1e-9)
+        self.assertAlmostEqual(float(np.linalg.det(matrix)), 1.0, places=9)
+        fan_points = np.array([[0.0, 0.0, 0.0], [-23.01, 27.3, 20.75], [10.0, -5.0, 3.0], [1.5, 40.0, -7.0]])
+        assembly = fan_points @ np.asarray(rotation).T + translation
+        np.testing.assert_allclose(
+            assembly @ matrix.T + offset, self.PF.from_fan(fan_points), atol=1e-3
+        )  # the stored pose is orthonormal to 5e-6 only
+        a, c = assembly[:3], assembly[1:]
+        np.testing.assert_allclose(
+            np.linalg.norm((a @ matrix.T) - (c @ matrix.T), axis=1), np.linalg.norm(a - c, axis=1), atol=1e-9
+        )
+
     def test_the_mount_mesh_spans_the_print_frame_box(self):
         """the mount piece starts at across 0 (Face1), along 0 (its back) and height 0 (Face8, the bed) and ends at the split plane"""
         import base_v2_cq as b
         import trimesh
 
         rotation, translation = b.fan_pose()
-        mesh = trimesh.load(os.path.join(ROOT, "data/alt/split/base_stock.stl"))
+        import mount_base
+
+        if not mount_base.path().exists():
+            self.skipTest(
+                "the base of the fan mount is not cached in the tests' artifact root (`mise run models:fetch` builds it)"
+            )
+        mesh = trimesh.load(mount_base.path())
         p = self.PF.from_fan((mesh.vertices - translation) @ rotation)
         self.assertAlmostEqual(p[:, 0].min(), 0.0, delta=0.02)
         self.assertAlmostEqual(p[:, 1].min(), 0.0, delta=0.05)

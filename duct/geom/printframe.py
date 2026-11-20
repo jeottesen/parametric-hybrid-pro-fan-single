@@ -5,7 +5,7 @@
     height  above the bed plane, 0 at the mount's bottom (Face8)
 
 It is a fixed rigid transform of the fan frame (across = x + 23.01, along = 27.3 - y, height = 20.75 - z), found by matching the mount mesh
-(`data/alt/split/base_stock.stl`: across -0.0 to 49.4, along 0.0 to 47.8, height 0.0 to 20.6) and the numbers measured on the STEP model: the blower's opening (across 4.21 to 31.48, height 1.95 to 19.55), the
+(the base of the fetched mount, `sim/mount_base.py`: across -0.0 to 49.4, along 0.0 to 47.8, height 0.0 to 20.6) and the numbers measured on the STEP model: the blower's opening (across 4.21 to 31.48, height 1.95 to 19.55), the
 screw holes and the split plane. `tests/test_printframe.py` checks each of them. Only numpy and the measured blower constants are used, so every environment can import it."""
 
 import blower  # sim/blower.py: measured spout, base cut plane (BASE_CUT_Y)
@@ -35,6 +35,19 @@ def to_fan(points: np.ndarray) -> np.ndarray:
     """(across, along, height) -> fan frame; the inverse of from_fan"""
     p = np.asarray(points, float)
     return np.stack([p[..., 0] - ACROSS_OFFSET, ALONG_ORIGIN - p[..., 1], HEIGHT_ORIGIN - p[..., 2]], axis=-1)
+
+
+def assembly_to_print(rotation: np.ndarray, translation: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """the rigid map assembly frame -> print frame as (matrix, offset): print = matrix @ assembly + offset, given the fan pose (`base_v2_cq.fan_pose()`: assembly = rotation @ fan + translation); a proper rotation (det +1), so a solid keeps its handedness"""
+    rotation = np.asarray(rotation, float)
+    translation = np.asarray(translation, float)
+    # the stored pose is orthonormal only to about 5e-6 (single-precision source); snap it to the nearest rotation so the map is exactly rigid
+    left, _, right = np.linalg.svd(rotation)
+    rotation = left @ right
+    flip = np.diag([1.0, -1.0, -1.0])  # from_fan's axis part: along = const - y, height = const - z
+    origin = np.array([ACROSS_OFFSET, ALONG_ORIGIN, HEIGHT_ORIGIN])
+    matrix = flip @ rotation.T
+    return matrix, origin - matrix @ translation
 
 
 def from_nozzle(points: np.ndarray, rotation: np.ndarray, translation: np.ndarray, nozzle: np.ndarray) -> np.ndarray:
