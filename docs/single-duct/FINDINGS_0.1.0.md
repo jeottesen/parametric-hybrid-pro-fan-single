@@ -19,6 +19,10 @@ How far to trust this: the numbers compare ducts against each other in one setup
 
 ## The v0 duct puts the most air where the print is
 
+![The v0 part, the duct joined to its mounting base, from six sides](../images/findings/part_views.png)
+
+*The printed v0 part standing as it prints: the duct (orange) is a short horn on the end of the mounting base (tan), and its mouth is the small opening at the tip of the horn.*
+
 The v0 duct was compared with the stock duct that comes with the printhead and with a semicircular alternative duct that wraps half way around the nozzle. It is "BB Dual with original Z Stop Position Part Fan Shroud" by SpoonUnit (<https://www.thingiverse.com/thing:1869814>), licensed under the Creative Commons Attribution licence (CC BY). All three ran in the same simulation setup.
 
 | duct | net score | front coverage | hot-end wash |
@@ -40,6 +44,10 @@ The v0 duct has the highest net score and by far the best front coverage. It als
 ![Speed of the air in a side section through the nozzle, across the printhead](../images/airflow/02_plane_xz_nozzle.png)
 
 *Look at both sides of the nozzle tip: the v0 duct has fast air on both, the stock duct only a thin film, and the semicircular duct mostly on one side.*
+
+![Speed and streamlines of the air of the v0 duct in two side sections and a section just above the bed](../images/findings/airflow_streamlines.png)
+
+*Follow the white streamlines of the v0 duct: the air leaves the mouth as a fast jet, passes under the nozzle tip and splits around the cone, leaving a slow swirl behind it.*
 
 The stock and semicircular ducts were not designed for this cone setup and the v0 duct was searched for it, so the comparison favours it. Even so, v0 was a good direction and a solid first attempt. The rest of this page is about what held it back.
 
