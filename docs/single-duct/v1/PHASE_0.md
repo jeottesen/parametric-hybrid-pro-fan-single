@@ -6,7 +6,7 @@ Phase 0 prepared the ground for v1, the second generation of the print-cooling d
 
 The v1 work runs on its own branch, made from the current main line, and every result it produces is kept apart from the v0 results. The v0 duct, its builder, its search and its airflow simulation are frozen. v1 reads them as reference data and never changes them. A change v1 needs in the simulation is tried on a copy first.
 
-The disk had 65 GB free when the work started, and the stored results of v0 take up 7.5 GB. The working limit is to keep at least 20 GB free, so there is room for the research phases and the first prototypes.
+The disk had 65 GB free when the work started. A clean-up of the v0 results later the same day freed most of the 7.5 GB they took, leaving 71 GB free. The clean-up also removed most of v0's stored airflow simulations, which v1 meant to use as reference data; how v1 replaces them is part of the Phase 1 plan. The working limit is to keep at least 20 GB free, so there is room for the research phases and the first prototypes.
 
 The project's checks pass on the v1 branch. The simulations run on the processor only: the graphics card is not used until it is confirmed to be working again.
 
