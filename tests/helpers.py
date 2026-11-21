@@ -22,6 +22,33 @@ if (
     from geom import artroot
 
     os.environ["ARTIFACT_ROOT"] = os.path.join(artroot.default_root(ROOT), "tests")
+    _MAIN_ROOT = artroot.default_root(ROOT)
+else:
+    _MAIN_ROOT = None
+
+
+def seed_model_cache(main_root):
+    """copy the fetched printed parts (STEP files whose SHA-256 matches data/models.lock.json) from the main artifact root into the tests' own, so the tests need no network after `mise run models:fetch` (a part that is missing or does not match is not copied)"""
+    import hashlib
+    import json
+    import shutil
+
+    lock = json.load(open(os.path.join(ROOT, "data", "models.lock.json")))
+    src = os.path.join(main_root, "models", lock["commit"])
+    dst = os.path.join(os.environ["ARTIFACT_ROOT"], "models", lock["commit"])
+    for entry in lock["files"].values():
+        name = os.path.basename(entry["path"])
+        have_file = os.path.join(src, name)
+        target = os.path.join(dst, name)
+        if os.path.exists(target) or not os.path.exists(have_file):
+            continue
+        if hashlib.sha256(open(have_file, "rb").read()).hexdigest() == entry["sha256"]:
+            os.makedirs(dst, exist_ok=True)
+            shutil.copy(have_file, target)
+
+
+if _MAIN_ROOT:
+    seed_model_cache(_MAIN_ROOT)
 os.environ.setdefault(
     "FAN_MODEL", "1"
 )  # every stored result the tests read was made with fan model 1 (sim/designs.py); the default outside the tests is 2, whose runs carry _f2. Tests of model 2 set it themselves

@@ -26,7 +26,7 @@ run "spec / search space" $LBM tests/test_spec.py
 run "invariants (mesh)" $LBM tests/test_invariants.py
 run "direct mesher" $LBM tests/test_mesher.py
 run "score" $LBM tests/test_score.py
-run "artifacts" $LBM tests/test_artifacts.py
+run "artifact root" $LBM tests/test_artroot.py
 run "docs index" $LBM tests/test_docs.py
 run "fetched models" $LBM tests/test_models.py
 run "fan mount base" $HERO tests/test_mount_base.py
