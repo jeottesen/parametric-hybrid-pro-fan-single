@@ -17,6 +17,7 @@ Read "Versions" in CLAUDE.md first: tags, stages (-alpha/-beta), build metadata 
 - Write them with the `writing-docs` rules (plain, no design IDs, percentages as "5 %").
 - Every claim comes from the version's findings page (`docs/<family>/FINDINGS_<version>.md`); check each number and limit against it, and keep its caveats (simulation only, not printed; the setup the design was searched for favours it).
 - Say what the file is (complete printable part, print orientation, units, volume).
+- Pictures in the notes link to the release tag (`https://github.com/<owner>/<repo>/blob/<tag>/docs/images/...png?raw=true`), never to `main`, so the release page does not change when a figure is redrawn. The tag must point at a commit that holds the pictures: if they are added after the tag was set, move the tag to the merge commit that adds them (delete and re-push it) and re-publish the release (`gh release edit <tag> --tag <tag> --draft=false`; deleting a tag turns its release into a draft). Use registered doc figures (the `doc-figures` skill), e.g. the findings page's part views and airflow pictures.
 - Licence: one paragraph, CC BY-SA 4.0 adapted from the BigBox printed parts (Bigbox3DP / E3D, Thingiverse thing 1521722, CC BY-SA 3.0), linking README "Licence" and `data/NOTES.md`.
 - List the other tags of the release (sim, search, archive tags) with one line each.
 
