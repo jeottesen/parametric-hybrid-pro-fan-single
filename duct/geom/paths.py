@@ -5,8 +5,8 @@ Layout of a design directory:
   duct.stl duct_mesh.npz       the duct alone;  print.stl print_mesh.npz   the duct fused with the base (ONE part; the npz is what the CFD build loads)
   check.json mesh.json invariants.json fit.json overhang.json         stage results;   stage_<stage>.json   status / reason / metrics of every stage;   manifest_<scenario>.json   everything gathered
   *.log, summary_<scenario>.txt
-  sim/<scenario>_<fidelity>/   one directory per simulation run (scenario = flat | the cone tag, fidelity = t036 for PHYS_T 0.036): res.json res.npz res_res.npz (grid), res.metrics_v2.json, pictures, run.json (what each file is: keep | regenerable | scratch),
-                               fluid/ solver/ (scratch: the fluid-domain STLs and the OpenLB VTK dumps, deleted after post-processing), logs.  Classes and clean-up: duct/artifacts.py
+  sim/<scenario>_<fidelity>/   one directory per simulation run (scenario = flat | the cone tag, fidelity = t036 for PHYS_T 0.036): res.json res.npz res_res.npz (grid), res.metrics_v2.json, pictures, run.json (which design, scenario and fidelity the run is and how to repeat it: write_run_json),
+                               fluid/ solver/ (scratch: the fluid-domain STLs and the OpenLB VTK dumps, deleted after post-processing), logs.  There is no clean-up tool: delete only paths you created (issue #18)
   slice/<label>/               OrcaSlicer results for this design (orca/slice.py --design <name>): result.json orca.log process.json (keep), plate_1.gcode part.stl (regenerable)
 Frozen legacy designs (d0 to d4 ...) keep the old flat files <artifact root>/<name>_*; art() finds either.
 usage: python -I duct/geom/paths.py <name>   -> prints the design directory (creates it)"""
@@ -15,6 +15,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 
@@ -200,6 +201,36 @@ def run_base(name, scenario, phys_t=None, cone_tag=None, P=None):
     return old if (os.path.exists(old + ".json") or not new) else new
 
 
+def write_run_json(name, scenario):
+    """write run.json into the run directory of a finished run: design, scenario, fidelity, code hash, time and the command that repeats it; returns the run directory"""
+    r = run_dir(name, scenario, create=True)
+    did = os.path.basename(os.path.dirname(os.path.dirname(r)))
+    tag, fid = os.path.basename(r).rsplit("_", 1)
+    phys_t = int(fid[1:]) / 1000.0
+    record = {
+        "design_id": did,
+        "name": name,
+        "scenario": scenario,
+        "scenario_key": tag,
+        "fidelity": fid,
+        "phys_t": phys_t,
+        "code_hash": code_hash(),
+        "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "regenerate": "SCENARIO=%s PHYS_T=%s CONE_TAG=%s SLOT_MM=%s DX=%s duct/quick_v2.sh %s"
+        % (
+            scenario,
+            phys_t,
+            re.split(r"_(?:[sd][0-9]|c[a-z])", tag)[0],
+            (re.search(r"_s([0-9.]+)", tag) or [0, 0])[1],
+            (re.search(r"_d([0-9.]+)", tag) or [0, 0.5])[1],
+            name,
+        ),
+    }
+    with open(os.path.join(r, "run.json"), "w") as f:
+        json.dump(record, f, indent=1)
+    return r
+
+
 def code_hash():
     h = hashlib.sha1(usedforsecurity=False)
     for f in sorted(glob.glob(os.path.join(ROOT, "duct/geom/*.py"))) + [
@@ -254,6 +285,8 @@ if __name__ == "__main__":
         print(
             run_dir(sys.argv[1], sys.argv[3], create=True)
         )  # paths.py <name> run <scenario>  -> the run directory (created)
+    elif len(sys.argv) > 3 and sys.argv[1] == "run-json":  # paths.py run-json <name> <scenario>  -> writes run.json
+        print(write_run_json(sys.argv[2], sys.argv[3]))
     elif sys.argv[1] == "root":  # paths.py root  -> the artifact root (for the shell scripts)
         print(OUT)
     elif sys.argv[1] == "base":  # paths.py base  -> the base grid directory (created)

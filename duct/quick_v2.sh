@@ -167,7 +167,7 @@ grep -a "INVALID RESULT" $R/post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 $R/post3.log | cut -c1-300)"
 scripts/py -I duct/score_v2.py $n $SC | tee -a $S
 scripts/py -I duct/manifest.py $n $SC | tee -a $S
-# scratch (fluid-domain STLs, solver VTK dumps) is deleted once the metrics exist; KEEP_SCRATCH=1 keeps it. The grid (res_res.npz) stays: pictures are drawn from it.
-scripts/py -I duct/artifacts.py stamp $n $SC >/dev/null
-[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan $R/solver/stock_crop $R/solver/libolbcuda.so && scripts/py -I duct/artifacts.py stamp $n $SC >/dev/null
+# scratch (this run's fluid-domain STLs, solver VTK dumps, by explicit path) is deleted once the metrics exist; KEEP_SCRATCH=1 keeps it. The grid (res_res.npz) stays: pictures are drawn from it.
+scripts/py -I duct/geom/paths.py run-json $n $SC >/dev/null
+[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan $R/solver/stock_crop $R/solver/libolbcuda.so && scripts/py -I duct/geom/paths.py run-json $n $SC >/dev/null
 exit 0

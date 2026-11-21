@@ -461,7 +461,7 @@ def post(name: str, options: Options) -> Run:
     run.log("metrics: " + log.read_text(errors="replace").splitlines()[0][:300])
     for script in ("duct/score_v2.py", "duct/manifest.py"):
         run.log(launch([PY, "-I", script, name, o.scenario], cwd=ROOT, capture=True).stdout.strip())
-    launch([PY, "-I", "duct/artifacts.py", "stamp", name, o.scenario], cwd=ROOT, capture=True)
+    launch([PY, "-I", "duct/geom/paths.py", "run-json", name, o.scenario], cwd=ROOT, capture=True)
     if (r / "res.metrics_v2.json").exists() and not os.environ.get("KEEP_SCRATCH"):
         for scratch in (r / "fluid", solver / "tmp", solver / "stock_fan", solver / "libolbcuda.so"):
             shutil.rmtree(scratch, ignore_errors=True) if scratch.is_dir() else scratch.unlink(missing_ok=True)

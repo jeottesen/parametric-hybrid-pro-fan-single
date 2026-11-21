@@ -28,7 +28,7 @@ ap.add_argument("--out", default=os.path.join(HERE, "out"))
 ap.add_argument(
     "--design",
     default=None,
-    help="name of a design in duct/params: the slice goes to its design directory duct/out/d/<id>/slice/<label>/ (managed with the rest of the design, see duct/artifacts.py) instead of orca/out/<label>/",
+    help="name of a design in duct/params: the slice goes to its design directory duct/out/d/<id>/slice/<label>/ (next to the rest of the design) instead of orca/out/<label>/",
 )
 a = ap.parse_args()
 if a.design:
