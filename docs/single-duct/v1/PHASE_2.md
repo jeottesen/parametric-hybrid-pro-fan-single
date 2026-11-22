@@ -16,7 +16,7 @@ How strong: the central derivation is the researcher's own, reviewed, and run on
 
 The target researcher (Arctic fox) gives the aim as a line. It passes about 1.5 mm below the tip, within a range of 0.5 to 3 mm, and arrives at 20 to 45 degrees below horizontal, with 30 to 35 as the researcher's judgement. Hard validity stays geometric: a clear line, and no hit on the nozzle, block or sock.
 
-The evidence is weak. No controlled study of aim point, angle or mouth height turned up. The researcher read maker pages, forum threads and two measurements. A peer-reviewed study measured the bed cooling by the part fan: a drop of 8.7 degrees Celsius at a 60 degree bed and 18.5 at 110. That supports guarding the bed against low-reaching jets and says nothing about aim. One tester measured the V6 melt zone unchanged with part cooling on, and makers state the block rule as "aim away from the block", not as a mouth distance. No source tied heat creep to duct position.
+The evidence is weak. No controlled study of aim point, angle or mouth height turned up. The researcher read maker pages, forum threads and two measurements. A peer-reviewed study measured the bed cooling by the part fan: a drop of 8.7 degrees Celsius at a 60 degree bed and 18.5 at 110. That supports guarding the bed against low-reaching jets and says nothing about aim. One tester measured the V6 melt zone unchanged with part cooling on, and makers state the block rule as "aim away from the block", not as a mouth distance. No source tied heat creep to duct position. The track proposed replacing the 5 mm block distance with 3 mm plus a jet-envelope test; that is corrected: the distance stays, because mouths must not sit under the heater block or too close to it, and a PETG duct mounted for years has drooped near the block and no longer aims air at the part. How far is material-dependent and open.
 
 Many guides stayed search summaries, because scholarly sites refuse bots. A fan-reach paper was dropped as support for the 20 mm cap: it describes a distance along the print.
 
@@ -30,13 +30,13 @@ Validity cannot be checked against airflow runs: one rerun folds at 60 stations 
 
 The test engineer (Testudo, a tortoise) reviewed the design: hand-built input for the tests, rerun numbers as small committed fixtures, and no threshold without a source.
 
-## Search: v0 refined one duct, and reach was never its objective
+## Search: the surviving studies refined one duct, and the record cannot show more
 
-The search analyst (bloodhound) queried the stored studies. Of 55 trials, 22 were rejected before simulation, and all 17 random start-up draws failed. Half the allowed range put the mouth on the right, yet only 11 trials drew one and none of 33 built designs had it there. The best design lies close to the hand-made one it started from, and its gain of 0.004 in net score is far inside the noise.
+The search analyst (bloodhound) queried the stored studies. The stored record cannot show how much of the space the search explored: its runs were poorly recorded, and leftover pictures show mounts from very short to very long mouths. The studies that survive refined one duct. Of 55 trials, 22 were rejected before simulation, and all 17 random start-up draws failed. Half the allowed range put the mouth on the right, yet only 11 trials drew one and none of 33 built designs had it there. The best design lies close to the hand-made one it started from, and its gain of 0.004 in net score is far inside the noise.
 
 The fixed choices (azimuth, roof, flange, the aim and exponent caps) decided the answer before the search began. Front coverage moves against net score, but aim drives both, so the trade is largely one variable and a scoring choice. A repair toward fold-free designs never ran in a stored study; by its code it would pull a search toward its anchors.
 
-For v1 the track proposes a reach stage with space-filling draws and every failure logged, then an airflow stage that keeps the best valid duct per region of the horseshoe (quality-diversity search). Validity is computed on the widest region, bounded only by the printhead envelope; the 20 mm cap and the other assumptions are masks applied afterwards or scenarios crossed with designs, never variables the optimiser picks. Counts are exact; the repair claim is read from code; one study the code cites is missing; the proposals are untested.
+For v1 the track proposes a reach stage with space-filling draws and every failure logged, then an airflow stage that keeps the best valid duct per region of the horseshoe (quality-diversity search). Validity is computed on the widest region, bounded only by the printhead envelope; the other assumptions are masks applied afterwards or scenarios crossed with designs, never variables the optimiser picks. Counts are exact; the repair claim is read from code; one study the code cites is missing; the proposals are untested.
 
 ## Simulation: trust the order of designs, not the sizes
 
@@ -52,12 +52,13 @@ Trust it for where the jet goes, flow following mouth area, big gaps between des
 |---|---|---|---|
 | aim depth | 1.25 mm, 0.5 to 2 | widen to 0.5 to 3, soft; sample at a few depths | weak |
 | aim band | 15 to 45 degrees | 20 to 45 preferred, soft; hard validity geometric | weak |
-| 20 mm cap | a guess | drop; record where validity fails | reasoning only |
+| 20 mm cap | a guess | removed; record where validity fails | reasoning only |
 | 3 mm height | underside plus half a mouth | replace with that sum, underside at least about 1 mm | weak, a guess |
-| 5 mm block distance | set to fit v0 | hard 3 mm plus a test of the jet's envelope | weak |
+| 5 mm block distance | set to fit v0 | kept, for heat survival of the duct; material-dependent, how far open | real-world case, no measurement |
+| 45 degree overhang | a limit | an assumption; printability steers the search | untested |
 | mouth set | not constrained | per point: largest passing area and corner ratios | untested |
 
-The envelope's half-angle (6 to 10 degrees) is a guess for the fast-test track to measure. The 45 degree overhang limit is a fixed support rule, not a guess; the 0.8 mm minimum wall is open.
+The envelope's half-angle (6 to 10 degrees) is a guess for the fast-test track to measure. The 45 degree overhang is an assumption: printability should steer the search, not limit the shape. The 0.8 mm minimum wall is open.
 
 ## Where the tracks meet and conflict
 
@@ -90,5 +91,7 @@ Phase 3 proposes the design candidates and fixes how reach will be measured, bef
 **Budget.** About 24 hours of the 48: candidates and protocol about 10 hours, review and report about 8, and 4 to 6 GPU-hours of runs alongside, one at a time through the run gate, each well under an hour. Disk about 1.5 GB: the runs write about 0.8 GB.
 
 **What the Phase 3 report hands to Phase 4 for approval:** the sims for Phase 4 (about three candidate runs and two coverage runs, with time and disk), which candidate gets the coverage proof, the agreement threshold for validating the fast tests, the pass distance for the coverage runs, and the cut order. Candidates are ranked by expected reach, estimated in Phase 3 on paper from the certificates or by a small geometry-only count with each candidate's own checks, because no fast test exists before Phase 4.
+
+A search run without printability checks, to see how designs come out, is an option for Phase 3.
 
 **If time runs short,** cut in this order: the fan-curve runs; the third candidate.

@@ -6,7 +6,7 @@ Phase 1 states what v1, the second generation of the print-cooling duct, is for,
 
 The goal of v1 is reach. v1 is a generator that attempts a valid part at every point of its [search space](#the-search-space-is-the-region-around-the-nozzle) and reaches as much of that space as it can. Reach comes first. The best airflow is then searched for within what can be built.
 
-A part is valid when it is one solid, has no [fold](../../GLOSSARY.md) or self-intersection, can be printed, keeps its clearances and fits the printhead. A part that fails any of these is a failure of the generator, not a result.
+A part is valid when it is one solid, has no [fold](../../GLOSSARY.md) or self-intersection, keeps its clearances and fits the printhead. A part that fails any of these is a failure of the generator, not a result. Printability is not a validity test: the search favours printable designs, so it steers the search and does not limit the shape.
 
 The search space is set. v1 does not narrow it to what is easy to build, and it breaks down artificial limits, meaning any limit that comes from how v0 happened to be built rather than from the printer or the physics.
 
@@ -14,7 +14,7 @@ The search space is set. v1 does not narrow it to what is easy to build, and it 
 
 The space is the exit region of the v0 path study, and it is a set of mouth positions. A mouth centre is allowed where all of these hold:
 
-- it is within 20 mm of the aim point, which lies on the nozzle axis 1.25 mm below the tip;
+- it is near the aim point, which lies on the nozzle axis 1.25 mm below the tip (the 20 mm cap on the distance is removed, see below);
 - it is clear of the parts of the printhead, and at least 5 mm from the heater block;
 - it is at least 3 mm above the tip;
 - it has a clear line to the aim point, at 15 to 45 degrees below horizontal.
@@ -27,10 +27,12 @@ Several numbers in the space are assumptions, not limits, and Phase 1 records th
 
 - **The aim point's depth.** Anywhere from 0.5 to 2 mm below the tip is plausible; 1.25 mm is the middle.
 - **The aim band.** 15 to 45 degrees is not settled. A jet can bend along a curved surface (the [Coanda effect](../../GLOSSARY.md)), so the real jet angle may differ from the geometric one. v0 found no such effect in either solver, but only for v0's own shape, so the question stays open for v1's shapes.
-- **The 20 mm cap** on the distance from the aim point. It is a guess.
 - **The 3 mm minimum height** above the tip. It is the duct's underside clearance plus half a mouth height, and it is to be confirmed.
-- **The 5 mm distance from the heater block.** The true clearance is 3 mm. The 5 mm was chosen so that the v0 duct and the stock mouth fit inside the region, and it removes more points than the aim band does.
+- **The 5 mm distance from the heater block.** It stays, for a real reason: it keeps mouths from sitting directly under the heater block and from getting too close to it. A PETG semicircular duct, mounted for years, has drooped near the heat block and no longer aims air at the part. Distance from the block is a question of heat survival for the duct material, not only of airflow, so it depends on the material and how far is still open. The v0 clearance limit is 3 mm, and the 5 mm removes more points than the aim band does.
 - **The mouth's size and shape** along the horseshoe. They are not constrained yet.
+- **The 45 degree overhang.** A steeper overhang needs support, so printability favours designs that stay under it. The limit is an assumption, to be tested.
+
+The 20 mm cap on the distance from the aim point is removed. The region is bounded by the printhead, and where validity fails far from the aim point is recorded. The 17,600 points were counted with the cap, so they are a lower bound.
 
 Only the true constants are fixed: the printer, the parts that do not move, the clearances, the risk of heat creep (heat rising into the cold end of the hot end and jamming the filament), and the limits of the simulation.
 
@@ -77,7 +79,7 @@ A squarer mouth still passes more air. A steeper aim still raises the net score,
 
 Phase 2 is research only: no generator code and no simulations. Each track is one task issue with its own brief.
 
-- **A, geometry** (pangolin): which continuous definitions of the whole part build a valid part across the region, and how is validity proven without sampling? Also tests the 20 mm cap and the mouth set.
+- **A, geometry** (pangolin): which continuous definitions of the whole part build a valid part across the region, and how is validity proven without sampling? Also tests the mouth set and records how far validity reaches without the cap.
 - **B, target** (Arctic fox): where and at what angle should the air hit the print? Tests the aim point's depth, the aim band, the 3 mm height and the 5 mm block distance.
 - **C, search** (bloodhound): what did v0's search really optimise, and what must a search over an open space do differently? Says how to sample the open assumptions.
 - **D, fast tests** (raccoon): which cheap tests answer validity and aim questions in seconds, validated against the Phase 0 reruns, with Testudo (a tortoise, the test engineer) consulted?
