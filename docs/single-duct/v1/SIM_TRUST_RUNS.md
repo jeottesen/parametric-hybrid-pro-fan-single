@@ -1,6 +1,6 @@
 # Sim-trust runs (v1-draft-horses, issue #29, Phase 2 round 2)
 
-The v0 simulation was reviewed on #29 (findings 7072908111, corrected in 7075731553). This page lists the 25 runs that test the points the review could not settle from stored runs. Each run says what it changes, how to start it, where its result lands, how long it should take and which result would change how far the simulation is trusted. Sir Reynolds Navier-Stoats prepared the list; the supervisor starts every run through the workspace run gate, one GPU run at a time.
+The v0 simulation was reviewed on #29 (findings 7072908111, corrected in 7075731553). This page lists the 28 runs that test the points the review could not settle from stored runs. Each run says what it changes, how to start it, where its result lands, how long it should take and which result would change how far the simulation is trusted. Sir Reynolds Navier-Stoats prepared the list; the supervisor starts every run through the workspace run gate, one GPU run at a time.
 
 The words are in [GLOSSARY.md](../../GLOSSARY.md). The baselines are the 11 stored Phase 0 reruns (cone, 0.06 s, GPU, double, 0.5 mm, fan model 2, GrabCAD hot end), listed in `<artifact root>/v1-draft-horses/v0-reference/summary.json`.
 
@@ -56,6 +56,8 @@ Question: does the 20 × air viscosity change the ranking? Three designs, each a
 - **Trust goes up** if the order of the three nets (aim 10 < reference < n 10 today: 1.015, 1.230, 1.269) and of their top-disc and lower-flank band values (the band split of 7075731553, script `<artifact root>/v1-draft-horses/phase2-sim/band_split.py`) holds at 5 × air and at real air, and the exit profile's peak over mean falls toward about 1.2 (turbulent) at real air.
 - **Trust goes down** (screening at 3e-4 would then need the KBC case) if any pair swaps order or a gap changes by more than 5 points.
 - **Possible failure:** at real air with `LATTICE_U` 0.06 the jet's lattice Mach number is about 0.38, and KBC is not guaranteed stable there. If a KBC run stops on NaN, the fallback is ν 3e-5 (edit the id's line in `run.sh`, a one-word change), not a different collision model. The ν 7.5e-5 BGK runs sit at tau 0.509, which may also stop on NaN; that would itself show that BGK cannot go much below 20 × air at 0.5 mm.
+
+**R1 fallback (added 2026-11-23): `r1-ref-kbc30`, `r1-aim10-kbc30`, `r1-n10-kbc30`, KBC at ν 3e-5 (2 × air), about 8.5 min each.** All three KBC runs at real air (1.5e-5) went NaN abruptly, between steps 2,100 and 2,700. They were stable before that, with a peak lattice speed of 0.26 (the 5 × air BGK runs reach 0.24 and stay stable). Abrupt growth at tau 0.5018 points at the boundaries (Bouzidi walls, interpolated pressure faces), which KBC does not stabilise, rather than at the bulk collision or the Mach number. 3e-5 gives tau 0.5036. If these also go NaN, KBC is blocked at 0.5 mm without changing the boundary treatment (more than a parameter), and R1 reports the 5 × air BGK result as the viscosity answer.
 
 ### R2: float against double (3 runs, about 15 min)
 

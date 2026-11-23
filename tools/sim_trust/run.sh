@@ -28,6 +28,9 @@ RUNS='
 r1-ref-kbc     v2_fs_t35_fl05 trust_kbc_gpu 1.5e-5 double 0.06 1.65 82 0
 r1-aim10-kbc   m_aim_10       trust_kbc_gpu 1.5e-5 double 0.06 1.65 82 0
 r1-n10-kbc     m_n_10         trust_kbc_gpu 1.5e-5 double 0.06 1.65 82 0
+r1-ref-kbc30   v2_fs_t35_fl05 trust_kbc_gpu 3e-5   double 0.06 1.65 82 0
+r1-aim10-kbc30 m_aim_10       trust_kbc_gpu 3e-5   double 0.06 1.65 82 0
+r1-n10-kbc30   m_n_10         trust_kbc_gpu 3e-5   double 0.06 1.65 82 0
 r1-ref-nu75    v2_fs_t35_fl05 stock_fan_gpu 7.5e-5 double 0.06 1.65 82 0
 r1-aim10-nu75  m_aim_10       stock_fan_gpu 7.5e-5 double 0.06 1.65 82 0
 r1-n10-nu75    m_n_10         stock_fan_gpu 7.5e-5 double 0.06 1.65 82 0
