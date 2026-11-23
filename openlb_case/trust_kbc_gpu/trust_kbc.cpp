@@ -22,9 +22,22 @@ using namespace olb::names;
 #endif
 using MyCase = Case<NavierStokes, Lattice<FAN_LATTICE_T, descriptors::D3Q19<descriptors::FORCE>>>;
 
-/// sim-trust: KBC collision with Guo forcing (the slab force), built like OpenLB's ForcedBGKdynamics with collision::KBC in place of collision::BGK
+/// sim-trust: collision::KBC for D3Q19 lattices. OpenLB's dynamics::Tuple checks every collision against its concept with a D2Q9 PLACEHOLDER descriptor
+/// (dynamics/interface.h, CollisionElement), and collision::KBC static_asserts D3Q19, so collision::KBC itself cannot enter a Tuple in 1.9
+/// (build log v1-draft-horses-simtrust-build.log). This wrapper hands the concept check BGK for any other lattice and KBC for D3Q19, the only lattice this case runs.
+struct KBC3D {
+  using parameters = collision::KBC::parameters;
+  static std::string getName() { return "KBC3D"; }
+  template <typename DESCRIPTOR, typename MOMENTA, typename EQUILIBRIUM>
+  using type = std::conditional_t<DESCRIPTOR::d == 3 && DESCRIPTOR::q == 19,
+                                  typename collision::KBC::template type<DESCRIPTOR, MOMENTA, EQUILIBRIUM>,
+                                  typename collision::BGK::template type<DESCRIPTOR, MOMENTA, EQUILIBRIUM>>;
+};
+static_assert(MyCase::descriptor_t_of<NavierStokes>::d == 3 && MyCase::descriptor_t_of<NavierStokes>::q == 19, "the KBC copy runs D3Q19 only");
+
+/// sim-trust: KBC collision with Guo forcing (the slab force), built like OpenLB's ForcedBGKdynamics with KBC3D in place of collision::BGK
 template <typename T, typename DESCRIPTOR>
-using KBCForcedTuple = dynamics::Tuple<T, DESCRIPTOR, momenta::BulkTuple, equilibria::SecondOrder, collision::KBC, forcing::Guo<momenta::Forced>>;
+using KBCForcedTuple = dynamics::Tuple<T, DESCRIPTOR, momenta::BulkTuple, equilibria::SecondOrder, KBC3D, forcing::Guo<momenta::Forced>>;
 using KBCForcedDynamics = KBCForcedTuple<MyCase::value_t, MyCase::descriptor_t_of<NavierStokes>>;
 
 struct VoxelData {                                          // only the grid description is used (no voxel mask in this case)
