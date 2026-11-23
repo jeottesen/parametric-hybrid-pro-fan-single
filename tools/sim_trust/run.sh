@@ -41,6 +41,8 @@ r4-n10-fan70   m_n_10         stock_fan_gpu 3e-4   double 0.06 1.155 57.4 0
 r4-n10-fan130  m_n_10         stock_fan_gpu 3e-4   double 0.06 2.145 106.6 0
 r5-ref-sh125   v2_fs_t35_fl05 stock_fan_gpu 3e-4   double 0.06 1.65 82 0.125
 r5-ref-sh250   v2_fs_t35_fl05 stock_fan_gpu 3e-4   double 0.06 1.65 82 0.25
+r5b-ref-ey125  st_ref_ey125   stock_fan_gpu 3e-4   double 0.06 1.65 82 0
+r5b-ref-ey250  st_ref_ey250   stock_fan_gpu 3e-4   double 0.06 1.65 82 0
 r7-a15         st_px_a15      stock_fan_gpu 3e-4   double 0.06 1.65 82 0 OFFSET LOWTIP
 r7-a17p5       st_px_a17p5    stock_fan_gpu 3e-4   double 0.06 1.65 82 0 OFFSET LOWTIP
 r7-a20         st_px_a20      stock_fan_gpu 3e-4   double 0.06 1.65 82 0 OFFSET

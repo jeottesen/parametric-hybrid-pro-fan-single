@@ -1,6 +1,6 @@
 # Sim-trust runs (v1-draft-horses, issue #29, Phase 2 round 2)
 
-The v0 simulation was reviewed on #29 (findings 7072908111, corrected in 7075731553). This page lists the 20 runs that test the points the review could not settle from stored runs. Each run says what it changes, how to start it, where its result lands, how long it should take and which result would change how far the simulation is trusted. Sir Reynolds Navier-Stoats prepared the list; the supervisor starts every run through the workspace run gate, one GPU run at a time.
+The v0 simulation was reviewed on #29 (findings 7072908111, corrected in 7075731553). This page lists the 22 runs that test the points the review could not settle from stored runs. Each run says what it changes, how to start it, where its result lands, how long it should take and which result would change how far the simulation is trusted. Sir Reynolds Navier-Stoats prepared the list; the supervisor starts every run through the workspace run gate, one GPU run at a time.
 
 The words are in [GLOSSARY.md](../../GLOSSARY.md). The baselines are the 11 stored Phase 0 reruns (cone, 0.06 s, GPU, double, 0.5 mm, fan model 2, GrabCAD hot end), listed in `<artifact root>/v1-draft-horses/v0-reference/summary.json`.
 
@@ -107,6 +107,18 @@ Question: how much does a result move when the same geometry sits differently on
 - **Possible flag:** the duct-in-grid check (`DUCT_NOT_IN_GRID`) may report the shifted duct. The metrics are still written; read the flag as expected, not as a broken run.
 - **Use:** the spread of net, front coverage and the sectors across the stored run and these two is the noise floor. If net moves by under 2 %, the review's 5 % floor is conservative. If it moves by more than 5 %, single runs cannot separate designs closer than that, and every decision run needs a repeat.
 
+### R5b: only the mouth moved by a sub-cell step (2 runs, about 17 min; added 2026-11-23)
+
+R5 moved the whole scene against the grid: band cooling power moved by −13 % and +10 % (#29, 7090801727). In a design comparison the hot end, cone and blower stay where they are on the grid and only the duct changes, so R5 measures the noise of absolute numbers, not the noise between designs. R5b measures the latter: the reference with only its mouth moved along y, aim held, on the unchanged scene and grid.
+
+| id | spec | changes | expected time |
+|---|---|---|---|
+| `r5b-ref-ey125` | st_ref_ey125 | `exit.y` +0.125 mm (a quarter cell) | 8.5 min |
+| `r5b-ref-ey250` | st_ref_ey250 | `exit.y` +0.25 mm (half a cell) | 8.5 min |
+
+- No grid shift, so the standard post-processing reads these runs correctly.
+- **Use:** a real 0.125 to 0.25 mm move of the mouth should change the score by about 0.2 to 0.4 % (v0: about 1.5 % per mm of distance). Anything beyond about 1 % is grid noise between designs, and it is the floor below which the search cannot rank designs. If it is over 5 %, every search ranking at 0.5 mm needs repeats or a finer grid near the mouth.
+
 ### R7: aim point held, angle changed (4 runs, about 34 min)
 
 Question: at a fixed aim point, does a steeper jet cool the newest layer (the cone's top disc) better or worse? v0's aim series held the mouth and turned the aim, so the aim point moved; the review rejected that series as an answer (7075708425, must fix 1).
@@ -136,10 +148,11 @@ The new specs hold the aim point (PX) 1.25 mm under the tip and the distance fro
 | R3 lattice speed | 1 | about 14 |
 | R4 fan curve | 4 | about 34 |
 | R5 repeat spread | 2 | about 17 |
+| R5b mouth moved only | 2 | about 17 |
 | R7 aim point held | 4 | about 34 |
-| **all** | **20** | **about 175 to 185 (about 3 GPU hours), plus about 10 min of builds** |
+| **all** | **22** | **about 190 to 200 (about 3.3 GPU hours), plus about 10 min of builds** |
 
-Disk: about 20 × 50 MB = 1 GB under `<artifact root>/v1-draft-horses/sim-trust/`.
+Disk: about 22 × 50 MB = 1.1 GB under `<artifact root>/v1-draft-horses/sim-trust/`.
 
 Suggested order (cheap and informative first): the builds, then R2 (if float holds, nothing else changes, but it is the cheapest check), R5, R3, R7, R4, R1 nu75, R1 kbc last (the most likely to fail).
 
