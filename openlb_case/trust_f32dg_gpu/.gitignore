@@ -1,0 +1,6 @@
+# build outputs of the sim-trust case copy (the repo .gitignore lists only the real cases)
+*.o
+*.d
+build/
+libolbcuda.so
+trust_f32dg

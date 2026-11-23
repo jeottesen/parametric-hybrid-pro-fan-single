@@ -1,6 +1,6 @@
 # Sim-trust runs (v1-draft-horses, issue #29, Phase 2 round 2)
 
-The v0 simulation was reviewed on #29 (findings 7072908111, corrected in 7075731553). This page lists the 22 runs that test the points the review could not settle from stored runs. Each run says what it changes, how to start it, where its result lands, how long it should take and which result would change how far the simulation is trusted. Sir Reynolds Navier-Stoats prepared the list; the supervisor starts every run through the workspace run gate, one GPU run at a time.
+The v0 simulation was reviewed on #29 (findings 7072908111, corrected in 7075731553). This page lists the 25 runs that test the points the review could not settle from stored runs. Each run says what it changes, how to start it, where its result lands, how long it should take and which result would change how far the simulation is trusted. Sir Reynolds Navier-Stoats prepared the list; the supervisor starts every run through the workspace run gate, one GPU run at a time.
 
 The words are in [GLOSSARY.md](../../GLOSSARY.md). The baselines are the 11 stored Phase 0 reruns (cone, 0.06 s, GPU, double, 0.5 mm, fan model 2, GrabCAD hot end), listed in `<artifact root>/v1-draft-horses/v0-reference/summary.json`.
 
@@ -69,6 +69,19 @@ Question: is GPU float good enough to screen with, saving about 3 × in solver t
 
 - **Trust in float goes up** if net, cooling power, duct flow and fan flow agree within 1 % of double and the three keep their order. Float then becomes the screening setting, and double stays for confirmation.
 - **Float stays out** if any total differs by more than 2 %, or if a run fails the mass balance, as v0's one float run did (the no-walls fl05, cause never found).
+
+### R2b: float lattice, geometry read in double (3 runs, about 13 min; added 2026-11-23)
+
+R2 showed float is not usable as built: the reference lost 73,045 fluid cells and 40 % of its duct flow, because the STL reader runs in the lattice's precision. The aim 30 run, whose geometry came through intact, agreed with double within 1 % (#29, 7095471063). R2b keeps the float lattice and reads the STL in double, for both the cell classification and the Bouzidi wall distances (`openlb_case/trust_f32dg_gpu`, one change against `stock_fan.cpp`). Build: `OLB_LATTICE=float mise run gpu:build trust_f32dg_gpu`.
+
+| id | design | changes | expected time |
+|---|---|---|---|
+| `r2b-ref-f32dg` | v2_fs_t35_fl05 | `trust_f32dg_gpu`, float lattice, STL in double | about 4.5 min |
+| `r2b-n2p5-f32dg` | m_n_2p5 | same | about 4.5 min |
+| `r2b-aim30-f32dg` | mo_aim_30 (offset exterior) | same | about 4.5 min |
+
+- **First check:** the solver's fluid-cell count (material 1 in `solver/run.log`) must equal the double run's (reference 2,973,087; n 2.5 2,973,581). Otherwise the fix did not take.
+- **Float is accepted for screening** if, with that check passed, net, cooling power, duct and fan flow are within 1 % of double and the order of the three holds.
 
 ### R3: lower lattice speed (1 run, about 14 min)
 
@@ -145,14 +158,15 @@ The new specs hold the aim point (PX) 1.25 mm under the tip and the distance fro
 |---|---|---|
 | R1 viscosity and collision | 6 | 62 to 71 |
 | R2 float against double | 3 | about 14 |
+| R2b float, geometry in double | 3 | about 13 |
 | R3 lattice speed | 1 | about 14 |
 | R4 fan curve | 4 | about 34 |
 | R5 repeat spread | 2 | about 17 |
 | R5b mouth moved only | 2 | about 17 |
 | R7 aim point held | 4 | about 34 |
-| **all** | **22** | **about 190 to 200 (about 3.3 GPU hours), plus about 10 min of builds** |
+| **all** | **25** | **about 205 to 215 (about 3.5 GPU hours), plus about 15 min of builds** |
 
-Disk: about 22 × 50 MB = 1.1 GB under `<artifact root>/v1-draft-horses/sim-trust/`.
+Disk: about 25 × 50 MB = 1.25 GB under `<artifact root>/v1-draft-horses/sim-trust/`.
 
 Suggested order (cheap and informative first): the builds, then R2 (if float holds, nothing else changes, but it is the cheapest check), R5, R3, R7, R4, R1 nu75, R1 kbc last (the most likely to fail).
 

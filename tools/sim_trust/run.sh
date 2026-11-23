@@ -34,6 +34,9 @@ r1-n10-nu75    m_n_10         stock_fan_gpu 7.5e-5 double 0.06 1.65 82 0
 r2-ref-f32     v2_fs_t35_fl05 trust_f32_gpu 3e-4   float  0.06 1.65 82 0
 r2-n2p5-f32    m_n_2p5        trust_f32_gpu 3e-4   float  0.06 1.65 82 0
 r2-aim30-f32   mo_aim_30      trust_f32_gpu 3e-4   float  0.06 1.65 82 0 OFFSET
+r2b-ref-f32dg  v2_fs_t35_fl05 trust_f32dg_gpu 3e-4 float 0.06 1.65 82 0
+r2b-n2p5-f32dg m_n_2p5        trust_f32dg_gpu 3e-4 float 0.06 1.65 82 0
+r2b-aim30-f32dg mo_aim_30     trust_f32dg_gpu 3e-4 float 0.06 1.65 82 0 OFFSET
 r3-ref-lu03    v2_fs_t35_fl05 stock_fan_gpu 3e-4   double 0.03 1.65 82 0
 r4-ref-fan70   v2_fs_t35_fl05 stock_fan_gpu 3e-4   double 0.06 1.155 57.4 0
 r4-ref-fan130  v2_fs_t35_fl05 stock_fan_gpu 3e-4   double 0.06 2.145 106.6 0
