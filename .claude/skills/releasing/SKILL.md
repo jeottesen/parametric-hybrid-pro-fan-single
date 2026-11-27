@@ -5,7 +5,7 @@ description: Use when making, updating or reviewing a GitHub release of a design
 
 # Releasing a design version
 
-Read "Versions" in CLAUDE.md first: tags, stages (-alpha/-beta), build metadata (+<design_id>.b<BUILDER_REV>).
+Load the `versioning` skill first for the scheme: tags, stages, build metadata. Here only the mechanics of a release.
 
 ## The file
 - A release ships the **complete printable part** (the duct joined to its mounting base) in **print orientation** (base flat on the bed, the print frame of `duct/geom/printframe.py`). Never the duct alone: duct-only exports are for simulations.
