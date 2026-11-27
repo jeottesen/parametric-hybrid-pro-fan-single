@@ -17,6 +17,7 @@ Run `mise run doctor --fix` first (once per clone, after pulling changes to tool
 - **Do not mix results from different builds.** A design is identified by `design_id` (sha1 of its validated spec). Results carry it and `score_v2` refuses a mismatch (`STALE_RESULT`). Never copy metrics between designs.
 - **Deleting files:** delete only paths you created (a run's own scratch). No pattern deletes. The artifact root is cleared only with the owner's OK; there is no clean-up tool until v1 builds one (#18).
 - **Writing docs:** the `writing-docs` skill; doc pictures: the `doc-figures` skill (skills load on demand).
+- **Consulting:** before working outside your role, when stuck, or before handing a coding task to a stronger model, ask the member who owns the topic: the `consulting` skill.
 - **Write-ups:** every file in `designs/split_duct_v0/reports/` starts with front-matter (status, date, designs, data, supersedes). After adding or editing one: `python -I duct/docs_index.py write` (rebuilds `designs/INDEX.md`) and `verify`. Report outcomes as they are: a failed check, a skipped step and a known mistake are stated, not smoothed over.
 - State and plans go in the issues, reasons in comments and commit messages, not in a notes file (the old handoff document was retired because it went stale); keep the test count in `tests/README.md` current.
 
