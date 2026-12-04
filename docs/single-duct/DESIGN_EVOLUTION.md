@@ -9,15 +9,15 @@ The stock Hybrid mount puts four narrow stripes of fast air on the bed, with the
 
 *Look at the four separate stripes of fast air and how little of the bed they cover.*
 
-Putting the parts together was hard for Claude. In these early renders of the semicircular shroud the fan is mounted wrong in both, and in the first one the V6 hot end clips through the shroud. The rest of the printhead came already placed from the manufacturer's STEP file, so only the parts Claude added went wrong. Claude believed the assembly was right until renders were made to check it, which is why every later stage was checked with renders.
+Putting the parts together was hard for Claude. In these early renders of the semicircular shroud the fan is mounted wrong in both, and in the first one shown the V6 hot end clips through the shroud. The rest of the printhead came already placed from the manufacturer's STEP file, so only the parts Claude added went wrong. Claude believed the assembly was right until renders were made to check it, which is why every later stage was checked with renders.
 
-![The semicircular shroud on the carriage, first assembly](../../runs/alt_assembly_bb_dual_shroud.png)
+![The semicircular shroud on the carriage, with the hot end clipping through it](../../runs/alt_assembly2_bb_dual_shroud.png)
 
-*Look at the hot end passing through the shroud and the fan standing off the carriage.*
+*Look at the V6 hot end inside the shroud and the fan mounted in the wrong place.*
 
-![The semicircular shroud on the carriage, second assembly](../../runs/alt_assembly2_bb_dual_shroud.png)
+![The semicircular shroud on the carriage, another wrong fan placement](../../runs/alt_assembly_bb_dual_shroud.png)
 
-*Look at the fan, which is still not seated on the carriage.*
+*Look at the fan, mounted wrongly again.*
 
 ## 2 Nov 2026 · The duct split off the mount
 The mount was cut into a common base and a duct, so a new duct could be tried without redesigning the mount. The same cut was made on the stock mount and on the semicircular alternative.
