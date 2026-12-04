@@ -13,3 +13,15 @@ The second animation shows the airflow each stage produced under the nozzle and 
 ![The airflow over the iterations](../images/evolution/airflow.gif)
 
 *Look at how the single jet of the stock parts becomes a band aimed at the bed.*
+
+## Every iteration (quick pass)
+
+The same two animations again, with the near-duplicates put back, at under a second a frame. They show the small shape and airflow changes the search went through between the larger steps.
+
+![Every geometry picture, quick pass](../images/evolution/design_all.gif)
+
+*Look at the small changes in the mouth and the floor from one frame to the next.*
+
+![Every airflow picture, quick pass](../images/evolution/airflow_all.gif)
+
+*Look at how the bright band under the nozzle shifts as the duct changes.*
