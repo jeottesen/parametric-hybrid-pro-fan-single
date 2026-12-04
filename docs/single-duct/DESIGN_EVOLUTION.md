@@ -9,6 +9,16 @@ The stock Hybrid mount puts four narrow stripes of fast air on the bed, with the
 
 *Look at the four separate stripes of fast air and how little of the bed they cover.*
 
+Putting the parts together was hard for Claude. In these early renders of the semicircular shroud the fan is mounted wrong in both, and in the first one the V6 hot end clips through the shroud. The rest of the printhead came already placed from the manufacturer's STEP file, so only the parts Claude added went wrong. Claude believed the assembly was right until renders were made to check it, which is why every later stage was checked with renders.
+
+![The semicircular shroud on the carriage, first assembly](../../runs/alt_assembly_bb_dual_shroud.png)
+
+*Look at the hot end passing through the shroud and the fan standing off the carriage.*
+
+![The semicircular shroud on the carriage, second assembly](../../runs/alt_assembly2_bb_dual_shroud.png)
+
+*Look at the fan, which is still not seated on the carriage.*
+
 ## 2 Nov 2026 · The duct split off the mount
 The mount was cut into a common base and a duct, so a new duct could be tried without redesigning the mount. The same cut was made on the stock mount and on the semicircular alternative.
 
@@ -23,10 +33,35 @@ The first ducts of our own have one wedge-shaped branch and no fin inside. Five 
 
 *Look at the single branch that flares from the mount into a flat rectangular mouth.*
 
-## 7 to 8 Nov 2026 · Aim on the bed
-The jet was hitting the heater block and the bed was poorly cooled. Aiming the duct 20 degrees and thinning the mouth gave a lower, flatter jet over a cone-shaped test bed (the combined batch, left; the control is on the right).
+Air speed of each of the five ducts (bottom row) against the stock Pro bracket and the semicircular shroud:
 
-![An aimed duct against the control over a cone bed](../../designs/split_duct_v0/images/cmb_c20x_vs_control_cone.png)
+![Air speed of the five first ducts against the stock ducts](../images/evolution/flow_first_ducts.gif)
+
+*Look at the bottom row: one strong jet along the bed where the stock ducts scatter the air.*
+
+![Vertical air-speed sections of the stock ducts and the five first ducts](../../designs/single_exit_v1/results/images/airflow_sections_compare.png)
+
+*Look at the single yellow jet in the rows of the new ducts.*
+
+![Air speed at three heights above the bed](../../designs/single_exit_v1/results/images/layer_slices_compare.png)
+
+*Look at the narrow band that curves past the nozzle and widens with height.*
+
+![Streamlines of the stock ducts and the five first ducts](../../designs/single_exit_v1/results/images/airflow_streamlines_compare.png)
+
+*Look at the tight bundle of streamlines in the new ducts against the scattered flow of the stock ones.*
+
+## 7 Nov 2026 · Mouth longer, lower, narrower
+The same duct was run over a flat bed and over a cone, which stands in for a print that rises toward the nozzle.
+
+![The same duct over a flat bed and over a cone bed](../images/evolution/bed_shapes.gif)
+
+*Look at how the jet reaches the cone in the right half of each picture.*
+
+## 7 to 8 Nov 2026 · Aim on the bed
+The jet was hitting the heater block and the bed was poorly cooled. Aiming the duct and thinning the mouth lowered the jet. Each picture sets a changed duct (left) against the control (right), the unchanged reference design run in the same batch.
+
+![Aimed ducts against the control, flat and cone beds](../images/evolution/control_runs.gif)
 
 *Look at the jet in the top views: it stays lower and flatter in the aimed duct.*
 
@@ -43,6 +78,12 @@ A gentler floor blend (0.5) of the same trial gave the duct chosen as v0: a low,
 ![The final v0 duct on the mount base](../../designs/split_duct_v0/images/candidates_2026-11-11/v2_fs_t35_fl05_part_views.png)
 
 *Look at the thin mouth and the smooth floor compared with the first duct above.*
+
+Air speed of the three final candidates over a cone bed, the v0 duct last:
+
+![Airflow of the final candidates](../images/evolution/candidate_flow.gif)
+
+*Look at the bright jet along the bed, much the same in all three.*
 
 ## Flip through the designs
 

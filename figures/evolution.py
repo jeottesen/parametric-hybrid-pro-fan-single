@@ -1,8 +1,10 @@
-"""Pictures of docs/single-duct/DESIGN_EVOLUTION.md: two flip-through GIFs of how the v0 duct changed.
+"""Pictures of docs/single-duct/DESIGN_EVOLUTION.md: flip-through GIFs of how the v0 duct and its airflow changed.
 
 Every frame is one of the tracked `*_part_views.png` (or `*_assembly_views.png`) renders. The renders of one kind share
 size and layout, so the frames fill the same canvas without letterbox shifts and flipping through them shows only the
-duct changing. Each frame has a caption band: date, stage, one line of what changed and the file name."""
+duct changing. Each frame has a caption band: date, stage, one line of what changed and the file name.
+
+The airflow GIFs follow the same rule: only pictures of one size and layout go into one GIF."""
 
 from dataclasses import dataclass
 
@@ -21,6 +23,8 @@ PALETTE_COLORS = 256
 FIN_DROPPED = "Fin dropped, first search"
 BULGE = "The bulge"
 CANDIDATES_STAGE = "Final v0 candidates"
+MOUTH_STAGE = "Mouth longer, lower, narrower"
+AIM_STAGE = "Aim on the bed"
 
 SINGLE = "designs/single_exit_v1/results/images/"
 SPLIT = "designs/split_duct_v0/images/"
@@ -136,3 +140,124 @@ def assembly_views() -> core.Animation:
     end, blower and bed, nine ducts in date order, from the first wedge-shaped duct through the bulge to the final v0
     duct. Same canvas for every frame; the caption band has date, stage, what changed and the file name."""
     return _animation(_frames("assembly"))
+
+
+def _flow(index: int, mouth: str) -> Frame:
+    changed = f"Duct {index + 1} of 5 ({mouth} mouth) against the Pro bracket and the semicircular shroud"
+    return Frame(f"{SINGLE}flow_d{index}_vs_pro_bbdual.png", "2026-11-06", FIN_DROPPED, changed)
+
+
+# air speed of each first duct (bottom row) against the stock Pro bracket and the semicircular shroud
+FLOW_FRAMES = tuple(
+    _flow(i, m) for i, m in enumerate(("17 x 6.7 mm", "27 x 5.8 mm", "26 x 6.5 mm", "18 x 6.9 mm", "20 x 5.0 mm"))
+)
+
+_AIMED = "Aim 20 degrees with a thin mouth (left) against the control (right), "
+
+# each changed duct (left) next to the unchanged control duct run in the same batch (right), in date order
+CONTROL_FRAMES = (
+    Frame(
+        SPLIT + "aim_a10t_vs_control_flat.png",
+        "2026-11-07",
+        AIM_STAGE,
+        "Aim 10 degrees (left) against the control (right), flat bed",
+    ),
+    Frame(SPLIT + "cmb_c20x_vs_control_flat.png", "2026-11-07", AIM_STAGE, _AIMED + "flat bed"),
+    Frame(SPLIT + "cmb_c20x_vs_control_cone.png", "2026-11-07", AIM_STAGE, _AIMED + "cone bed"),
+    Frame(
+        SPLIT + "refold_c20x_vs_control_flat.png",
+        "2026-11-08",
+        AIM_STAGE,
+        "The same aimed duct, path refolded (left), against the control, flat bed",
+    ),
+    Frame(
+        SPLIT + "refold_c20x_vs_control_cone.png",
+        "2026-11-08",
+        AIM_STAGE,
+        "The same aimed duct, path refolded (left), against the control, cone bed",
+    ),
+)
+
+# the same duct over a flat bed and over a bed that rises toward the nozzle
+BED_FRAMES = (
+    Frame(
+        SPLIT + "d0_cone_vs_flat.png",
+        "2026-11-07",
+        MOUTH_STAGE,
+        "First duct over a flat bed (left) and a 45 degree cone bed (right)",
+    ),
+    Frame(
+        SPLIT + "d0_spire_vs_flat.png",
+        "2026-11-07",
+        MOUTH_STAGE,
+        "First duct over a flat bed (left) and a steep narrow spire (right)",
+    ),
+    Frame(
+        SPLIT + "geo_w138_flat_vs_cone.png",
+        "2026-11-07",
+        MOUTH_STAGE,
+        "A wide-mouth duct over a flat bed (left) and a cone bed (right)",
+    ),
+    Frame(
+        SPLIT + "geo_w55_flat_vs_cone.png",
+        "2026-11-07",
+        MOUTH_STAGE,
+        "A narrower-mouth duct over a flat bed (left) and a cone bed (right)",
+    ),
+    Frame(
+        SPLIT + "fs_t35_cone_vs_flat.png",
+        "2026-11-09",
+        BULGE,
+        "The bulge duct over a flat bed (left) and a cone bed (right)",
+    ),
+)
+
+CANDIDATE_FLOW_FRAMES = (
+    Frame(
+        CANDIDATES + "v2_h13_airflow.png",
+        "2026-11-11",
+        CANDIDATES_STAGE,
+        "Candidate with a taller mouth over a cone bed: two vertical planes and a bed plane",
+    ),
+    Frame(
+        CANDIDATES + "v2_h05_airflow.png",
+        "2026-11-11",
+        CANDIDATES_STAGE,
+        "Candidate with a wider mouth over a cone bed: two vertical planes and a bed plane",
+    ),
+    Frame(
+        CANDIDATES + "v2_fs_t35_fl05_airflow.png",
+        "2026-11-11",
+        CANDIDATES_STAGE,
+        "The v0 duct over a cone bed: two vertical planes and a bed plane",
+    ),
+)
+
+
+@core.figure("evolution.flow_first_ducts", "evolution/flow_first_ducts.gif")
+def flow_first_ducts() -> core.Animation:
+    """Animation, 0.8 s a frame and 3 s on the last, looping: air speed of the five first ducts, each in the bottom
+    row of a picture that also shows the stock Pro bracket and the semicircular shroud. Look at the bottom row."""
+    return _animation(FLOW_FRAMES)
+
+
+@core.figure("evolution.control_runs", "evolution/control_runs.gif")
+def control_runs() -> core.Animation:
+    """Animation, 0.8 s a frame and 3 s on the last, looping: the aimed ducts (left) against the control duct (right),
+    the unchanged reference run in the same batch, over a flat or a cone bed. Each picture has a vertical section, a
+    plan view and sector bars."""
+    return _animation(CONTROL_FRAMES)
+
+
+@core.figure("evolution.bed_shapes", "evolution/bed_shapes.gif")
+def bed_shapes() -> core.Animation:
+    """Animation, 0.8 s a frame and 3 s on the last, looping: the same duct over a flat bed (left) and over a cone or
+    spire bed (right), five ducts in date order. Each picture has a vertical section, a plan view and sector bars."""
+    return _animation(BED_FRAMES)
+
+
+@core.figure("evolution.candidate_flow", "evolution/candidate_flow.gif")
+def candidate_flow() -> core.Animation:
+    """Animation, 0.8 s a frame and 3 s on the last, looping: air speed of the three final candidates over a cone bed
+    (two vertical planes and a bed plane), the v0 duct last."""
+    return _animation(CANDIDATE_FLOW_FRAMES)
