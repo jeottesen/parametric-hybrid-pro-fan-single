@@ -5,7 +5,7 @@ A parametric print-cooling duct for the single E3D V6 nozzle on a BigBox Hybrid 
 - **Set up:** `mise run doctor --fix` (tools, Python environments, git hook, container images, solver binaries; needs mise and podman). `mise tasks` lists the rest; `mise run check` is the definition of done.
 - **Read first:** `docs/GLOSSARY.md` (the words, with pictures), `docs/single-duct/BUILDER_WALKTHROUGH.md` (how a parameter file becomes a solid), the GitHub issues (state and plans), `designs/INDEX.md` (every write-up with status), `CLAUDE.md` (rules and map; useful for people too).
 - **Code:** `duct/` (builder, scoring, search; see `duct/LEGACY.md`), `sim/` (metrics), `openlb_case/` (solver cases), `orca/` (slicer check), `tools/` (container images), `tests/`.
-- **Outputs are not committed:** per-design results, solver grids and fields are working files; the layout and clean-up rules are in `duct/geom/paths.py` and `duct/artifacts.py`.
+- **Outputs are not committed:** per-design results, solver grids and fields are working files; the layout is in `duct/geom/paths.py`; there is no clean-up tool yet (issue #18).
 
 ## Third-party material
 - The printed parts of the printhead (fan mount, X carriage, bearing clamps, IR bracket) come from <https://github.com/jeottesen/e3d-big-box-manual-rebuild> (adapted from Bigbox3DP / E3D, Thingiverse thing 1521722, CC BY-SA 3.0): they are fetched on demand and checked against `data/models.lock.json`, not stored here (`data/NOTES.md`).
@@ -17,6 +17,7 @@ A parametric print-cooling duct for the single E3D V6 nozzle on a BigBox Hybrid 
 ## Licence
 - **Code, tests, documentation and everything not named below: MIT** (`LICENSE`).
 - **The fan mount** (`duct/mount_cq.py`, `docs/MOUNT.md` and the files generated from them): **Creative Commons Attribution-ShareAlike 4.0** (`LICENSES/CC-BY-SA-4.0.txt`, SPDX `CC-BY-SA-4.0`). It is drawn to fit the E3D BigBox Hybrid printhead, whose printed parts are CC BY-SA 3.0 (Bigbox3DP / E3D, Thingiverse thing 1521722); a CC BY-SA 3.0 work may be adapted under a later version of the same licence.
+- **Released print parts** (the STEP files attached to design releases: the duct joined to a mounting base cut from the fetched E3D fan mount): **CC BY-SA 4.0**, adapted from the BigBox printed parts by Bigbox3DP / E3D (Thingiverse thing 1521722, CC BY-SA 3.0); sources in `data/NOTES.md`. They are generated for a release, not committed.
 - **Third-party material is not covered by either licence** and is credited in `data/NOTES.md`: the printed parts fetched from the manual rebuild repository (CC BY-SA 3.0), the semicircular alternative duct (CC BY, SpoonUnit) and the manufacturers' models. Their files are not part of this repository's licence grant.
 
 ## Before this repo gets a remote

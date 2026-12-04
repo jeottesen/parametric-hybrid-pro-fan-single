@@ -5,6 +5,7 @@
 # Every artifact of the design is in duct/out/d/<design id>/ (duct/geom/paths.py): changing the spec makes a new directory. Params in duct/params/<name>.json (builder base_v2; the frozen pro_like designs use duct/quick_stock.sh). Heavy steps run under bin/guard.
 set -u
 cd "$(dirname "$0")/.." || exit 1
+MOUNT_BASE=$(scripts/py -I sim/mount_base.py ensure) || exit 1 # the fan mount's base: fetched, cut and cached once (sim/mount_base.py)
 n=$1
 C=${2:-0,1}
 T=${3:-2}
@@ -72,7 +73,7 @@ if [ -z "$REUSE" ]; then
   else step mesh env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/mesh_build.py $n; fi
   step bool env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/build_stock_like.py $n --dir $D
   log "build: $(grep -a 'duct:\|base+duct' $D/bool.log | tr '\n' ' ')"
-  step fit env FIT_JSON=$D/fit.json DESIGN=stock_owner7_s0 BASE=data/alt/split/base_stock.stl env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/check_duct.py $D/duct.stl
+  step fit env FIT_JSON=$D/fit.json DESIGN=stock_owner7_s0 BASE=$MOUNT_BASE env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/check_duct.py $D/duct.stl
   log "fit: $(grep -a 'overlap' $D/fit.log | awk '$NF=="mm3" && $(NF-1)>0.5 {print $1, $(NF-1)}' | tr '\n' ';') | $(grep -a clearance $D/fit.log)"
   fitstop $D/fit.json "" || exit 1
   step overhang env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/overhang_check.py $n --print $D/print.stl --air $D/parts/air.stl --json $D/overhang.json
@@ -117,7 +118,7 @@ if [ -n "${CROP:-}" ]; then # CROP=x0,x1,y0,y1,z0,z1 (nozzle frame mm) + CROP_TA
   BASE=$R/base_crop
 fi                          # the run directory duct/out/d/<id>/sim/<scenario>_<fidelity>/ (absolute path): grid, metrics, logs; fluid/ and solver/ in it are scratch
 if [ "$SLOT" != "0" ]; then # fit and clearance at this mount height (the geometry stages above checked slot 0)
-  step fitslot env FIT_JSON=$R/fit.json STAGE_DIR=$R DESIGN=$DES BASE=data/alt/split/base_stock.stl env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/check_duct.py $D/duct.stl
+  step fitslot env FIT_JSON=$R/fit.json STAGE_DIR=$R DESIGN=$DES BASE=$MOUNT_BASE env PY_MEM=2500m PY_TIME=300 PY_CPUS=$C PY_THREADS=$T scripts/py -I duct/check_duct.py $D/duct.stl
   log "fit at slot $SLOT mm: $(grep -a clearance $R/fitslot.log)"
   fitstop $R/fit.json "at slot $SLOT mm: " || exit 1
 fi
@@ -166,7 +167,7 @@ grep -a "INVALID RESULT" $R/post3.log | while read -r l; do log "$l"; done
 log "metrics: $(head -n1 $R/post3.log | cut -c1-300)"
 scripts/py -I duct/score_v2.py $n $SC | tee -a $S
 scripts/py -I duct/manifest.py $n $SC | tee -a $S
-# scratch (fluid-domain STLs, solver VTK dumps) is deleted once the metrics exist; KEEP_SCRATCH=1 keeps it. The grid (res_res.npz) stays: pictures are drawn from it.
-scripts/py -I duct/artifacts.py stamp $n $SC >/dev/null
-[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan $R/solver/stock_crop $R/solver/libolbcuda.so && scripts/py -I duct/artifacts.py stamp $n $SC >/dev/null
+# scratch (this run's fluid-domain STLs, solver VTK dumps, by explicit path) is deleted once the metrics exist; KEEP_SCRATCH=1 keeps it. The grid (res_res.npz) stays: pictures are drawn from it.
+scripts/py -I duct/geom/paths.py run-json $n $SC >/dev/null
+[ -f $R/res.metrics_v2.json ] && [ -z "${KEEP_SCRATCH:-}" ] && rm -rf $R/fluid $R/solver/tmp $R/solver/stock_fan $R/solver/stock_crop $R/solver/libolbcuda.so && scripts/py -I duct/geom/paths.py run-json $n $SC >/dev/null
 exit 0

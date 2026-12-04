@@ -8,12 +8,20 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+import base_v2_cq as builder
+import mount_base
 import mouth_study
 import numpy as np
+import trimesh
 from geom import paths as design_paths
+from geom import printframe as print_frame
+from matplotlib.axes import Axes
+from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Polygon, Rectangle
+from mpl_toolkits.mplot3d import Axes3D
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from scipy.spatial import ConvexHull
 
 from figures import core, style
@@ -178,6 +186,152 @@ def bed_level() -> Figure:
         3.3,
     )
     fig.suptitle("Speed just above the bed, seen from above")
+    return fig
+
+
+# ---------------------------------------------------------------- the v0 part, from several sides
+
+BASE_COLOUR = "#c9b48a"  # the mounting base: tan, as in the earlier part renders
+DUCT_COLOUR = style.OUTER  # the duct: orange
+LIGHT_DIRECTION = np.array([0.3, -0.5, 0.8]) / np.linalg.norm([0.3, -0.5, 0.8])
+MIN_SHADE = 0.3  # the darkest a face may be, so that faces turned away from the light stay visible
+# (title, elevation, azimuth in degrees) of matplotlib's camera; the print frame is x = across, y = along, z = height
+PART_VIEWS = (
+    ("from the duct end", 15, 90),
+    ("from the mount end", 15, -90),
+    ("from the side", 10, 0),
+    ("from above", 90, -90),
+    ("from below", -90, -90),
+    ("three-quarter view", 25, 55),
+)
+
+
+def _print_frame_mesh(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
+    """`mesh` (assembly frame) moved into the print frame: the mounting base lies on the bed"""
+    matrix, offset = print_frame.assembly_to_print(*builder.fan_pose())
+    return trimesh.Trimesh(mesh.vertices @ matrix.T + offset, mesh.faces, process=False)
+
+
+def _add_mesh(ax: Axes3D, mesh: trimesh.Trimesh, colour: str) -> None:
+    """Draw `mesh` as flat-shaded faces lit from one side"""
+    shade = np.clip(0.5 + 0.5 * (mesh.face_normals @ LIGHT_DIRECTION), MIN_SHADE, 1.0)
+    rgb = np.array(to_rgb(colour))
+    ax.add_collection3d(
+        Poly3DCollection(
+            mesh.vertices[mesh.faces], facecolors=rgb * shade[:, None], edgecolors="none", antialiased=False
+        )
+    )
+
+
+@core.figure("findings.part_views", "findings/part_views.png")
+def part_views() -> Figure:
+    """The complete v0 part as printed (the duct joined to its mounting base), standing in the print frame with the base
+    on the bed, in six views of two rows: from the duct end, from the mount end, from the side, from above, from below and
+    one three-quarter view. The duct is orange and the base tan; there are no axes. Look at how the duct sits at the end
+    of the base and how it reaches down and forward from it."""
+    spec = core.use_design(V0_DESIGN)
+    folder = Path(design_paths.design_dir(V0_DESIGN, create=False, P=spec))
+    duct = _print_frame_mesh(trimesh.load(core.use_file(folder / "duct.stl")))
+    base = _print_frame_mesh(trimesh.load(core.use_file(mount_base.ensure())))
+    bounds = trimesh.util.concatenate([duct, base]).bounds
+    fig = style.new_figure(7.2)
+    for index, (title, elevation, azimuth) in enumerate(PART_VIEWS):
+        ax = fig.add_subplot(2, 3, index + 1, projection="3d")
+        _add_mesh(ax, base, BASE_COLOUR)
+        _add_mesh(ax, duct, DUCT_COLOUR)
+        ax.set_xlim(bounds[0][0], bounds[1][0])
+        ax.set_ylim(bounds[0][1], bounds[1][1])
+        ax.set_zlim(bounds[0][2], bounds[1][2])
+        ax.set_box_aspect(bounds[1] - bounds[0], zoom=1.0)
+        ax.view_init(elevation, azimuth)
+        ax.set_axis_off()
+        ax.set_title(title, fontsize=style.FONT_LABEL)
+    fig.legend(
+        handles=[
+            Rectangle((0, 0), 1, 1, color=DUCT_COLOUR, label="duct"),
+            Rectangle((0, 0), 1, 1, color=BASE_COLOUR, label="mounting base"),
+        ],
+        loc="lower center",
+        ncol=2,
+        fontsize=style.FONT_LABEL,
+        frameon=False,
+    )
+    fig.subplots_adjust(left=0, right=1, top=0.94, bottom=0.07, wspace=0, hspace=0.08)
+    return fig
+
+
+# ---------------------------------------------------------------- the v0 duct's airflow with streamlines
+
+PLANE_HALF_Y_MM = (-26.0, 22.0)  # side sections: y from the nozzle axis
+PLANE_Z_MM = (-4.0, 26.0)  # side sections: z above the usual bed plane
+TOP_X_MM = (-26.0, 20.0)  # the grid ends at 20 mm
+TOP_Y_MM = (-26.0, 24.0)
+STREAM_COLOUR = "white"
+
+
+def _velocity(folder: Path) -> tuple[Run, FloatArray]:
+    """The stored run in `folder` and its velocity field in m/s with shape (nx, ny, nz, 3), NaN inside solids"""
+    run = _load_run("the v0 duct", folder)
+    fields = np.load(core.use_file(folder / "res_res.npz"))
+    velocity = np.stack([fields["ux"], fields["uy"], fields["uz"]], axis=-1) * SPEED_SCALE
+    velocity[fields["solid"]] = np.nan
+    return run, velocity
+
+
+def _flow_panel(ax: Axes, run: Run, slab: FloatArray, along: tuple[int, int], extent: tuple[float, ...]) -> object:
+    """Speed colours and white streamlines of a plane `slab` (shape (n0, n1, 2): the two in-plane velocity components)"""
+    speed = np.linalg.norm(slab, axis=-1)
+    origin = (*run.nozzle, run.bed_flat)  # x, y of the nozzle axis, z of the bed plane
+    a0 = run.axis(along[0]) - origin[along[0]]
+    a1 = run.axis(along[1]) - origin[along[1]]
+    image = ax.imshow(
+        speed.T, origin="lower", extent=extent, cmap=matplotlib_cmap(), vmin=0, vmax=V_MAX_MS, aspect="equal"
+    )
+    flow = np.nan_to_num(slab)
+    ax.streamplot(
+        a0, a1, flow[..., 0].T, flow[..., 1].T, color=STREAM_COLOUR, linewidth=0.6, density=2.0, arrowsize=0.7
+    )
+    return image
+
+
+@core.figure("findings.airflow_streamlines", "findings/airflow_streamlines.png")
+def airflow_streamlines() -> Figure:
+    """The air of the v0 duct in the cone scenario, in three sections with streamlines: a side section through the
+    nozzle, a side section through the mouth centre and a horizontal section just above the bed (from above), each
+    coloured by speed (viridis, 0 to 8 m/s, solids grey) with white streamlines. Needs the stored run of the v0 duct
+    in the artifact root (`d/<design id>/sim/cone12_f2_gpu_t060/`: res.json, res_res.npz; made by `mise run sim`).
+    Look at how the streamlines leave the mouth, cross under the nozzle and spread around the cone."""
+    spec = core.use_design(V0_DESIGN)
+    folder = Path(design_paths.design_dir(V0_DESIGN, create=False, P=spec)) / "sim" / RUN_NAME
+    run, velocity = _velocity(folder)
+    mouth_x = float(spec["exit"]["x_center"])
+    fig = style.new_figure(4.2)
+    fig.set_layout_engine("constrained")
+    axes = fig.subplots(1, 3, gridspec_kw={"width_ratios": [1.25, 1.25, 1]})
+    z_index = run.index(run.bed_flat + BAND_HEIGHT_MM, 2)
+    y = run.axis(1) - run.nozzle[1]
+    z = run.axis(2) - run.bed_flat
+    x = run.axis(0) - run.nozzle[0]
+    side_extent = (y[0], y[-1], z[0], z[-1])
+    for ax, x_plane, title in zip(
+        axes[:2], (0.0, mouth_x), ("Side, through the nozzle", "Side, through the mouth"), strict=True
+    ):
+        i = run.index(run.nozzle[0] + x_plane, 0)
+        _flow_panel(ax, run, velocity[i, :, :, 1:3], (1, 2), side_extent)
+        ax.set_xlim(*PLANE_HALF_Y_MM)
+        ax.set_ylim(*PLANE_Z_MM)
+        ax.set_title(title)
+        ax.set_xlabel("y (mm)")
+    top = _flow_panel(axes[2], run, velocity[:, :, z_index, 0:2], (0, 1), (x[0], x[-1], y[0], y[-1]))
+    axes[2].set_xlim(*TOP_X_MM)
+    axes[2].set_ylim(*TOP_Y_MM)
+    axes[2].set_title("From above, just over the bed")
+    axes[2].set_xlabel("x (mm)")
+    axes[0].set_ylabel("z (mm)")
+    axes[2].set_ylabel("y (mm)")
+    for ax in axes:
+        ax.plot([0], [0] if ax is axes[2] else [BAND_HEIGHT_MM], "w+", markersize=10)
+    fig.colorbar(top, ax=list(axes), label="speed (m/s), solids grey", location="bottom", shrink=0.5, aspect=40)
     return fig
 
 

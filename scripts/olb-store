@@ -25,7 +25,7 @@ olb_restore() {
   for f in "$@"; do [ -e "$store/$f" ] || return 1; done
   for f in "$@"; do cp -p "$store/$f" "$dir/$f"; done
   cp -p "$store/.precision" "$dir/.precision"
-  touch "$store" # last use: duct/artifacts.py prune-bin removes entries nobody has used for a while
+  touch "$store" # last use time, for a future clean-up tool (issue #18)
 }
 
 # olb_save <case dir> <key> <file>...: put freshly built files (and the precision stamp) in the store

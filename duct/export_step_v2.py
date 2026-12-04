@@ -1,5 +1,6 @@
 """STEP export of a base_v2 design as true B-rep, assembly frame mm (the coordinates of the STEP files in data/hybrid_v2): the duct alone, and the printed part = the stock mount's base (mount cut at fan-local y = BASE_CUT_Y) fused with the duct.
-usage (herome venv, CadQuery): python -I duct/export_step_v2.py <name> <outdir>   -> <outdir>/<name>_duct_only.step, <outdir>/<name>_print_part.step
+usage (herome venv, CadQuery): python -I duct/export_step_v2.py <name> <outdir> [--print-frame]   -> <outdir>/<name>_duct_only.step, <outdir>/<name>_print_part.step
+--print-frame moves both solids rigidly into the print frame of the mount piece (geom/printframe.py: across, along, height from its back-left corner on the bed) after the checks, so the files sit on the bed as printed.
 Checks before writing: solids valid, one solid, and the B-rep volumes against the meshes the simulations used (duct.stl, print.stl of the design directory) within 1.5 %: the mesh pipeline and the B-rep builder are two implementations of the same part."""
 
 import os
@@ -12,14 +13,15 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 import base_v2_cq
 import cadquery as cq
-import numpy as np
+import mount_base
 import trimesh
 from geom import paths as PA
+from geom import printframe as PF
 from geom import spec as SPEC
 
-from designs import BASE_CUT_Y, DESIGNS, fan_frame
-
-name, out = sys.argv[1], sys.argv[2]
+args = [a for a in sys.argv[1:] if a != "--print-frame"]
+print_frame = len(args) != len(sys.argv) - 1
+name, out = args
 os.makedirs(out, exist_ok=True)
 P = base_v2_cq.resolve_placement(SPEC.load_spec("duct/params/%s.json" % name))
 parts = base_v2_cq.build(P)
@@ -40,19 +42,7 @@ def report(label, wp, mesh_file):
 
 
 ok = report("duct", duct, D + "/duct.stl")
-R, t = fan_frame(DESIGNS["stock_owner7_s0"])
-R = np.asarray(R, float)
-t = np.asarray(t, float)
-mount = cq.importers.importStep(
-    "data/hybrid_v2/08_Hybrid_v1_1_0_Fan_Mount_v1.step"
-)  # the stock mount in the assembly frame
-plane = cq.Plane(
-    origin=tuple(t), xDir=tuple(R[:, 0]), normal=tuple(R[:, 2])
-)  # the fan frame: local x, z axes; y = z cross x
-half = (
-    cq.Workplane(plane).transformed(offset=(-80, BASE_CUT_Y, -60)).box(160, 120, 140, centered=False)
-)  # everything with fan-local y > BASE_CUT_Y
-base = mount.intersect(half)
+base = mount_base.base_solid()  # the fetched stock mount cut at BASE_CUT_Y (sim/mount_base.py)
 bv = base.val().Volume()
 print(
     "base       valid %s solids %d B-rep %.0f mm3 (mesh base 5894)"
@@ -61,6 +51,14 @@ print(
 part = base.union(duct)
 ok2 = report("print part", part, D + "/print.stl")
 if ok and ok2:
+    if print_frame:
+        # rigid (det +1), so volumes and validity are those just checked
+        matrix, offset = PF.assembly_to_print(*base_v2_cq.fan_pose())
+        # a Plane whose axes are the matrix columns carries x -> matrix @ x + offset; OCC's gp_Trsf refuses a raw 3x4 matrix as "non-orthogonal" at float precision
+        print_plane = cq.Plane(origin=tuple(offset), xDir=tuple(matrix[:, 0]), normal=tuple(matrix[:, 2]))
+        to_print = cq.Matrix(cq.Location(print_plane).wrapped.Transformation())
+        duct = duct.newObject([duct.val().transformShape(to_print)])
+        part = part.newObject([part.val().transformShape(to_print)])
     cq.exporters.export(duct, os.path.join(out, "%s_duct_only.step" % name))
     cq.exporters.export(part, os.path.join(out, "%s_print_part.step" % name))
     print("wrote", out)

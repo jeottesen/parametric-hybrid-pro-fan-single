@@ -8,6 +8,7 @@ Two workers on the 4 cores (cores 0,1 and 2,3): <total_trials> counts ALL trials
 Chunked (background tasks die after 2 h): each call continues the same study (duct/out/search_v2.db); the sampler seed changes per chunk so a restart does not replay the same random start-up trials. A trial's spec is kept in duct/out/search/<study>/<name>.json
 (a copy is in duct/params/ only while the pipeline runs); a design is identified by spec.design_id. Nothing here runs by itself; the first call is the owner's decision."""
 
+import glob
 import json
 import os
 import shutil
@@ -45,9 +46,7 @@ def log(msg):
 
 
 def clean(name):
-    """after scoring a trial: delete what can be recreated and keep the verdicts (JSON, logs, metrics: the `keep` class of duct/artifacts.py). A design directory is keyed by geometry, so a trial that equals an existing design (a warm start, a repeat) shares it with that design: then only the scratch is pruned, never its grids or meshes."""
-    import artifacts as AR
-
+    """after scoring a trial: delete the trial's own scratch (the fluid/ folder and the solver scratch of its run directories, by explicit path; fan_state.txt stays) and its spec file; the verdicts (JSON, logs, metrics) stay. A design directory is keyed by geometry, so a trial that equals an existing design (a warm start, a repeat) shares it with that design; only the scratch folders below are removed, never its grids or meshes."""
     for d in (
         "openlb_case/stock_fan/duct_%s",
         "openlb_case/stock_fan/duct_%s_cone12",
@@ -56,11 +55,11 @@ def clean(name):
     ):
         shutil.rmtree(d % name, ignore_errors=True)  # old flat layout (no longer written)
     if os.path.exists("duct/params/%s.json" % name):
-        D = PA.design_dir(name, create=False)
-        owner = None
-        with contextlib.suppress(Exception):
-            owner = json.load(open(D + "/spec.json")).get("name")
-        AR.prune(name, scratch_only=(owner != name))
+        for run in glob.glob(os.path.join(PA.design_dir(name, create=False), "sim", "*")):  # runs of this design only
+            for scratch in ("fluid", "solver/tmp", "solver/stock_fan", "solver/stock_crop"):
+                shutil.rmtree(os.path.join(run, scratch), ignore_errors=True)
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(os.path.join(run, "solver", "libolbcuda.so"))
         os.remove("duct/params/%s.json" % name)
 
 

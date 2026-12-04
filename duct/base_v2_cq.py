@@ -459,7 +459,10 @@ def _bed_s():
     if "bed_s" not in _cache:
         import trimesh
 
-        m = trimesh.load(os.path.join(ROOT, "data/alt/split/base_stock.stl"))
+        sys.path.insert(0, os.path.join(ROOT, "sim"))
+        import mount_base
+
+        m = trimesh.load(mount_base.ensure())
         _cache["bed_s"] = float((np.asarray(m.vertices) @ UP).min())
     return _cache["bed_s"]
 

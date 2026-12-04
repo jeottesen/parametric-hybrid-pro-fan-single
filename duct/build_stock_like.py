@@ -10,6 +10,7 @@ ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 os.chdir(ROOT)
 import manifold3d as m3
+import mount_base
 import numpy as np
 import trimesh
 from pymeshfix import MeshFix
@@ -123,7 +124,7 @@ duct = drop_slivers(outer - air, "duct")
 v_air_in = (outer ^ air).volume()
 td = save(duct, OUT("duct.stl", ".stl"))
 print("duct: watertight %s volume %.0f mm3 triangles %d" % (td.is_watertight, abs(td.volume), len(td.faces)))
-base = man("data/alt/split/base_stock.stl")
+base = man(str(mount_base.ensure()))
 fused = drop_slivers(base + duct, "base+duct")
 v_ov = (base ^ duct).volume()
 VIOL.extend(INV.balance(outer.volume(), v_air_in, duct.volume(), base.volume(), v_ov, fused.volume()))
