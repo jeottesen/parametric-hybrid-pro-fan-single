@@ -28,10 +28,19 @@ from figures import style
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "docs" / "images"
+IMAGE_SUFFIXES = (".png", ".gif")  # pictures a doc may link; a GIF carries its tags as JSON in the comment extension
 REQUIRED_TAGS = ("figure", "source", "commit", "date", "description", "inputs", "frozen")
 COMMIT_ENV = "FIGURE_COMMIT"  # set by the mise task: the python container has no git
 MARKDOWN_ENV = "FIGURE_TRACKED_MD"  # newline-separated tracked .md paths, set by the mise task for the same reason
 LINK = re.compile(r"\]\(\s*<?([^)\s>]+)|(?:src|href)=[\"']([^\"']+)[\"']")
+
+
+@dataclass(frozen=True)
+class Animation:
+    """What a `.gif` figure function returns: the frames (RGB images) and how long each is shown"""
+
+    frames: list[Image.Image]
+    durations_ms: list[int]
 
 
 @dataclass(frozen=True)
@@ -40,7 +49,7 @@ class Entry:
 
     name: str
     out: str
-    func: Callable[[], Figure]
+    func: Callable[[], Figure | Animation]
     description: str
     source: str
 
@@ -64,14 +73,16 @@ REGISTRY: dict[str, Entry] = {}
 _current = Inputs()
 
 
-def figure(name: str, out: str) -> Callable[[Callable[[], Figure]], Callable[[], Figure]]:
-    """Register a figure function as `name` ("page.picture") that writes `out` (path under docs/images, ending .png)"""
+def figure(name: str, out: str) -> Callable[[Callable[[], Figure | Animation]], Callable[[], Figure | Animation]]:
+    """Register a figure function as `name` ("page.picture") that writes `out` (path under docs/images, .png or .gif)
 
-    def register(func: Callable[[], Figure]) -> Callable[[], Figure]:
+    A `.png` function returns a matplotlib Figure, a `.gif` function returns an `Animation`."""
+
+    def register(func: Callable[[], Figure | Animation]) -> Callable[[], Figure | Animation]:
         if not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", name):
             raise ValueError(f"figure name {name!r} must look like 'page.picture'")
-        if not out.endswith(".png"):
-            raise ValueError(f"figure {name}: out {out!r} must end in .png")
+        if not out.endswith(IMAGE_SUFFIXES):
+            raise ValueError(f"figure {name}: out {out!r} must end in .png or .gif")
         if name in REGISTRY:
             raise ValueError(f"figure {name} is registered twice")
         doc = inspect.getdoc(func)
@@ -128,9 +139,8 @@ def _now() -> str:
     return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
 
 
-def save(fig: Figure, out: Path, *, name: str, description: str, inputs: Inputs, source: str = "") -> Path:
-    """Write `fig` to the PNG `out` with the tags `REQUIRED_TAGS` (frozen "no") and return the path"""
-    tags = {
+def _tags(name: str, description: str, inputs: Inputs, source: str) -> dict[str, str]:
+    return {
         "figure": name,
         "source": source,
         "commit": git_commit(),
@@ -139,6 +149,11 @@ def save(fig: Figure, out: Path, *, name: str, description: str, inputs: Inputs,
         "inputs": inputs.as_json(),
         "frozen": "no",
     }
+
+
+def save(fig: Figure, out: Path, *, name: str, description: str, inputs: Inputs, source: str = "") -> Path:
+    """Write `fig` to the PNG `out` with the tags `REQUIRED_TAGS` (frozen "no") and return the path"""
+    tags = _tags(name, description, inputs, source)
     out.parent.mkdir(parents=True, exist_ok=True)
     FigureCanvasAgg(fig)
     # Software=None: matplotlib would add its version string, a tag that tells an agent nothing
@@ -146,9 +161,31 @@ def save(fig: Figure, out: Path, *, name: str, description: str, inputs: Inputs,
     return out
 
 
+def save_animation(
+    animation: Animation, out: Path, *, name: str, description: str, inputs: Inputs, source: str = ""
+) -> Path:
+    """Write `animation` as a GIF that loops forever, with the tags `REQUIRED_TAGS` as JSON in its comment"""
+    tags = _tags(name, description, inputs, source)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    first, *rest = animation.frames
+    first.save(
+        out,
+        save_all=True,
+        append_images=rest,
+        duration=animation.durations_ms,
+        loop=0,
+        optimize=True,
+        comment=json.dumps(tags, sort_keys=True).encode(),
+    )
+    return out
+
+
 def read_tags(png: Path) -> dict[str, str]:
-    """The text tags of a PNG (empty when it has none)"""
+    """The tags of a PNG (its text chunks) or of a GIF (JSON in its comment); empty when it has none"""
     with Image.open(png) as image:
+        if image.format == "GIF":
+            comment = image.info.get("comment", b"")
+            return json.loads(comment) if comment.startswith(b"{") else {}
         return dict(getattr(image, "text", {}))
 
 
@@ -156,10 +193,12 @@ def draw(entry: Entry, out_dir: Path = IMAGES) -> Path:
     """Run one registered figure function and save its picture under `out_dir` at the registered path"""
     global _current
     _current = Inputs()
-    fig = entry.func()
-    return save(
-        fig, out_dir / entry.out, name=entry.name, description=entry.description, inputs=_current, source=entry.source
-    )
+    result = entry.func()
+    out = out_dir / entry.out
+    tags = {"name": entry.name, "description": entry.description, "inputs": _current, "source": entry.source}
+    if isinstance(result, Animation):
+        return save_animation(result, out, **tags)
+    return save(result, out, **tags)
 
 
 def freeze(png: Path, *, description: str, source: str, commit: str) -> None:
@@ -238,14 +277,14 @@ def tracked_markdown(root: Path = ROOT) -> list[Path]:
 
 
 def linked_images(md_files: Iterable[Path]) -> dict[Path, list[Path]]:
-    """Every .png a markdown file links, resolved against the file's folder: {png path: [md files that link it]}"""
+    """Every .png or .gif a markdown file links, resolved against the file's folder: {png path: [md files that link it]}"""
     links: dict[Path, list[Path]] = {}
     for md in md_files:
         if not md.exists():
             continue
         for match in LINK.finditer(md.read_text(encoding="utf-8")):
             target = unquote((match.group(1) or match.group(2)).split("#")[0])
-            if target.lower().endswith(".png") and "://" not in target:
+            if target.lower().endswith(IMAGE_SUFFIXES) and "://" not in target:
                 links.setdefault(Path(os.path.normpath(md.parent / target)), []).append(md)
     return links
 
@@ -266,7 +305,7 @@ def check_figures(root: Path, md_files: list[Path], registry: dict[str, Entry]) 
 
 
 def _unlinked_pngs(images: Path, links: dict[Path, list[Path]], root: Path) -> list[str]:
-    on_disk = sorted(images.rglob("*.png")) if images.exists() else []
+    on_disk = sorted(p for p in images.rglob("*") if p.suffix in IMAGE_SUFFIXES) if images.exists() else []
     return [
         f"{p.relative_to(root)}: no .md links this picture: link it or delete the file"
         for p in on_disk

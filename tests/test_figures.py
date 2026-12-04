@@ -94,3 +94,45 @@ class TestFigureCore(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@need("PIL")
+class TestFigureAnimation(unittest.TestCase):
+    """Would have caught: a GIF figure losing its tags, looping once, or being rejected by the figure check"""
+
+    def setUp(self):
+        from figures import core
+
+        self.core = core
+        self.root = Path(shared_tmpdir())
+        (self.root / "docs" / "images").mkdir(parents=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def make_gif(self):
+        from PIL import Image
+
+        animation = self.core.Animation([Image.new("RGB", (8, 8), c) for c in ("red", "blue")], [100, 300])
+        out = self.root / "docs" / "images" / "a.gif"
+        self.core.save_animation(animation, out, name="t.a", description="two frames", inputs=self.core.Inputs())
+        return out
+
+    def test_gif_keeps_tags_frames_and_loop(self):
+        from PIL import Image
+
+        out = self.make_gif()
+        tags = self.core.read_tags(out)
+        self.assertEqual((tags["figure"], tags["description"], tags["frozen"]), ("t.a", "two frames", "no"))
+        with Image.open(out) as image:
+            self.assertEqual((image.n_frames, image.info["loop"]), (2, 0))
+
+    def test_check_accepts_linked_gif_and_reports_unlinked(self):
+        out = self.make_gif()
+        md = self.root / "docs" / "P.md"
+        md.write_text("![a](images/a.gif)")
+        entry = self.core.Entry("t.a", "a.gif", lambda: None, "two frames", "m:f")
+        self.assertEqual(self.core.check_figures(self.root, [md], {"t.a": entry}), [])
+        md.write_text("no picture here")
+        self.assertIn("a.gif: no .md links", "\n".join(self.core.check_figures(self.root, [md], {})))
+        self.assertTrue(out.exists())
