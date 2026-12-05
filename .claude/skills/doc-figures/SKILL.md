@@ -13,15 +13,16 @@ Machinery: `figures/__init__.py` (rules), `figures/core.py` (registry, tagged PN
 - A picture is one small function decorated `@figure("<page>.<name>", "<folder>/<file>.png")` that returns a matplotlib `Figure`. Its docstring is the description for agents (3 to 6 plain lines: what is shown, panels, axes, colours, what to look at). It is stored in the PNG tags.
 - Read designs and data only through `core.use_design(name)` and `core.use_file(path)`, so the tags record the inputs (design_id, BUILDER_REV, files). If data is missing, fail with a message naming the command that makes it; no silent fallback.
 - Fonts, sizes, DPI and colours come from `figures/style.py`, never set locally. Text must be readable at the 800 px width the docs use. Keep the colours that carry a meaning (flow, floor, sideways, air, outer, ok, fold).
-- Picture code has no unit tests. Instead: structural checks plus one look at the picture.
+- Picture code has no unit tests. Instead: structural checks plus one look at the picture by whoever drew it.
 
 ## Add or change a picture
-1. Write or edit the function in the page's module (follow Rules in CLAUDE.md: one statement per line, short functions).
+1. Write or edit the function in the page's module (short functions; ruff enforces the style).
 2. `mise run figure <page>.<name>` (draws into `docs/images/`; `--page <page>` redraws a page; `--out <dir>` draws elsewhere).
-3. Look at the picture once, then link it in the doc with an italic caption (see `writing-docs`).
+3. Whoever drew the picture looks at it once (images cost many tokens); everyone else reads its tags with `figure-info` instead. Then link it in the doc with an italic caption (see `writing-docs`).
 4. `mise run figure --check` (also part of `mise run check`).
 
 ## Learn what a picture shows without opening it
+This is the default for everyone but the drawer, because an image costs far more tokens than its tags.
 - `mise run figure-info docs/images/<folder>/<file>.png` prints the tags: figure, source, commit, date, description, inputs.
 - `mise run figure --list` lists names, outputs and descriptions. `mise run figure --stale` reports pictures whose design id or builder revision changed since drawing; it never redraws.
 
