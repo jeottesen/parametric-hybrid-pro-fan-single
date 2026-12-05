@@ -19,7 +19,13 @@ for folder in (ROOT, ROOT / "sim", ROOT / "duct"):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
-PAGES = ("builder", "glossary", "search", "findings")  # modules of figures/ that hold figures; a new page is added here
+PAGES = (
+    "builder",
+    "glossary",
+    "search",
+    "findings",
+    "evolution",
+)  # modules of figures/ that hold figures; a new page is added here
 
 
 def load_pages() -> None:
