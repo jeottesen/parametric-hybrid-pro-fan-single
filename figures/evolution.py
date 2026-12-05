@@ -1,4 +1,4 @@
-"""Pictures of docs/single-duct/DESIGN_EVOLUTION.md: flip-through GIFs of how the v0 duct and its airflow changed.
+"""Pictures of docs/DESIGN_EVOLUTION.md: flip-through GIFs of how the v0 duct and its airflow changed.
 
 Every frame is one of the tracked `*_part_views.png` (or `*_assembly_views.png`) renders. The renders of one kind share
 size and layout, so the frames fill the same canvas without letterbox shifts and flipping through them shows only the
