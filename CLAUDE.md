@@ -61,6 +61,7 @@ Enforced today: `mise run fmt`, `lint` (ruff), `test`, `check` (format check, li
 | `docs/single-duct/BUILDER_WALKTHROUGH.md` | how the builder turns a spec into a solid, one picture per stage (`mise run figure --page builder` redraws them: `docs/images/builder/`); read it before editing `base_v2_cq.py` |
 | `docs/search/WALKTHROUGH.md` | how the design search works (one trial, the search space, the objectives and constraints, what the first full search found); `mise run figure --page search` redraws its pictures (`docs/images/search/`) |
 | `docs/single-duct/FINDINGS_0.1.0.md` | what v0 achieved and what limits it (the full analysis is at tag `single-duct-v0.1.0-beta-analysis-full`) |
+| `docs/HISTORY.md` | how the project got to v0 (a one-time story; it links out to the other docs, none links back) |
 | `duct/params/<name>.json` | design specs (validated by `geom/spec.py`; parameter reference `designs/split_duct_v0/BASE_V2_PARAMS.md`) |
 | `<artifact root>/d/<design id>/` | everything of one design: meshes, checks, `sim/<scenario>_<fidelity>/` runs, `slice/` OrcaSlicer results (layout in `geom/paths.py`) |
 | `sim/` | metrics (`post_v2.py`, `duct_flow.py`), `blower.py` (measured spout, base cut plane, fan models: `FAN_MODEL` 2 is the default, results before 2026-11-10 are model 1 and need `FAN_MODEL=1` to be read) and picture scripts; `openlb_case/` OpenLB solver and fluid-domain build |
