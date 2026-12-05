@@ -1,4 +1,4 @@
-"""Pictures of docs/search/WALKTHROUGH.md: what one trial does, the space it draws from, and what the first full search found.
+"""Pictures of docs/SEARCH_WALKTHROUGH.md: what one trial does, the space it draws from, and what the first full search found.
 
 The last three read the stored Optuna study `full_search_v1.db` (the first full search, 55 trials with a simulation)."""
 

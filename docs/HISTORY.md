@@ -53,7 +53,7 @@ The biggest lesson was that the aim of the jet matters more than anything else, 
 
 *The v0 duct sends a strong jet straight under the nozzle tip, while the air from the stock and semicircular ducts arrives low and weak or hits the side of the cone.*
 
-I had Claude document this and the other limits in [FINDINGS_0.1.0.md](single-duct/FINDINGS_0.1.0.md).
+I had Claude document this and the other limits in [FINDINGS_0.1.0.md](FINDINGS_0.1.0.md).
 
 ## Where it goes next
 

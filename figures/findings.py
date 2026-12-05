@@ -1,4 +1,4 @@
-"""Pictures of docs/single-duct/FINDINGS_0.1.0.md: the airflow of three ducts, which way the mouth can face, and which paths fold.
+"""Pictures of docs/FINDINGS_0.1.0.md: the airflow of three ducts, which way the mouth can face, and which paths fold.
 
 The airflow pictures read stored simulation results from the artifact root (they are never re-run here); the aim
 pictures come from the builder and from an aim scan that `duct/mouth_study.py angles` stores in the artifact root."""

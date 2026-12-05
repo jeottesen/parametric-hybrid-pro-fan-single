@@ -28,4 +28,4 @@ description: Use when naming, bumping, tagging or citing a version of a design, 
 - Recording the sim and search version in every result and study is not done yet.
 
 ## Docs layout
-One folder per versioned part (`docs/single-duct/`, `docs/search/`, later `docs/sim/`); `docs/GLOSSARY.md` is shared. Walkthroughs describe the current version, and older versions are read at their tags. Findings are per design version (`FINDINGS_<version>.md`).
+Docs live flat in docs/ (one page per topic; findings per design version as FINDINGS_<version>.md); walkthroughs describe the current version, older versions are read at their tags.
