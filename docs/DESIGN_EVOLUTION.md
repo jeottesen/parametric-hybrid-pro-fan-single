@@ -1,6 +1,6 @@
 # How the v0 duct changed
 
-Six steps from the stock parts to the v0 duct, one picture each, then two animations that flip through every duct. Every picture is a simulation or a render made at the time; the [findings](single-duct/FINDINGS_0.1.0.md) say what the final duct achieved.
+Six steps from the stock parts to the v0 duct, one picture each, then two animations that flip through every duct. Every picture is a simulation or a render made at the time; the [findings](FINDINGS_0.1.0.md) say what the final duct achieved.
 
 ## 2 Nov 2026 · The stock duct
 The stock Hybrid mount puts four narrow stripes of fast air on the bed, with the mouths in a row beside the nozzle. This run has the fan seated 7 mm deeper, the mount in its original slot, a 0.5 mm grid and the bed 0.3 mm below the nozzle.

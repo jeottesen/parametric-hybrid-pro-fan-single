@@ -4,7 +4,7 @@ This page describes the generation-0 builder (single-duct 0.x).
 
 The builder (`duct/base_v2_cq.py`) makes the print-cooling duct of the Hybrid printhead. The duct has an air passage that runs from the blower outlet to a small exit mouth beside the nozzle, plus the walls around the passage. One JSON file describes a design. The builder turns it into two closed shells: the outer shell and the air passage. Everything after that (the boolean with the printhead base, the fit and overhang checks, the airflow simulation) works on those two shells.
 
-The page follows one design, the v0 duct (the best v0 duct, see the [glossary](../GLOSSARY.md)), through the six stages the builder runs. The reference design of the airflow work has the same air passage and a different mounting plate, so what the page says about the passage holds for both. Where something belongs to the outer shell or to the plate, the page says so.
+The page follows one design, the v0 duct (the best v0 duct, see the [glossary](GLOSSARY.md)), through the six stages the builder runs. The reference design of the airflow work has the same air passage and a different mounting plate, so what the page says about the passage holds for both. Where something belongs to the outer shell or to the plate, the page says so.
 
 Every picture is made by one command and is exact: the command calls the same functions the builder calls.
 
@@ -12,7 +12,7 @@ Every picture is made by one command and is exact: the command calls the same fu
 mise run figure --page builder      # rewrites docs/images/builder/*.png (a few seconds, no simulation)
 ```
 
-Words such as flange, spout, loft and station are defined, with pictures, in [GLOSSARY.md](../GLOSSARY.md).
+Words such as flange, spout, loft and station are defined, with pictures, in [GLOSSARY.md](GLOSSARY.md).
 
 Coordinates are in the nozzle frame, in millimetres, with z pointing up. That is the assembly frame minus the position of the nozzle tip, so `(0, 0, 0)` is the tip of the nozzle (the red cross in stage 1) and z is the height above it. Parameter meanings are in `designs/split_duct_v0/BASE_V2_PARAMS.md`.
 
@@ -39,7 +39,7 @@ The centre line drops toward the nozzle and turns sideways on the way, and the a
 
 ## Stage 1: the path
 
-![the path](../images/builder/01_path.png)
+![the path](images/builder/01_path.png)
 
 The picture shows the centre line in two views. Left is the side view and right is the top view. The solid line is the path and the dashed polygon is its control polygon, the points that pull the curve into shape. The path is one cubic Bezier curve. It starts at the blower outlet and leaves along the outlet's normal for `lead_in` millimetres (the first handle). It arrives at the exit travelling along the aim direction, with `lead_out` millimetres of straight approach (the second handle). On the way to the nozzle the duct drops and turns sideways.
 
@@ -49,7 +49,7 @@ Which paths the search space draws, which of them fold and why the exterior is t
 
 ## Stage 2: the frames
 
-![the frames](../images/builder/02_frames.png)
+![the frames](images/builder/02_frames.png)
 
 *Left, the path from the side: at each station a green arrow points along the flow, a blue one toward the floor, and the grey line is the plane the section is drawn in, square to the flow. Right, the same frame seen looking along the flow, with the section outline laid in it, floor down.*
 
@@ -73,7 +73,7 @@ Code: `size_raw`, `size_at`, `cut_at`, `walls_at`.
 
 ## Stage 4: the section outlines
 
-![section outlines](../images/builder/04_sections.png)
+![section outlines](images/builder/04_sections.png)
 
 At every station the builder draws two closed outlines in the section plane, with the floor down. The **air outline** (blue) is the passage, here a superellipse. The **outer outline** (orange) is the air outline pushed outwards by the walls. The v0 duct has a mounting plate, so its outer outline is blended from that plate. The control design with the offset exterior has no plate: there the outer outline is the air outline grown by the wall thickness (`exterior.mode offset`).
 
@@ -85,7 +85,7 @@ Code: `section_pts`, which builds one small frame (`_Section`) and calls one fun
 
 ## Stage 5: the stations
 
-![the stations](../images/builder/05_stations.png)
+![the stations](images/builder/05_stations.png)
 
 The loft goes through a list of stations, placed evenly in arc length along the path (12 of them by default). The outer loft adds the flange stations of the older exterior mode, and drops any arc station very close to a mandatory one. The air loft never sees the flange, so the passage is the same whatever the flange does. The air loft also starts just behind the blower outlet and ends just beyond the exit, so the passage opens cleanly through both faces.
 
@@ -93,7 +93,7 @@ Code: `station_ts` (the positions) and `station_specs` (what each station draws)
 
 ## Stage 6: the solid
 
-![the solid](../images/builder/06_solid.png)
+![the solid](images/builder/06_solid.png)
 
 A ruled loft joins consecutive outlines with straight facets, and each strip is subdivided four times to follow the curvature. `duct/geom/mesher.py` builds the two shells directly as triangle meshes with exact topology, in under a second, without CadQuery. CadQuery (OpenCascade) is used only for STEP export and for the optional smooth loft. The left picture is the outer shell of the v0 duct, which includes its mounting plate. The right picture is the air passage. Both shells are the input to every later stage.
 

@@ -5,7 +5,7 @@ description: Use before editing anything in duct/ (the builder, spec, geometry, 
 
 # Working on the builder
 
-Read `docs/single-duct/BUILDER_WALKTHROUGH.md` first: it shows how a spec becomes a solid, one picture per stage. Words: `docs/GLOSSARY.md`.
+Read `docs/BUILDER_WALKTHROUGH.md` first: it shows how a spec becomes a solid, one picture per stage. Words: `docs/GLOSSARY.md`.
 
 ## Parameter layers
 Order: constants > exit > path > passage > walls. A layer reads only the layers above it, and a lower layer never moves an upper one. A clearance that cannot be met is a failed check, never a silent correction, because a quiet fix hides that the design does not fit.

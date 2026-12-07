@@ -33,11 +33,11 @@ Run `mise run doctor --fix` once per clone, after tool or requirement changes, a
 | `figures/` | doc pictures: registry, tagged PNG writer, one module per doc page, `evolution.py` (the evolution page and its GIFs); `mise run figure --list` |
 | `tests/` | unit and pipeline tests (`tests/README.md`); `test_layers.py`, `test_sections_golden.py` guard the builder |
 | `designs/` | `INDEX.md` (generated), `split_duct_v0/{reports,images,evidence}`, `single_exit_v1/` (frozen first family) |
-| `docs/` | `GLOSSARY.md` (use its words with the owner, define new ones there), `single-duct/`, `search/`, `HOT_END.md`, generated `api/`; at the top: `HISTORY.md` (how the project got to v0: a one-time story, it links out to the other docs, none links back) and `DESIGN_EVOLUTION.md` (the v0 duct step by step, with GIFs) |
+| `docs/` | `GLOSSARY.md` (use its words with the owner, define new ones there), `BUILDER_WALKTHROUGH.md`, `SEARCH_WALKTHROUGH.md`, `FINDINGS_0.1.0.md`, `HOT_END.md`, generated `api/`; also: `HISTORY.md` (how the project got to v0: a one-time story, it links out to the other docs, none links back) and `DESIGN_EVOLUTION.md` (the v0 duct step by step, with GIFs) |
 | `data/`, `runs/`, `archive/` | model files (`data/NOTES.md`); early numba solver runs; earlier phases kept for provenance (`archive/ARCHIVE.md`, do not extend) |
 
 ## Where it is explained
-- Editing `duct/`: skill `builder`, then `docs/single-duct/BUILDER_WALKTHROUGH.md`. Search: `docs/search/WALKTHROUGH.md`. What v0 achieved: `docs/single-duct/FINDINGS_0.1.0.md`.
+- Editing `duct/`: skill `builder`, then `docs/BUILDER_WALKTHROUGH.md`. Search: `docs/SEARCH_WALKTHROUGH.md`. What v0 achieved: `docs/FINDINGS_0.1.0.md`.
 - Running sims, solver precision, fan model, binaries: skill `sim-runs`.
 - Version families, stages, tags, docs layout: skill `versioning`; releases: `releasing`.
 - Commits and pushes: `committing`. Prose docs: `writing-docs`. Pictures: `doc-figures`. Asking a teammate: `consulting`.

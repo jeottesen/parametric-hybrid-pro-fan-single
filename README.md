@@ -36,9 +36,9 @@ More information is available in the following documents:
 
 - [History](docs/HISTORY.md): the story of the project, where it landed, and complications along the way.
 - [How the design changed](docs/DESIGN_EVOLUTION.md): the progression from stock parts to the v0 duct, in pictures.
-- [Findings](docs/single-duct/FINDINGS_0.1.0.md): what the v0 duct achieved in simulation and what limits it. The full analysis is archived under the tag [single-duct-v0.1.0-beta-analysis-full](https://github.com/jeottesen/parametric-hybrid-pro-fan-single/tree/single-duct-v0.1.0-beta-analysis-full/docs/analysis).
-- [Builder walkthrough](docs/single-duct/BUILDER_WALKTHROUGH.md): how the duct was built and how parameters become a solid.
-- [Search walkthrough](docs/search/WALKTHROUGH.md): how the Optuna search worked, and how candidate ducts were generated and scored.
+- [Findings](docs/FINDINGS_0.1.0.md): what the v0 duct achieved in simulation and what limits it. The full analysis is archived under the tag [single-duct-v0.1.0-beta-analysis-full](https://github.com/jeottesen/parametric-hybrid-pro-fan-single/tree/single-duct-v0.1.0-beta-analysis-full/docs/analysis).
+- [Builder walkthrough](docs/BUILDER_WALKTHROUGH.md): how the duct was built and how parameters become a solid.
+- [Search walkthrough](docs/SEARCH_WALKTHROUGH.md): how the Optuna search worked, and how candidate ducts were generated and scored.
 - [Glossary](docs/GLOSSARY.md): terms and definitions.
 
 

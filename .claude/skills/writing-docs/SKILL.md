@@ -1,6 +1,6 @@
 ---
 name: writing-docs
-description: Use when writing or editing the published technical docs in this repo (docs/single-duct/FINDINGS_0.1.0.md and BUILDER_WALKTHROUGH.md, docs/search/WALKTHROUGH.md, docs/GLOSSARY.md, READMEs, release notes, PR descriptions), when explaining the duct, its results or its limits in prose for readers, or when shortening, restructuring or fact-checking such a doc. Not for phase reports and team reports (plain reporting, they may name the owner's decisions, plans and issues), and not for the owner's personal history narrative, which has its own brief and lives on its own branch.
+description: Use when writing or editing the published technical docs in this repo (docs/FINDINGS_0.1.0.md and BUILDER_WALKTHROUGH.md, docs/SEARCH_WALKTHROUGH.md, docs/GLOSSARY.md, READMEs, release notes, PR descriptions), when explaining the duct, its results or its limits in prose for readers, or when shortening, restructuring or fact-checking such a doc. Not for phase reports and team reports (plain reporting, they may name the owner's decisions, plans and issues), and not for the owner's personal history narrative, which has its own brief and lives on its own branch.
 ---
 
 # Writing published docs for this repo
@@ -29,7 +29,7 @@ description: Use when writing or editing the published technical docs in this re
 - No notes, summary or picture-description files; state and plans go in issues, reasons in comments and commit messages, because side files go stale.
 
 ## Models of the right tone
-`docs/single-duct/BUILDER_WALKTHROUGH.md` (though it lists too many numbers in places) and `docs/single-duct/FINDINGS_0.1.0.md` (the level for conclusions).
+`docs/BUILDER_WALKTHROUGH.md` (though it lists too many numbers in places) and `docs/FINDINGS_0.1.0.md` (the level for conclusions).
 
 ## Related
 - Versions: the `versioning` skill; "v0" is the everyday name of single-duct-0.1.0-beta. Docs layout is there too.
